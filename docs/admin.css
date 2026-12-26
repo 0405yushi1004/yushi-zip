@@ -76,3 +76,16 @@
 .assetTools button.danger{flex:1 1 auto;min-width:38px;font-size:12px}
 #cropView{scroll-margin-block:80px}
 #cropView:after{background:linear-gradient(#fff9,#fff9) center/1px 100% no-repeat,linear-gradient(#fff9,#fff9) center/100% 1px no-repeat,linear-gradient(#3b60817a,#3b60817a) center/2px 100% no-repeat,linear-gradient(#3b60817a,#3b60817a) center/100% 2px no-repeat}
+#backupPanel .row,#backupPanel label,#backupPanel summary,#backupPanel small{margin:8px 0}
+#backupPanel .row label{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+#backupPanel input[type=checkbox]{width:19px;height:19px}
+#backupPanel progress{display:block;width:100%;accent-color:#78b4dc;margin:4px 0}
+#spaceMeters>div{margin-bottom:12px}
+#backupPanel small{display:block;line-height:1.6}
+#backupPanel summary,#backupPanel a{color:#456ea0;cursor:pointer}
+.backupLine{font-size:13px;overflow-wrap:anywhere}
+.backupLine p{white-space:pre-wrap;font-size:15px}
+#backupPanel details .backupLine{border-top:1px dashed #d5e3ed;padding:10px 0}
+#backupStatus{background:#f1f6ff;padding:10px;border-radius:12px;font-weight:600}
+#backupPanel>.panel:first-child>.row:last-child{position:sticky;bottom:0;background:white}
+@media(min-width:741px){#workspace .toolbar{display:flex;flex-wrap:wrap}}

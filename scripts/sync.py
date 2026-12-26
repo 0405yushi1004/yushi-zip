@@ -70,10 +70,10 @@ def pages(until=None):
             raise RuntimeError('Unexpected pagination. Previous archive retained.')
         seen.add(after)
 
-def get_asset(node, quota):
+def get_asset(node, quota, target=MEDIA):
     mid = numeric(node['id'])
     for ext in MIME.values():
-        path = MEDIA/(mid+'.'+ext)
+        path = target/(mid+'.'+ext)
         if path.is_file() and path.stat().st_size:
             return dict(src='media/'+path.name,video=ext in ('mp4','mov','webm'))
     if quota[0]<=0:
@@ -94,7 +94,7 @@ def get_asset(node, quota):
         data = response.read(maximum+1)
         if not data or len(data)>maximum or (length and len(data)!=length):
             raise ValueError('Incomplete or oversized file')
-    path = MEDIA/(mid+'.'+ext)
+    path = target/(mid+'.'+ext)
     path.write_bytes(data)
     quota[0]-=len(data)
     return dict(src='media/'+path.name,video=ext in ('mp4','mov','webm'))
@@ -145,6 +145,7 @@ def sync():
     quick=os.environ.get('FIRST_BATCH')=='true'
     started=time.monotonic()
     allowance=max(0,min(40_000_000 if quick else BATCH,MAX_SITE-used))
+    if data.get("comments"):allowance=0
     quota=[allowance,started+(20 if quick else 300)]
     records={row['id']:row for row in data['posts']}
     # Match manually indexed posts by permalink before their API IDs are known.

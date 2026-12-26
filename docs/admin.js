@@ -25,7 +25,7 @@ async function enter(){
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
 }
-function leave(){inboxRows=[];$('#reviewItems').replaceChildren();clearSession();$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
+function leave(){Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession();$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
 $('#loginForm').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;status('登入中…');
  try{keepSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:f.elements.email.value.trim(),password:f.elements.password.value}}));f.elements.password.value='';await enter()}
@@ -343,7 +343,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   if(newGroup||creating){selected.clear();render()}$('#editor').close();
  }catch(e){dstatus(e.message);$('#dialogStatus').scrollIntoView({block:'nearest'})}
  finally{posting=false;f.inert=false;btn.disabled=false;$('#closeDialog').disabled=false}};
- const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、時間、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','preview','category','categoryId','cover','frame','poster','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
+ const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、時間、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','preview','category','categoryId','cover','frame','poster','posterThumb','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
 }
 $('#mergeSelected').onclick=()=>{const ids=[...selected],members=originals(ids);if(members.length<2||members.length>30)return;const p={...members[0],text:members.map(x=>x.text||x.title).join('\n\n---\n\n'),tags:Yushi.tags(members.flatMap(x=>x.tags)),media:[...new Map(members.flatMap(x=>x.media).map(m=>[m.src,m])).values()]};editDialog(p,true,ids)};
 async function getNotes(append=false){const data=await ownerRequest('/rest/v1/rpc/yushi_admin_notes',{method:'POST',body:{before_id:append?notes.at(-1)?.id||null:null}});notes=append?[...notes,...data]:data;$('#moreNotes').hidden=data.length<100;renderNotes()}
@@ -359,7 +359,7 @@ $('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]'
  }
  await getNotes();status(info)}catch(e){status(e.message);b.disabled=false}};
 $('#noteFilter').onchange=renderNotes;$('#refreshNotes').onclick=()=>getNotes().catch(e=>status(e.message));$('#moreNotes').onclick=()=>getNotes(true).catch(e=>status(e.message));
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox','backup'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='backup')Backup.open();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
 function drawFonts(){
  $('#fontChoices').innerHTML=Yushi.fonts.map((name,i)=>'<label class="fontDemo"><span><input type="radio" name="jpFont" value="'+i+'" '+(Number(state.headingFont||0)===i?'checked':'')+'> '+(name||'原字體 · 加寬間距')+'</span><b style="font-family:'+name+'">ꕤꔛ꒰猫に関するすべて꒱ꔛꕤ</b></label>').join('')
 }

@@ -6,7 +6,7 @@ const Composer=(()=>{
   <section class="compose-media">
    <div class="row split"><strong>照片與影片</strong><button type="button" id="pickFiles">＋ 加入媒體</button></div>
    <input hidden type="file" id="chooseFiles" multiple accept="${Object.keys(formats).join(',')}">
-   <small>可多選，每個檔案最多 50 MB。影片建議使用 MP4。儲存後，知道檔案網址的人都能查看。</small>
+   <small>可多選，每個檔案最多 50 MB。照片轉 WebP，GIF 保留動畫。大影片會嘗試壓縮，請留在此頁。儲存後，知道檔案網址的人都能查看。</small>
    <div id="fileIssue" role="alert"></div>
    <div id="assets"></div>
    <div class="row split"><strong>預覽封面</strong><button type="button" id="pickPoster">另選封面圖</button></div>
@@ -26,7 +26,7 @@ const Composer=(()=>{
  function collect(s){
   const paths=new Set();
   for(const e of [...Object.values(s.edits||{}),...(s.groups||[]).map(g=>g.edit||{})]){
-   for(const src of [e.poster,e.cover,...(e.uploads||[]).map(m=>m.src)])if(Yushi.isUpload(src))paths.add(src.slice(Yushi.fileBase.length));
+   for(const src of [e.poster,e.posterThumb,e.cover,...(e.uploads||[]).flatMap(m=>[m.src,m.thumb])])if(Yushi.isUpload(src))paths.add(src.slice(Yushi.fileBase.length));
   }
   return paths;
  }
@@ -36,9 +36,10 @@ const Composer=(()=>{
  }
  async function usage(sweep=false){
   try{
+   const used=await ownerRequest('/rest/v1/rpc/yushi_space_owner',{method:'POST',body:{}});if(Number.isFinite(used))$('#storageUsed').textContent='共用空間剩餘 '+(Math.max(0,1e9-used)/1e6).toFixed(1)+' MB';
    const info=await ownerRequest('/rest/v1/rpc/yushi_media_info',{method:'POST',body:{}});
    if(!info||!Number.isFinite(info.bytes))return;
-   $('#storageUsed').textContent='上傳空間已用 '+(info.bytes/1e6).toFixed(1)+' MB';
+
    if(sweep&&info.unused?.length)await remove(info.unused);
   }catch{/* The editor is also usable while the space indicator is unavailable. */}
  }
@@ -47,8 +48,58 @@ const Composer=(()=>{
   try{await remove(unused)}catch{status('貼文已儲存，移除的媒體將在下次登入後再清理。')}
   if(unused.length||remaining.size!==collect(previous).size)await usage();
  }
+ async function optimize(entry){
+  const file=entry.file;
+  if(!file||entry.prepared)return;
+  const el=document.createElement(entry.video?'video':'img'),url=URL.createObjectURL(file);
+  el.muted=true;el.playsInline=true;
+  const canvas=(size)=>{
+   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
+   const c=document.createElement('canvas'),k=Math.min(1,size/Math.max(w,h));
+   c.width=Math.max(2,2*Math.round(w*k/2));c.height=Math.max(2,2*Math.round(h*k/2));
+   c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c;
+  };
+  const webp=async size=>new Promise((ok,fail)=>canvas(size).toBlob(b=>b?.type==='image/webp'?ok(b):fail(Error('瀏覽器無法轉 WebP')),'image/webp',.8));
+  try{
+   await new Promise((ok,fail)=>{
+    const t=setTimeout(()=>fail(Error('媒體讀取逾時')),18000);
+    el[entry.video?'onloadeddata':'onload']=()=>{clearTimeout(t);ok()};
+    el.onerror=()=>{clearTimeout(t);fail(Error('瀏覽器無法解碼這個檔案'))};el.src=url;
+   });
+   entry.small={file:await webp(420)};
+   if(!entry.video){
+    if(file.type!=='image/gif')entry.file=await webp(1800);
+   }else if(Math.max(el.videoWidth,el.videoHeight)>1280||file.size>3000000){
+    if(!el.captureStream||!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('此瀏覽器不支援影片壓縮');
+    const c=canvas(1280),stream=c.captureStream(30),tracks=el.captureStream().getAudioTracks();
+    if(!tracks.length)throw Error('無法確認影片音軌');
+    for(const t of tracks)stream.addTrack(t);
+    const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    if(!type)throw Error('此瀏覽器不支援影片編碼');
+    const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:1500000,audioBitsPerSecond:96000});
+    const chunks=[];
+    await new Promise((ok,fail)=>{
+     let frame;
+     const stop=()=>{clearTimeout(timer);cancelAnimationFrame(frame);if(rec.state!=='inactive')rec.stop()};
+     const timer=setTimeout(()=>{fail(Error('壓縮逾時'));stop()},(el.duration+25)*1000);
+     const draw=()=>{if(document.hidden){fail(Error('壓縮時請留在此頁'));stop();return}
+      c.getContext('2d').drawImage(el,0,0,c.width,c.height);frame=requestAnimationFrame(draw)};
+     rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=ok;rec.onerror=()=>{fail(Error('編碼失敗'));stop()};
+     el.onended=stop;rec.start();draw();el.play().catch(e=>{fail(e);stop()});
+    });
+    const out=new Blob(chunks,{type});
+    if(!out.size)throw Error('編碼失敗');
+    if(out.size<file.size)entry.file=out;
+   }
+  }catch(e){
+   if(!confirm((e.message||'壓縮失敗')+'。要改用原檔上傳嗎？'))throw Error('已停止上傳，請換檔案或瀏覽器再試。');
+  }finally{if(entry.video)el.pause();URL.revokeObjectURL(url)}
+  entry.prepared=true;
+ }
  async function upload(entry,progress){
   const token=await authToken(),file=entry.file;
+  const used=await ownerRequest('/rest/v1/rpc/yushi_space_owner',{method:'POST',body:{}});
+  if(!Number.isFinite(used)||used+file.size>900000000)throw Error('容量無法確認或將超過 900 MB，已暫停上傳。');
   if(!entry.key)entry.key='user/'+crypto.randomUUID()+'.'+formats[file.type];
   const origin=new URL(Yushi.fileBase).origin;
   if(new URL(archive.comments.url).origin!==origin)throw Error('儲存空間設定不符。');
@@ -75,7 +126,7 @@ const Composer=(()=>{
   const urls=[],own=(edit.uploads||[]).filter(m=>Yushi.isUpload(m.src)).map(m=>({...m}));
   const base=p.media.filter(m=>!own.some(x=>x.src===m.src));
   const all=()=>[...base,...own];
-  let poster=Yushi.isUpload(edit.poster)?{src:edit.poster,video:false}:null;
+  let poster=Yushi.isUpload(edit.poster)?{src:edit.poster,thumb:edit.posterThumb,video:false}:null;
   let chosen=poster||all().find(x=>x.src===p.cover)||all()[0];
   const positions=new Map();
   if(chosen&&chosen.src===p.frame?.src)positions.set(chosen.src,Yushi.framing(p.frame));
@@ -177,9 +228,14 @@ const Composer=(()=>{
    const tasks=[...own,poster].filter(m=>m?.file&&!m.saved);
    for(const [i,m] of tasks.entries()){
     const update=n=>dstatus('上傳媒體 '+(i+1)+' / '+tasks.length+'　'+n+'%');
+    dstatus('處理媒體 '+(i+1)+' / '+tasks.length+'，請留在此頁…');
+    await optimize(m);
+    if(m.small&&!m.small.saved)await upload(m.small,()=>{});
+    if(m.small)m.thumb=m.small.saved;
     update(0);await upload(m,update);
    }
-   if(own.length)target.uploads=own.map(m=>({src:m.saved||m.src,video:!!m.video}));else delete target.uploads;
+   if(own.length)target.uploads=own.map(m=>({src:m.saved||m.src,video:!!m.video,thumb:m.thumb}));else delete target.uploads;
+   if(poster?.thumb)target.posterThumb=poster.thumb;else delete target.posterThumb;
    if(poster)target.poster=poster.saved||poster.src;else delete target.poster;
    if(chosen){
     target.cover=poster?'':chosen.saved||chosen.src;

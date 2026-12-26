@@ -21,7 +21,8 @@ const Yushi = (() => {
  }
  const fileBase='https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/';
  const isUpload=src=>typeof src==='string'&&src.startsWith(fileBase)&&/^user\/[a-f0-9-]{36}\.(jpg|png|gif|webp|avif|mp4|webm|mov)$/.test(src.slice(fileBase.length));
- const validMedia=m=>m&&typeof m.src==='string'&&(/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)||isUpload(m.src));
+ const cached=src=>typeof src==='string'&&src.startsWith(fileBase)&&/^archive\/[0-9]{1,32}(-sm)?\.(webp|mp4)$/.test(src.slice(fileBase.length));
+ const validMedia=m=>m&&typeof m.src==='string'&&(/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)||isUpload(m.src)||cached(m.src));
  function safeUrl(input){
   try{const u=new URL(input);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)return u.href}catch{}
   return '';
@@ -38,7 +39,8 @@ const Yushi = (() => {
   const m=p.poster||p.media?.find(x=>x.src===p.cover)||p.media?.[0];
   if(!validMedia(m))return '';
   const style=frameStyle(p.frame?.src===m.src?p.frame:null);
-  const img=m.video?'<video muted playsinline preload="metadata" src="'+m.src+'#t=0.1" style="'+style+'"></video>':'<img loading="lazy" alt="" src="'+m.src+'" style="'+style+'">';
+  const small=cached(m.thumb)||isUpload(m.thumb)?m.thumb:null;
+  const img=small?'<img loading="lazy" alt="" src="'+small+'" style="'+style+'">':m.video?'<video muted playsinline preload="metadata" src="'+m.src+'#t=0.1" style="'+style+'"></video>':'<img loading="lazy" alt="" src="'+m.src+'" style="'+style+'">';
   return '<span class="thumb framed'+(m.video?' clip':'')+'">'+img+'</span>';
  }
  const key=x=>String(x).normalize('NFKC').toLowerCase();
@@ -76,7 +78,7 @@ const Yushi = (() => {
   p.media=[...(p.media||[]),...p.uploads].filter(validMedia);
   p.directCredits=(edit.credits||[]).map(c=>({name:String(c.name||''),url:safeUrl(c.url)}));
   p.credits=[...p.directCredits,...(post.inheritedCredits||[])];
-  p.poster=isUpload(edit.poster)?{src:edit.poster,video:false}:null;
+  p.poster=isUpload(edit.poster)?{src:edit.poster,video:false,thumb:edit.posterThumb}:null;
   p.frame=edit.frame||null;
   p.tags=tags(Array.isArray(edit.tags)?edit.tags:p.tags||[]);
   p.sourceTime=localTime(post);

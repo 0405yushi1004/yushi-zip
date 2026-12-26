@@ -43,6 +43,12 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
+      - name: Check media backup access
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Check backup access')
+        run: python3 scripts/probe_backup.py
+      - name: Prepare media encoder
+        if: github.event_name != 'push'
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - name: Update authorized posts
         id: sync
         timeout-minutes: 43
@@ -76,6 +82,7 @@ jobs:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
         run: |
           python3 -u scripts/supplements.py
+          python3 -u scripts/cloud.py
           python3 scripts/removals.py
           git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json
           if ! git diff --cached --quiet; then

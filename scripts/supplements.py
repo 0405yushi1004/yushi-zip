@@ -28,6 +28,10 @@ def deliver(rows):
         with fetch(req,timeout=50) as r:
             if r.status!=204:raise RuntimeError('Inbox rejected batch')
 
+def read_public(doc):
+    req=request.Request('https://celnrhxknhpprixkrztm.supabase.co/rest/v1/yushi_inbox?select=item',headers={'apikey':doc['comments']['key']})
+    with fetch(req,timeout=30) as r:return {rep['id']:rep for row in json.load(r) for rep in row['item'].get('replies',[])}
+
 def supplement():
     doc=json.loads(INDEX.read_text())
     name=doc['account'].lower()
@@ -54,7 +58,7 @@ def supplement():
             parent=str(root.get('id') if isinstance(root,dict) else root)
             if parent not in parents or n['id'] in blocked:continue
             if n.get('media_type') not in MEDIA_TYPES and not n.get('text'):continue
-            x=record(n,existing[parent].get(n['id'],{}),quota if parent in roots or parent in published else [0,0])
+            x=record(n,existing[parent].get(n['id'],{}),[0,0])
             existing[parent][x['id']]=x
             count+=1
     except (RuntimeError,OSError,KeyError,ValueError) as e:
@@ -63,6 +67,15 @@ def supplement():
         if existing[k]:root['replies']=sorted(existing[k].values(),key=lambda v:v['timestamp'])
         root['tags']=[t for t in root.get('tags',[]) if t.casefold()!='yushi']
     print('Matched author supplements:',count,'pending media:',sum(r['pending'] for group in existing.values() for r in group.values()),flush=True)
+    if published:
+        import cloud
+        prior=read_public(doc)
+        approved=[private[k] for k in published if k in private]
+        for row in approved:
+            for reply in row.get('replies',[]):
+                if reply['id'] in prior:
+                    for field in ['media','pending']:reply[field]=prior[reply['id']][field]
+        cloud.backup(approved,cloud.config(doc),60)
     deliver(list(private.values()))
     INDEX.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
     print('Private review synchronized',len(private),flush=True)

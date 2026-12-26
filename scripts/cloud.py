@@ -1,0 +1,109 @@
+"""Opt-in mobile media cache. The metadata collectors never add original files."""
+import os,json,time,subprocess,tempfile,shutil,re
+from pathlib import Path
+from urllib import request,parse,error
+from sync import fetch,graph,get_asset,numeric,MEDIA_TYPES,INDEX,ROOT
+from removals import PROJECT
+BASE=PROJECT+'/storage/v1/object/public/yushi-posts/archive/'
+clock=0
+identity=''
+def read(req):
+    with fetch(req,timeout=35) as r:return json.load(r)
+def send(path,root,source):
+    global clock,identity
+    if time.monotonic()>=clock:
+        url=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+        url+=('&' if '?' in url else '?')+'audience=yushi-backup-celnrhxknhpprixkrztm'
+        identity=read(request.Request(url,headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']}))['value']
+        clock=time.monotonic()+150
+    req=request.Request(PROJECT+'/functions/v1/archive-backup',data=path.read_bytes(),headers={'X-Archive-Identity':identity,'X-File':path.name,'X-Root':root,'X-Source':source,'Content-Type':'application/octet-stream'})
+    with fetch(req,timeout=90) as r:
+        if r.status not in (200,201):raise RuntimeError('Upload failed')
+    return BASE+path.name
+
+def encode(src,dest,size,video=False):
+    # Keep aspect ratio and never upscale. The even dimensions allow H.264 4:2:0.
+    scale=f"scale=w='min(iw,{size})':h='min(ih,{size})':force_original_aspect_ratio=decrease:force_divisible_by=2"
+    args=['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file,pipe','-i',str(src),'-map','0:v:0','-map_metadata','-1','-vf',scale+',setsar=1','-threads','2']
+    if video:
+        args+=['-map','0:a:0?','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-crf','26','-maxrate','1600k','-bufsize','3200k','-fpsmax','30','-c:a','aac','-b:a','96k','-movflags','+faststart']
+    else:args+=['-frames:v','1','-c:v','libwebp','-quality','78']
+    subprocess.run(args+['-y',str(dest)],check=True,timeout=150,stderr=subprocess.DEVNULL)
+    if not 0<dest.stat().st_size<=24000000:raise ValueError('Output too large')
+
+def backup(rows,settings,seconds=220):
+    cfg=settings.get('backup',{})
+    if cfg.get('enabled') is not True:return
+    if not shutil.which('ffmpeg'):raise RuntimeError('ffmpeg unavailable')
+    skip=cfg.get('skip',{});pick=cfg.get('pick',{})
+    hidden=set(settings.get('trash',{}))|set(settings.get('removed',{}))
+    hidden.update(k for k,e in settings.get('edits',{}).items() if e.get('hidden'))
+    for g in settings.get('groups',[]):
+        if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
+    todo=[]
+    for post in rows:
+        root=post['id']
+        if root in hidden or root in skip:continue
+        for item in [post,*post.get('replies',[])]:
+            key=item['id']
+            if key in hidden or key in skip:continue
+            if cfg.get('only') and root not in pick and key not in pick:continue
+            if not item.get('pending') and all(m.get('thumb') for m in item.get('media',[])):continue
+            todo.append((root,item))
+    if not todo:return
+    start=int(time.time()//3600)*101%len(todo)
+    todo=todo[start:]+todo[:start]
+    todo.sort(key=lambda t:(not(t[0] in pick or t[1]['id'] in pick),not t[1].get('pending')))
+    end=time.monotonic()+seconds;done=errors=0
+    for root,item in todo:
+        if time.monotonic()>end or done>=100 or errors>=15:break
+        try:
+            parent=numeric(item.get('api_id') or item['id'])
+            assets=item.setdefault('media',[])
+            if item.get('pending'):
+                node=graph(parent,fields='id,media_type,media_url,children')
+                children=node.get('children') or {}
+                parts=(children.get('data',[]) if isinstance(children,dict) else children) if node.get('media_type') in ('CAROUSEL','CAROUSEL_ALBUM') else [node]
+            else:parts=[dict(id=Path(m['src']).stem) for m in assets]
+            if not parts:continue
+            ordered=[]
+            for part in parts:
+                if time.monotonic()>end or done>=100:break
+                mid=numeric(part['id'])
+                asset=next((m for m in assets if Path(m['src']).stem==mid),None)
+                if not asset or not asset.get('thumb'):
+                    with tempfile.TemporaryDirectory() as temp:
+                        tmp=Path(temp)
+                        if asset and re.fullmatch(r'media/[0-9]+\.[a-z0-9]+',asset['src']):
+                            src=ROOT/asset['src'];video=asset['video']
+                        else:
+                            original=tmp/'original'; original.mkdir();raw=get_asset(part,[90000000,end],original)
+                            src=original/Path(raw['src']).name;video=raw['video']
+                        thumb=tmp/(mid+'-sm.webp')
+                        encode(src,thumb,420)
+                        if not asset:
+                            dest=tmp/(mid+('.mp4' if video else '.webp'))
+                            encode(src,dest,1280 if video else 1800,video)
+                            asset=dict(src=send(dest,root,item['id']),video=video)
+                            assets.append(asset)
+                        asset['thumb']=send(thumb,root,item['id'])
+                        done+=1
+                ordered.append(asset)
+            if len(ordered)==len(parts):
+                item['media']=ordered+[m for m in assets if m not in ordered]
+                item['pending']=False
+        except error.HTTPError as e:
+            if e.code in (507,423,403,401):
+                print('Backup stopped by storage or access policy',e.code);break
+            errors+=1
+        except (ValueError,RuntimeError,KeyError,OSError,subprocess.SubprocessError):errors+=1
+    print('Mobile media finished:',done,'deferred:',errors)
+
+def config(doc):
+    req=request.Request(PROJECT+'/rest/v1/yushi_archive_edits?id=eq.1&select=state',headers={'apikey':doc['comments']['key'],'Cache-Control':'no-cache'})
+    return read(req)[0]['state']
+if __name__=='__main__':
+    data=json.loads(INDEX.read_text())
+    backup(data['posts'],config(data))
+    data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
+    INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
