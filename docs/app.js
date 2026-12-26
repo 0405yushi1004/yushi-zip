@@ -25,7 +25,7 @@ const colors=['#ffe29a','#ffc0d7','#a5dafa','#b4e5cd','#d0c4ff','#ffceac']
 const extras={[cats[1]]:4,[cats[2]]:0,[cats[3]]:5}
 function picture(p){
  if(archive.demo&&p.photo!=null)return '<div class="thumb photo photo'+Number(p.photo)+'"></div>'
- const m=p.media?.[0]
+ const m=p.media?.find(x=>x.src===p.cover)||p.media?.[0]
  if(m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src))return m.video?'<div class="thumb clip"><video muted playsinline preload="metadata" src="'+m.src+'#t=0.1"></video></div>':'<img class="thumb" loading="lazy" alt="" src="'+m.src+'">'
  return '<div class="thumb paper"><div class="tile t'+(p.icon??extras[p.category]??1)+'"></div></div>'
 }
@@ -88,7 +88,7 @@ $('.close').onclick=()=>$('dialog').close()
 $('dialog').onclose=()=>{$('article').replaceChildren()}
 function detail(p){
  const media=(p.media||[]).filter(m=>/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
- openDialog('<small>'+p.date+'　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+(allowed(p.url)?external(p.url,'前往 Threads 原文 ↗'):'<small>示範資料，未連結原文</small>')+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+p.date+'　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+(p.sources?.length?'<div class="source-links"><h3>收錄的原文</h3>'+p.sources.filter(x=>allowed(x.url)).map((x,i)=>external(x.url,esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗')).join('')+'</div>':allowed(p.url)?external(p.url,'前往 Threads 原文 ↗'):'<small>示範資料，未連結原文</small>')+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  $('.detail-board').onclick=()=>board(p)
 }
 const demoKey='yushiBoardV1'
@@ -127,13 +127,13 @@ function board(p=null){
   const seq=++request
   list.innerHTML='<small>正在讀取留言…</small>'
   try{
-   const notes=demo?localNotes.filter(n=>!id||n.post_id===id):await rpc('yushi_read',{target:id})
+   const ids=item?.members||[id]; const notes=demo?localNotes.filter(n=>!id||ids.includes(n.post_id)):(await Promise.all(ids.map(target=>rpc('yushi_read',{target})))).flat().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,50)
    if(seq!==request||!root.isConnected)return
    list.innerHTML='<h3>'+(id?'這篇的留言':'近期留言')+'</h3>'+ (notes.map((n,i)=>{
-    const target=posts.find(x=>x.id===n.post_id)
+    const target=posts.find(x=>x.id===n.post_id||x.members?.includes(n.post_id))
     return '<section class="note"><div><b>'+esc(n.kind)+'</b> '+esc(n.nickname||'匿名')+'<small>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</small></div>'+(!id&&target?'<button class="ref" data-ref="'+i+'">'+esc(target.title)+' ↗</button>':'')+'<p>'+esc(n.message)+'</p>'+(n.reply?'<p class="reply">站主回覆　'+esc(n.reply)+'</p>':'')+'</section>'
    }).join('')||'<small>還沒有留言。</small>')
-   list.querySelectorAll('.ref').forEach(b=>b.onclick=()=>detail(posts.find(x=>x.id===notes[b.dataset.ref].post_id)))
+   list.querySelectorAll('.ref').forEach(b=>b.onclick=()=>detail(posts.find(x=>x.id===notes[b.dataset.ref].post_id||x.members?.includes(notes[b.dataset.ref].post_id))))
   }catch{if(seq===request)list.innerHTML='<small>留言讀取失敗，請稍後再試。</small>'}
  }
  if(!p)$('#subject').onchange=()=>{status.textContent='';load()}
@@ -172,7 +172,9 @@ function board(p=null){
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json()
  const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
- posts=archive.posts.map(p=>({...p,...edits[p.id]})).filter(p=>!p.hidden).map(p=>({...p,category:cats.includes(p.category)?p.category:classify(p)})).sort((a,b)=>b.date.localeCompare(a.date))
- ui()
+ let state=Yushi.clean; let offline=false; if(!archive.demo&&configured()){try{state=(await Yushi.load(archive)).state}catch{offline=true}}
+ posts=Yushi.build(archive,edits,state)
+ ui(); if(offline){const warning=document.createElement('p');warning.className='archive-notice';warning.textContent='暫時無法讀取站主整理內容，請稍後重新整理。';$('#desk').prepend(warning)}
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
+
