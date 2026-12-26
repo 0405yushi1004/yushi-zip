@@ -10,10 +10,10 @@ on:
     - cron: '17 * * * *'
   push:
     branches: [main]
-    paths: ['docs/**']
+    paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: archive
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && 'pages-update' || 'archive' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:
@@ -43,13 +43,22 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Update Threads archive"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
+      - name: Use the latest published source
+        run: |
+          git fetch origin main
+          git checkout --detach origin/main
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
   deploy:
     needs: build
+    concurrency:
+      group: yushi-pages-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pages: write
