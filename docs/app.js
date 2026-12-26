@@ -18,9 +18,11 @@ let archive,posts,cat='全部',tag='',from='',to='',q='',cap=0,liked=false
 const likeKey='yushiLikes'
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage[likeKey]||'[]'))}catch{}
-const cats=['全部','翻譯','簽售','直播','物料','飯拍']
+const cats=['全部','𝗥𝗈𝗇𝗋𝗈𝗇𝗇𝖾𝗋','𝖧ä𝗋𝗆𝖺𝗍𝗂𝗌','𝖪𝖺𝗍𝗍𝖾𝗻𝖻𝖾𝗅𝗅𝖾𝗍𝗃𝖾']
+const descriptions={ [cats[1]]:'貓的呼嚕聲', [cats[2]]:'🔍（ # 記錄貓的身影 ）', [cats[3]]:'🔍（ # 貓的瑣事 ）' }
+function classify(p){const t=[p.text,p.title,...(p.tags||[])].join(' ');if(/윳냥블|貓說過的|泡泡|採訪|翻譯|中字|字幕/i.test(t)||p.category==='翻譯')return cats[1];if(/記錄貓的身影|飯拍|官拍|reels|fancam|直拍|紅毯/i.test(t)||p.category==='飯拍'||p.media?.length)return cats[2];return cats[3]}
 const colors=['#ffe29a','#ffc0d7','#a5dafa','#b4e5cd','#d0c4ff','#ffceac']
-const extras={翻譯:4,簽售:2,直播:3,物料:5,飯拍:0}
+const extras={[cats[1]]:4,[cats[2]]:0,[cats[3]]:5}
 function picture(p){
  if(archive.demo&&p.photo!=null)return '<div class="thumb photo photo'+Number(p.photo)+'"></div>'
  const m=p.media?.[0]
@@ -33,7 +35,7 @@ function ui(){
  $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('heart')+'</button>'+profile
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
  $('.fav').onclick=()=>{liked=!liked;$('.fav').setAttribute('aria-pressed',liked);render()}
- $('#hero').innerHTML='<h1>Yushi.zip</h1><div class="sub">勇志存檔室　 /　 0405</div><div class="tile t0"></div><div class="tile t1"></div><em>✦</em><em>✧</em>'
+ $('#hero').innerHTML='<h1 style="font-size:clamp(16px,4.5vw,30px);overflow-wrap:anywhere">ꕤꔛ‬꒰猫に関するすべて꒱ꔛ‬ꕤ‬</h1><div class="sub">Yushi.zip　 /　 0405</div><div class="tile t0"></div><div class="tile t1"></div><em>✦</em><em>✧</em>'
  $('.search').innerHTML='<label>'+icon('search')+'<input type="search" placeholder="搜尋貼文、關鍵字、標籤" aria-label="搜尋"></label><button class="filter" aria-label="日期與標籤" aria-expanded="'+!$('#options').hidden+'">'+icon('filter')+'</button>'
  $('input').value=q
  $('input').oninput=e=>{q=e.target.value;render()}
@@ -53,7 +55,7 @@ try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
 function render(page=0){
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat))
  const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.includes(tag))&&(!from||p.date>=from)&&(!to||p.date<=to)&&q.toLowerCase().trim().split(/\s+/).every(w=>[p.text,p.title,p.category,p.date,...p.tags].join(' ').toLowerCase().includes(w)))
- const heading=liked?'我的收藏':cat!=='全部'?esc(cat)+'存檔':(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
+ const heading=liked?'我的收藏':cat!=='全部'?esc(cat)+' · '+esc(descriptions[cat]||''):(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
  $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+result.length+' 篇</span><button class="board">'+icon('chat')+' 留言板</button>'
  $('#count').insertAdjacentHTML('beforeend','<div class="modes"><button aria-label="六宮格" data-mode="grid">'+icon('grid')+'</button><button aria-label="橫向清單" data-mode="rows">'+icon('rows')+'</button></div>')
  document.querySelectorAll('[data-mode]').forEach(b=>{
@@ -170,7 +172,7 @@ function board(p=null){
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json()
  const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
- posts=archive.posts.map(p=>({...p,...edits[p.id]})).filter(p=>!p.hidden).sort((a,b)=>b.date.localeCompare(a.date))
+ posts=archive.posts.map(p=>({...p,...edits[p.id]})).filter(p=>!p.hidden).map(p=>({...p,category:cats.includes(p.category)?p.category:classify(p)})).sort((a,b)=>b.date.localeCompare(a.date))
  ui()
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
