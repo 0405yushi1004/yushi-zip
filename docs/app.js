@@ -109,10 +109,28 @@ function sourceLinks(p){
  return (credits.length?'<div class="source-links credits"><h3>來源</h3>'+[...new Set(credits)].join('')+'</div>':'')+
  (originals.length?'<div class="source-links">'+(p.sources?'<h3>收錄的原文</h3>':'')+originals.join('')+'</div>':'');
 }
+function inlineThread(url){
+ try{
+  const u=new URL(url)
+  if(allowed(url)&&/^\/@[a-zA-Z0-9_.]+\/post\/[a-zA-Z0-9_-]+\/?$/.test(u.pathname)){
+   return '<button class="openThread" data-embed="'+esc('https://www.threads.com'+u.pathname.replace(/\/$/,'')+'/embed')+'">在這裡載入 Threads 媒體</button>'
+  }
+ }catch{}
+ return ''
+}
 function detail(p){
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
- const parts=(p.parts||[p]).map(x=>'<section class="postPart">'+(x.reply?'<small>作者補充'+(allowed(x.url)?'　'+external(x.url,'原留言 ↗'):'')+'</small>':'')+renderMedia(x.media)+(x.pending&&allowed(x.url)?'<div class="missingMedia">'+external(x.url,x.reply?'在 Threads 查看補充媒體 ↗':'在 Threads 查看完整媒體 ↗')+'</div>':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'</section>').join('')
+ const parts=(p.parts||[p]).map(x=>'<section class="postPart">'+(x.reply?'<small>作者補充'+(allowed(x.url)?'　'+external(x.url,'原留言 ↗'):'')+'</small>':'')+renderMedia(x.media)+(x.pending&&allowed(x.url)?'<div class="missingMedia">'+inlineThread(x.url)+external(x.url,x.reply?'在 Threads 查看補充媒體 ↗':'在 Threads 查看完整媒體 ↗')+'</div>':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'</section>').join('')
  openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
+  const frame=document.createElement('iframe')
+  frame.title='Threads 原文媒體'
+  frame.referrerPolicy='no-referrer'
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups')
+  frame.allowFullscreen=true
+  frame.src=b.dataset.embed
+  b.replaceWith(frame)
+ })
  $('.detail-board').onclick=()=>board(p)
 }
 const demoKey='yushiBoardV1'

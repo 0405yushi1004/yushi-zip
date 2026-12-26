@@ -16,3 +16,6 @@
 #reviewPages{margin-bottom:12px}
 @media(max-width:740px){#workspace .toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .missingMedia a{display:block;background:#f2f6ff;text-align:center;padding:13px;border-radius:12px;margin:8px 0;font-size:13px}
+
+.missingMedia iframe{display:block;width:100%;height:min(68vh,630px);border:0;border-radius:14px}
+.missingMedia .openThread{display:block;width:100%;padding:13px;border-radius:13px;background:#688abb;color:white;font-weight:600;font-size:13px}
