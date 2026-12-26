@@ -1,0 +1,62 @@
+name: Threads archive
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Check all available posts
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths: ['docs/**']
+concurrency:
+  group: archive
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Update authorized posts
+        if: github.event_name != 'push'
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          FULL_SYNC: ${{ inputs.full }}
+        run: |
+          if [ -z "$THREADS_TOKEN" ]; then
+            echo "Threads sync will start once THREADS_TOKEN is configured."
+            exit 0
+          fi
+          python3 scripts/sync.py
+          git add docs/archive.json docs/media
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update Threads archive"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
