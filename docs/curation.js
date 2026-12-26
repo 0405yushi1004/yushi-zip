@@ -19,7 +19,28 @@ const Yushi = (() => {
   }
   return list;
  }
- const validMedia=m=>m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src);
+ const fileBase='https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/';
+ const isUpload=src=>typeof src==='string'&&src.startsWith(fileBase)&&/^user\/[a-f0-9-]{36}\.(jpg|png|gif|webp|avif|mp4|webm|mov)$/.test(src.slice(fileBase.length));
+ const validMedia=m=>m&&typeof m.src==='string'&&(/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)||isUpload(m.src));
+ function safeUrl(input){
+  try{const u=new URL(input);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)return u.href}catch{}
+  return '';
+ }
+ const limit=(n,min,max,fallback)=>Number.isFinite(n)?Math.max(min,Math.min(n,max)):fallback;
+ function framing(input={}){
+  return {x:limit(input?.x,0,100,50),y:limit(input?.y,0,100,50),zoom:limit(input?.zoom,1,4,1)};
+ }
+ function frameStyle(input){
+  const {x,y,zoom}=framing(input);
+  return 'object-position:'+x+'% '+y+'%;transform-origin:'+x+'% '+y+'%;transform:scale('+zoom+')';
+ }
+ function preview(p){
+  const m=p.poster||p.media?.find(x=>x.src===p.cover)||p.media?.[0];
+  if(!validMedia(m))return '';
+  const style=frameStyle(p.frame?.src===m.src?p.frame:null);
+  const img=m.video?'<video muted playsinline preload="metadata" src="'+m.src+'#t=0.1" style="'+style+'"></video>':'<img loading="lazy" alt="" src="'+m.src+'" style="'+style+'">';
+  return '<span class="thumb framed'+(m.video?' clip':'')+'">'+img+'</span>';
+ }
  const key=x=>String(x).normalize('NFKC').toLowerCase();
  function tags(values){
   const seen=new Set(),out=[];
@@ -31,7 +52,7 @@ const Yushi = (() => {
  }
  const parseTags=value=>tags(value.split(/[\s,，、#＃]+/u));
  function match(p,q){
-  const body=key([p.text,p.title,p.preview,p.category,p.date,...p.tags].join(' '));
+  const body=key([p.text,p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
   return key(q).trim().split(/\s+/).every(w=>w.startsWith('#')?p.tags.some(t=>key(t)===w.slice(1)):body.includes(w));
  }
  function localTime(p){
@@ -48,7 +69,12 @@ const Yushi = (() => {
     ||list[cats.indexOf(category(p))];
   p.category=folder.name;p.categoryId=folder.id;
   if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
-  p.media=(p.media||[]).filter(validMedia);
+  p.uploads=(edit.uploads||[]).filter(m=>isUpload(m.src));
+  p.media=[...(p.media||[]),...p.uploads].filter(validMedia);
+  p.directCredits=(edit.credits||[]).map(c=>({name:String(c.name||''),url:safeUrl(c.url)}));
+  p.credits=[...p.directCredits,...(post.inheritedCredits||[])];
+  p.poster=isUpload(edit.poster)?{src:edit.poster,video:false}:null;
+  p.frame=edit.frame||null;
   p.tags=tags(Array.isArray(edit.tags)?edit.tags:p.tags||[]);
   p.sourceTime=localTime(post);
   if(typeof edit.archiveTime==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(edit.archiveTime)&&Number.isFinite(Date.parse(edit.archiveTime+':00+08:00'))){
@@ -61,7 +87,10 @@ const Yushi = (() => {
   const list=folders(state);
   const gone=new Set(Object.keys(state.removed||{}));
   if(!includeTrash)for(const item of Object.values(state.trash||{}))for(const id of item.members)gone.add(String(id));
-  const source=(archive.posts||[]).filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
+  const manual=Object.entries(state.edits||{}).filter(([id,e])=>/^8[0-9]{28}$/.test(id)&&e.created&&Number.isFinite(Date.parse(e.created))).map(([id,e])=>({
+   id,manual:true,title:'',text:'',timestamp:e.created,date:e.created.slice(0,10),tags:[],media:[],pending:false
+  }));
+  const source=[...(archive.posts||[]),...manual].filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
   const byId=new Map(source.map(p=>[String(p.id),p])),used=new Set(),groups=[];
   for(const g of state.groups||[]){
    if(!Array.isArray(g.members))continue;
@@ -69,7 +98,7 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
+   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
    groups.push(item);
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
@@ -83,5 +112,5 @@ const Yushi = (() => {
   return data;
  }
  async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
- return {key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();

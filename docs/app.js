@@ -22,8 +22,8 @@ let cats,descriptions,extras,boardNotice=''
 const colors=['#ffe29a','#ffc0d7','#a5dafa','#b4e5cd','#d0c4ff','#ffceac']
 function picture(p){
  if(archive.demo&&p.photo!=null)return '<div class="thumb photo photo'+Number(p.photo)+'"></div>'
- const m=p.media?.find(x=>x.src===p.cover)||p.media?.[0]
- if(m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src))return m.video?'<div class="thumb clip"><video muted playsinline preload="metadata" src="'+m.src+'#t=0.1"></video></div>':'<img class="thumb" loading="lazy" alt="" src="'+m.src+'">'
+ const thumb=Yushi.preview(p)
+ if(thumb)return thumb
  return '<div class="thumb paper"><div class="tile t'+(p.icon??extras[p.category]??1)+'"></div></div>'
 }
 function ui(){
@@ -99,9 +99,15 @@ function render(page=0){
 function openDialog(html){$('article').innerHTML=html;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0}
 $('.close').onclick=()=>$('dialog').close()
 $('dialog').onclose=()=>{$('article').replaceChildren()}
+function sourceLinks(p){
+ const credits=(p.credits||[]).map(c=>c.url?external(c.url,esc(c.name||new URL(c.url).hostname)+' ↗'):'<span>'+esc(c.name)+'</span>');
+ const originals=(p.sources||[p]).filter(x=>allowed(x.url)).map((x,i)=>external(x.url,p.sources?esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗':'前往 Threads 原文 ↗'));
+ return (credits.length?'<div class="source-links credits"><h3>來源</h3>'+[...new Set(credits)].join('')+'</div>':'')+
+ (originals.length?'<div class="source-links">'+(p.sources?'<h3>收錄的原文</h3>':'')+originals.join('')+'</div>':'');
+}
 function detail(p){
- const media=(p.media||[]).filter(m=>/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
- openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+(p.sources?.length?'<div class="source-links"><h3>收錄的原文</h3>'+p.sources.filter(x=>allowed(x.url)).map((x,i)=>external(x.url,esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗')).join('')+'</div>':allowed(p.url)?external(p.url,'前往 Threads 原文 ↗'):'<small>示範資料，未連結原文</small>')+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ const media=(p.media||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
+ openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  $('.detail-board').onclick=()=>board(p)
 }
 const demoKey='yushiBoardV1'
