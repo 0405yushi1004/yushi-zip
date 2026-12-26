@@ -144,10 +144,23 @@ function detail(p){
  if(p.categoryId==='habits')return openDialog(habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
- const parts=body.map(x=>'<section class="postPart"'+(x.reply?' style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+renderMedia(x.media)+(x.pending&&allowed(x.url)?'<div class="missingMedia">'+inlineThread(x.url)+external(x.url,'在 Threads 查看完整媒體 ↗')+'</div>':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'</section>').join('')
+ const firstLine=body[0]?.text?.trim().split(/\r?\n/)[0]||''
+ const heading=p.title?.trim()||''
+ const repeatsTitle=body.some(x=>x.reply)&&heading&&
+  (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
+ const parts=body.map(x=>{
+  const media=renderMedia(x.media)
+  // Threads embeds for replies include the parent. Link only to that reply.
+  const link=x.pending&&allowed(x.url)?
+   '<div class="missingMedia">'+(x.reply?external(x.url,'在 Threads 查看這則補充的媒體 ↗'):
+    inlineThread(x.url)+external(x.url,'在 Threads 查看完整媒體 ↗'))+'</div>':''
+  const caption=x.text?'<p>'+esc(x.text)+'</p>':''
+  if(!media&&!link&&!caption)return ''
+  return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
+ }).join('')
  const replySources=body.filter(x=>x.reply&&allowed(x.url))
  const refs=replySources.length?'<details><summary>原留言連結（'+replySources.length+'）</summary><div class="source-links">'+replySources.map((x,i)=>external(x.url,'原留言 '+(i+1)+' ↗')).join('')+'</div></details>':''
- openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+refs+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(p.title)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+refs+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
   const frame=document.createElement('iframe')
   frame.title='Threads 原文媒體'
