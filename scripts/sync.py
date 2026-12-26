@@ -3,6 +3,7 @@ import os, re, json, datetime as dt
 from pathlib import Path
 from urllib import request, parse, error
 from zoneinfo import ZoneInfo
+from removals import aliases, removed_ids
 
 ROOT = Path("docs")
 INDEX = ROOT / "archive.json"
@@ -109,6 +110,11 @@ def record(node, old, quota):
 
 def sync():
     data=json.loads(INDEX.read_text(encoding='utf8'))
+    blocked=aliases()
+    removed=set(blocked['ids'])
+    if data.get('comments'):
+        removed.update(removed_ids(data['comments']))
+    excluded_codes=set(blocked['seeds'])
     account=data['account']
     if graph('me',fields='id,username')['username'].lower()!=account.lower():
         raise RuntimeError('Token account does not match the archive.')
@@ -127,6 +133,8 @@ def sync():
             key=numeric(node['id'])
             code=parse.urlsplit(node.get('permalink') or '').path.rstrip('/').split('/')[-1]
             original=seeded.get(code) or next((v for v in seeded.values() if v.get('api_id')==key),None)
+            if key in removed or code in excluded_codes or (original and original['id'] in removed):
+                continue
             if original:
                 row=record(node,original,quota)
                 for field in ('id','seed','category','tags','title','icon'):

@@ -206,3 +206,15 @@ nav button span{width:auto;max-width:100%;white-space:normal;overflow-wrap:anywh
 .info small{flex-wrap:wrap;gap:4px}
 .info small b{max-width:100%}
 #count{scroll-margin-top:10px}
+
+#tagShelf,.detail-tags,.tags{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:thin;max-width:100%}
+#tagShelf{padding:5px 1px;scroll-margin-top:12px}
+.tag-link{border-radius:20px;padding:5px 10px;flex:none;color:#50749e;background:#f1f7fe;font-size:12px;line-height:1.6;white-space:nowrap}
+.tag-link[aria-pressed=true]{background:#6089bd;color:white}
+.detail-tags{flex-wrap:wrap;margin:5px 0 13px}
+.detail-tags .tag-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.grid .foot{display:flex;margin:0;padding:0 10px 10px}
+.grid .foot .respond,.foot:has(.tags:empty) .tags{display:none}
+.grid .foot:has(.tags:empty){display:none}
+.foot .tag-link{font-size:11px;padding:3px 8px}
+.foot .tags{min-width:0;overflow-x:auto;scrollbar-width:none}

@@ -20,14 +20,32 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    outputs:
+      sync_status: ${{ steps.sync.outcome }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
+          fetch-depth: 0
+      - name: Apply permanent deletions independently of Threads
+        if: github.event_name != 'push'
+        run: |
+          python3 scripts/removals.py
+          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Prune removed archive posts and unshared media"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
       - name: Update authorized posts
+        id: sync
+        timeout-minutes: 43
+        continue-on-error: true
         if: github.event_name != 'push'
         env:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
@@ -38,7 +56,8 @@ jobs:
             exit 0
           fi
           python3 scripts/sync.py
-          git add docs/archive.json docs/media
+          python3 scripts/removals.py
+          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -50,6 +69,8 @@ jobs:
       - name: Use the latest published source
         run: |
           git fetch origin main
+          git restore --source=HEAD --staged --worktree -- docs scripts/removed-aliases.json
+          git clean -fd -- docs/media
           git checkout --detach origin/main
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -69,3 +90,8 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Report sync failure after publishing the current archive
+        if: needs.build.outputs.sync_status == 'failure'
+        run: |
+          echo "::error::Threads update failed. Existing archive and completed removals were published."
+          exit 1

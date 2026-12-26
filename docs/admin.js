@@ -24,7 +24,7 @@ async function enter(){
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  $('#login').hidden=true;$('#workspace').hidden=false;status('');render();
 }
-function leave(){clearSession();$('#editor').close();$('#notesList').replaceChildren();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
+function leave(){clearSession();$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
 $('#loginForm').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;status('登入中…');
  try{keepSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:f.elements.email.value.trim(),password:f.elements.password.value}}));f.elements.password.value='';await enter()}
@@ -43,15 +43,105 @@ async function save(next){
 function media(p){const m=p.media?.find(x=>x.src===p.cover)||p.media?.[0];return Yushi.validMedia(m)?m.video?'<video class="thumb" muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img class="thumb" loading="lazy" src="'+esc(m.src)+'" alt="">':'<div class="thumb placeholder" aria-hidden="true">☁</div>'}
 function matches(){
  const q=$('#search').value.trim().toLowerCase(),cat=$('#category').value,v=$('#visibility').value;
- return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='merged'&&p.groupId)&&(!q||[p.title,p.text,p.date,p.category,...p.tags].join(' ').toLowerCase().includes(q)));
+ return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='merged'&&p.groupId)&&(!q||Yushi.match(p,q)));
 }
 function folderOptions(id){
  return Yushi.folders(state).map(f=>'<option value="'+esc(f.id)+'" '+(id===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
 }
+const binSelection=new Set();
+let binPosts=[];
+function tagForm(tags=[]){
+ const hints=Yushi.tags(posts.flatMap(x=>x.tags)).slice(0,60);
+ return '<label>子分類標籤<input name="keywords" maxlength="2000" placeholder="#簽售 #直播 #東京" value="'+esc(tags.map(t=>'#'+t).join(' '))+'"></label>'+
+  '<small>用空格、逗號或 # 分隔。下方可點選已有標籤。</small>'+
+  (hints.length?'<div class="tagHints">'+hints.map(t=>'<button type="button" data-suggest="'+esc(t)+'">#'+esc(t)+'</button>').join('')+'</div>':'');
+}
+$('#dialogContent').addEventListener('click',e=>{
+ const b=e.target.closest('[data-suggest]');if(!b)return;
+ const field=b.form.elements.keywords,tags=Yushi.parseTags(field.value),tag=b.dataset.suggest;
+ const i=tags.findIndex(t=>Yushi.key(t)===Yushi.key(tag));
+ if(i===-1)tags.push(tag);else tags.splice(i,1);
+ field.value=tags.map(t=>'#'+t).join(' ');
+});
+function selectedPosts(){return posts.filter(p=>selected.has(String(p.id)))}
+$('#batchTags').onclick=()=>{
+ const items=selectedPosts();if(!items.length)return;
+ settingsForm('為 '+items.length+' 篇貼文加標籤',tagForm(),'加入標籤',(next,f)=>{
+  const tags=Yushi.parseTags(f.keywords.value);
+  if(!tags.length)throw Error('請輸入至少一個標籤。');
+  for(const p of items)editFor(next,p).tags=Yushi.tags([...p.tags,...tags]);
+  return ()=>{selected.clear();render()};
+ });
+};
+function dateForm(p){
+ const value=Yushi.localTime(p);
+ return '<fieldset class="editDate"><legend>存檔日期與時間（台灣時間）</legend><div class="row">'+
+  '<label>日期<input type="date" name="archiveDate" required min="1900-01-01" max="9999-12-31" value="'+esc(value.slice(0,10))+'"></label>'+
+  '<label>時間<input type="time" name="archiveClock" step="60" required value="'+esc(value.slice(11))+'"></label></div>'+
+  '<small>補檔可改成素材發布日，首頁排序與日期篩選會跟著調整。</small>'+
+  '<button type="button" id="originalDate">還原原始時間</button></fieldset>';
+}
+function showBin(){
+ const bin=state.trash||{};
+ binPosts=Object.keys(bin).length?Yushi.build(archive,overrides,state,{includeHidden:true,includeTrash:true}).filter(p=>bin[p.id]).sort((a,b)=>bin[a.id].expires.localeCompare(bin[b.id].expires)):[];
+ const available=new Set(binPosts.map(p=>String(p.id)));
+ for(const id of binSelection)if(!available.has(id))binSelection.delete(id);
+ $('#trashList').innerHTML=binPosts.map(p=>{
+  const end=new Date(bin[p.id].expires).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  return '<article class="panel binCard"><input type="checkbox" data-bin="'+esc(p.id)+'" aria-label="選取垃圾桶貼文" '+(binSelection.has(String(p.id))?'checked':'')+'><div><h3>'+esc(p.title)+'</h3><small>'+esc(p.date)+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+'<br>還原期限（台灣時間） '+esc(end)+'</small><div class="row"><button data-restore="'+esc(p.id)+'">還原</button><button data-purge="'+esc(p.id)+'" class="danger">永久刪除</button></div></div></article>';
+ }).join('')||'<p class="muted">垃圾桶是空的。</p>';
+ updateBinSelection();
+}
+function updateBinSelection(){
+ $('#checkTrash').disabled=!binPosts.length;
+ $('#checkTrash').textContent=binSelection.size&&binSelection.size===binPosts.length?'取消全選':'全選';
+ $('#restoreMany').disabled=$('#purgeMany').disabled=!binSelection.size;
+}
+function binAction(items,action){
+ if(!items.length||busy)return;
+ const count=items.reduce((sum,p)=>sum+(p.members?.length||1),0);
+ const label=action==='restore'?'還原':action==='purge'?'永久刪除':'移入垃圾桶';
+ const note=action==='restore'?'還原後會回到原本的分類和顯示狀態。':action==='purge'?
+ '永久刪除後無法還原。網站原始資料及未共用的媒體會在 GitHub 排程執行後清除。歷史版本可能保留副本。':'30 天內可從垃圾桶還原，逾期自動永久刪除。';
+ const summary=items.slice(0,6).map(p=>'<li>'+esc(p.title)+(p.members?'（合併 '+p.members.length+' 篇）':'')+'</li>').join('');
+ settingsForm(label+' · 共 '+count+' 篇原文',
+  '<ul class="binNames">'+summary+(items.length>6?'<li>另有 '+(items.length-6)+' 筆</li>':'')+'</ul><div>'+note+'</div>'+
+  (count>items.length?'<strong>合併貼文會整組處理，包含所有原文。只想刪一篇，請先拆回原貼文。</strong>':'')+
+  '<small>不影響 Threads 原文。站內留言另由「留言管理」處理。</small>'+
+  (action==='purge'?'<label class="row"><input type="checkbox" required name="sure">我知道永久刪除無法復原</label>':''),
+  '確認'+label,(next)=>{
+   next.trash??={};
+   for(const p of items){
+    if(action==='restore')delete next.trash[p.id];
+    else if(action==='purge')next.trash[p.id].purge=true;
+    else next.trash[p.id]={};
+   }
+   return ()=>{selected.clear();binSelection.clear();render()};
+  });
+}
+$('#trashSelected').onclick=()=>binAction(selectedPosts(),'trash');
+$('#checkTrash').onclick=()=>{
+ if(binSelection.size===binPosts.length)binSelection.clear();
+ else for(const p of binPosts)binSelection.add(String(p.id));
+ showBin();
+};
+$('#trashList').onchange=e=>{
+ const id=e.target.dataset.bin;if(!id)return;
+ if(e.target.checked)binSelection.add(id);else binSelection.delete(id);
+ updateBinSelection();
+};
+$('#trashList').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.dataset.restore||b.dataset.purge;
+ binAction(binPosts.filter(p=>String(p.id)===id),b.dataset.restore?'restore':'purge');
+};
+$('#restoreMany').onclick=()=>binAction(binPosts.filter(p=>binSelection.has(String(p.id))),'restore');
+$('#purgeMany').onclick=()=>binAction(binPosts.filter(p=>binSelection.has(String(p.id))),'purge');
+
 function updateSelection(){
  $('#selectionCount').textContent='已選取 '+selected.size+' 篇';
- $('#assignSelected').disabled=!selected.size;
- $('#mergeSelected').disabled=selected.size<2||selected.size>30;
+ $('#batchTags').disabled=$('#trashSelected').disabled=$('#assignSelected').disabled=!selected.size;
+ $('#mergeSelected').disabled=selected.size<2||selected.size>30||selectedPosts().some(p=>p.groupId||p.hidden);
 }
 function renderFolders(){
  const filter=$('#category'),old=filter.value;
@@ -97,7 +187,7 @@ $('#assignSelected').onclick=()=>{
  settingsForm('更改 '+ids.length+' 篇貼文的分類',
   '<label>移到資料夾<select required name="destination"><option value="">請選擇分類</option>'+folderOptions()+'</select></label><small>只會變更分類，保留原有文字、圖片和影片。</small>',
   '儲存分類',(next,f)=>{
-   for(const id of ids){const edit=next.edits[id]??={};edit.categoryId=f.destination.value;delete edit.category}
+   for(const id of ids){const edit=editFor(next,posts.find(p=>String(p.id)===id));edit.categoryId=f.destination.value;delete edit.category}
    return ()=>{selected.clear();render()};
   });
 };
@@ -108,25 +198,26 @@ $('#editNotice').onclick=()=>settingsForm('編輯留言板公告',
 
 function render(){
  posts=Yushi.build(archive,overrides,state,{includeHidden:true});
- renderFolders();
- const available=new Set(posts.filter(p=>!p.groupId&&!p.hidden).map(p=>String(p.id)));selected=new Set([...selected].filter(id=>available.has(id)));
- $('#total').textContent='原始存檔 '+archive.posts.length+' 篇';$('#merged').textContent='合併 '+state.groups.length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
+ renderFolders();showBin();
+ const available=new Set(posts.map(p=>String(p.id)));selected=new Set([...selected].filter(id=>available.has(id)));
+ $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+(!p.groupId&&!p.hidden?'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>':'')+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category)+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category)+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  $('#pager').innerHTML=max>1?'<button data-page="-1" '+(page===0?'disabled':'')+'>上一頁</button><span>'+(page+1)+' / '+max+'</span><button data-page="1" '+(page>=max-1?'disabled':'')+'>下一頁</button>':'';
  updateSelection();
 }
 $('#search').oninput=$('#category').onchange=$('#visibility').onchange=()=>{page=0;render()};
 $('#pager').onclick=e=>{if(e.target.dataset.page){page+=Number(e.target.dataset.page);render();$('#postsPanel').scrollIntoView({block:'start'})}};
 $('#postList').onchange=e=>{if(e.target.dataset.select){e.target.checked?selected.add(e.target.dataset.select):selected.delete(e.target.dataset.select);updateSelection()}};
-$('#selectVisible').onclick=()=>{matches().slice(page*PAGE,(page+1)*PAGE).filter(p=>!p.groupId&&!p.hidden).forEach(p=>selected.add(String(p.id)));render()};
+$('#selectVisible').onclick=()=>{matches().slice(page*PAGE,(page+1)*PAGE).forEach(p=>selected.add(String(p.id)));render()};
 $('#clearSelection').onclick=()=>{selected.clear();render()};
 function groupFor(next,p){return next.groups.find(g=>String(g.id)===String(p.groupId))}
 function editFor(next,p){if(p.groupId){const g=groupFor(next,p);g.edit??={};return g.edit}next.edits[p.id]??={};return next.edits[p.id]}
 $('#postList').onclick=async e=>{
  const b=e.target.closest('button');if(!b||busy)return;
- const id=b.dataset.edit||b.dataset.hide||b.dataset.split,p=posts.find(x=>String(x.id)===id);if(!p)return;
+ const id=b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
+ if(b.dataset.trash){binAction([p],"trash");return}
  if(b.dataset.edit){editDialog(p);return}
  const next=clone(state);
  if(b.dataset.hide){editFor(next,p).hidden=!p.hidden}
@@ -144,24 +235,39 @@ function editDialog(p,newGroup=false,order=[]){
  const mediaOptions=p.media||[];
  open(newGroup?'合併貼文':merged?'編輯合併貼文':'編輯貼文',
   '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label><div class="ordered" id="ordered"></div></div>':'')+
-  '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label><label>一兩句預覽<textarea name="preview" maxlength="300" rows="2" placeholder="留空則自動取內文預覽">'+esc(p.preview||'')+'</textarea></label><label>完整內文<textarea name="text" maxlength="30000" rows="8">'+esc(merged?(groupEdit.text??p.text):p.text)+'</textarea></label>'+
+  '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+dateForm(p)+tagForm(p.tags)+'<label>一兩句預覽<textarea name="preview" maxlength="300" rows="2" placeholder="留空則自動取內文預覽">'+esc(p.preview||'')+'</textarea></label><label>完整內文<textarea name="text" maxlength="30000" rows="8">'+esc(merged?(groupEdit.text??p.text):p.text)+'</textarea></label>'+
   (merged?'<label class="row"><input type="checkbox" name="autoText" '+(groupEdit.text==null?'checked':'')+'> 自動依合併順序串接原文（保留未來同步的內文更新）</label>':'')+
   '<label>選擇預覽封面</label><div class="covers"><label><input type="radio" name="cover" value="" '+(!p.cover?'checked':'')+'>自動封面</label>'+mediaOptions.map(m=>'<label>'+ (m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img loading="lazy" src="'+esc(m.src)+'" alt="">')+'<input type="radio" name="cover" value="'+esc(m.src)+'" '+(m.src===p.cover?'checked':'')+'></label>').join('')+'</div><div class="dialog-actions"><button type="submit" class="primary">儲存'+(newGroup?'合併':'修改')+'</button>'+(newGroup?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
  const f=$('#editorForm');
+ const firstTime=Yushi.localTime(p);
+ let restored=false;
+ $('#originalDate').onclick=()=>{
+  const original=merged?Yushi.localTime(originals(ids)[0]):p.sourceTime;
+  f.elements.archiveDate.value=original.slice(0,10);f.elements.archiveClock.value=original.slice(11);restored=true;
+ };
+ f.elements.archiveDate.oninput=f.elements.archiveClock.oninput=()=>{restored=false};
  function drawOrder(){if(!merged)return;$('#ordered').innerHTML=originals(ids).map((x,i)=>'<div class="row"><span>'+esc(x.date)+'　'+esc(x.title)+'</span><button type="button" data-move="'+i+'" data-delta="-1" '+(!i?'disabled':'')+'>↑</button><button type="button" data-move="'+i+'" data-delta="1" '+(i===ids.length-1?'disabled':'')+'>↓</button></div>').join('');if(f.elements.autoText.checked)f.elements.text.value=originals(ids).map(x=>x.text||x.title).join('\n\n')}
  if(merged){f.elements.autoText.onchange=()=>{f.elements.text.readOnly=f.elements.autoText.checked;drawOrder()};f.elements.text.readOnly=f.elements.autoText.checked;$('#ordered').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[ids[i],ids[j]]=[ids[j],ids[i]];drawOrder()};drawOrder()}
  f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector('[type=submit]');btn.disabled=true;dstatus('儲存中…');try{
   const next=clone(state);let edit;
   if(newGroup){const g={id:String(ids[0]),members:ids,edit:{}};next.groups.push(g);edit=g.edit}
   else{edit=editFor(next,p);if(merged)groupFor(next,p).members=ids}
-  edit.title=f.elements.title.value.trim();if(!edit.title)throw Error('請輸入標題');edit.categoryId=f.elements.category.value;delete edit.category;
-  edit.preview=f.elements.preview.value.trim();edit.cover=f.elements.cover.value;
-  if(merged&&f.elements.autoText.checked)delete edit.text;else edit.text=f.elements.text.value;
+  const clock=f.elements.archiveDate.value+'T'+f.elements.archiveClock.value;
+  if(restored)delete edit.archiveTime;
+  else if(clock!==firstTime||newGroup)edit.archiveTime=clock;
+  const labels=Yushi.parseTags(f.elements.keywords.value);
+  if(f.elements.keywords.value!==p.tags.map(t=>'#'+t).join(' '))edit.tags=labels;
+  const title=f.elements.title.value.trim();if(!title)throw Error('請輸入標題');
+  if(title!==p.title||newGroup)edit.title=title;
+  if(f.elements.category.value!==p.categoryId||newGroup){edit.categoryId=f.elements.category.value;delete edit.category}
+  if(f.elements.preview.value.trim()!==(p.preview||'')||newGroup)edit.preview=f.elements.preview.value.trim();
+  if(f.elements.cover.value!==(p.cover||'')||newGroup)edit.cover=f.elements.cover.value;
+  if(merged&&f.elements.autoText.checked)delete edit.text;else if(merged||f.elements.text.value!==p.text)edit.text=f.elements.text.value;
   await save(next);if(newGroup){selected.clear();render()}$('#editor').close();
  }catch(e){dstatus(e.message);btn.disabled=false}};
- const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','preview','category','categoryId','cover'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
+ const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、時間、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','preview','category','categoryId','cover','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
 }
-$('#mergeSelected').onclick=()=>{const ids=[...selected],members=originals(ids);if(members.length<2||members.length>30)return;const p={...members[0],text:members.map(x=>x.text||x.title).join('\n\n'),media:[...new Map(members.flatMap(x=>x.media).map(m=>[m.src,m])).values()]};editDialog(p,true,ids)};
+$('#mergeSelected').onclick=()=>{const ids=[...selected],members=originals(ids);if(members.length<2||members.length>30)return;const p={...members[0],text:members.map(x=>x.text||x.title).join('\n\n'),tags:Yushi.tags(members.flatMap(x=>x.tags)),media:[...new Map(members.flatMap(x=>x.media).map(m=>[m.src,m])).values()]};editDialog(p,true,ids)};
 async function getNotes(append=false){const data=await ownerRequest('/rest/v1/rpc/yushi_admin_notes',{method:'POST',body:{before_id:append?notes.at(-1)?.id||null:null}});notes=append?[...notes,...data]:data;$('#moreNotes').hidden=data.length<100;renderNotes()}
 function renderNotes(){
  const v=$('#noteFilter').value;const rows=notes.filter(n=>v==='all'||v==='approved'&&n.approved||v==='pending'&&!n.approved);
@@ -169,7 +275,7 @@ function renderNotes(){
 }
 $('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b)return;const root=b.closest('[data-note]'),a=b.dataset.action;if(a==='delete'&&!confirm('確定永久刪除這則留言？'))return;b.disabled=true;try{const ok=await ownerRequest('/rest/v1/rpc/yushi_moderate_note',{method:'POST',body:{note_id:Number(root.dataset.note),action:a,reply_text:root.querySelector('textarea').value}});if(!ok)throw Error('未能更新留言');await getNotes();status('留言已更新。')}catch(e){status(e.message);b.disabled=false}};
 $('#noteFilter').onchange=renderNotes;$('#refreshNotes').onclick=()=>getNotes().catch(e=>status(e.message));$('#moreNotes').onclick=()=>getNotes(true).catch(e=>status(e.message));
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json();overrides=await (await fetch('overrides.json',{cache:'no-store'})).json();
 

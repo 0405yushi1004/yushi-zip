@@ -20,6 +20,24 @@ const Yushi = (() => {
   return list;
  }
  const validMedia=m=>m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src);
+ const key=x=>String(x).normalize('NFKC').toLowerCase();
+ function tags(values){
+  const seen=new Set(),out=[];
+  for(const x of values){
+   const tag=String(x).trim().replace(/^[#＃]+/u,'');
+   if(tag&&!seen.has(key(tag))){seen.add(key(tag));out.push(tag)}
+  }
+  return out;
+ }
+ const parseTags=value=>tags(value.split(/[\s,，、#＃]+/u));
+ function match(p,q){
+  const body=key([p.text,p.title,p.preview,p.category,p.date,...p.tags].join(' '));
+  return key(q).trim().split(/\s+/).every(w=>w.startsWith('#')?p.tags.some(t=>key(t)===w.slice(1)):body.includes(w));
+ }
+ function localTime(p){
+  const ms=Date.parse(p.timestamp);
+  return Number.isFinite(ms)?new Date(ms+8*3600000).toISOString().slice(0,16):p.date+'T00:00';
+ }
  const clean={edits:{},groups:[]};
  function patch(post,edit={},list) {
   const p={...post}; for(const k of ['title','text','preview','category'])if(typeof edit[k]==='string')p[k]=edit[k];
@@ -31,13 +49,19 @@ const Yushi = (() => {
   p.category=folder.name;p.categoryId=folder.id;
   if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
   p.media=(p.media||[]).filter(validMedia);
-  p.tags=Array.isArray(p.tags)?p.tags:[];
+  p.tags=tags(Array.isArray(edit.tags)?edit.tags:p.tags||[]);
+  p.sourceTime=localTime(post);
+  if(typeof edit.archiveTime==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(edit.archiveTime)&&Number.isFinite(Date.parse(edit.archiveTime+':00+08:00'))){
+   p.timestamp=edit.archiveTime+':00+08:00';p.date=edit.archiveTime.slice(0,10);
+  }
   if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
   return p;
  }
- function build(archive,overrides={},state=clean,{includeHidden=false}={}){
+ function build(archive,overrides={},state=clean,{includeHidden=false,includeTrash=false}={}){
   const list=folders(state);
-  const source=(archive.posts||[]).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
+  const gone=new Set(Object.keys(state.removed||{}));
+  if(!includeTrash)for(const item of Object.values(state.trash||{}))for(const id of item.members)gone.add(String(id));
+  const source=(archive.posts||[]).filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
   const byId=new Map(source.map(p=>[String(p.id),p])),used=new Set(),groups=[];
   for(const g of state.groups||[]){
    if(!Array.isArray(g.members))continue;
@@ -48,7 +72,7 @@ const Yushi = (() => {
    const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
    groups.push(item);
   }
-  return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>String(b.timestamp||b.date).localeCompare(String(a.timestamp||a.date)));
+  return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
  }
  function configured(a){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(a.comments?.url||'')&&/^sb_publishable_[\w-]+$/.test(a.comments?.key||'')}
  async function request(a,path,{method='GET',body,token,headers={}}={}){
@@ -59,5 +83,5 @@ const Yushi = (() => {
   return data;
  }
  async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
- return {folders,cats,category,validMedia,clean,build,request,load};
+ return {key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();

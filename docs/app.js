@@ -38,20 +38,33 @@ function ui(){
  $('input').oninput=e=>{q=e.target.value;render()}
  $('.filter').onclick=()=>{$('#options').hidden=!$('#options').hidden;$('.filter').setAttribute('aria-expanded',!$('#options').hidden)}
  $('nav').innerHTML=[...new Set([...cats,...posts.map(p=>p.category)])].map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
- document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;render()})
- const tags=[...new Set(posts.flatMap(p=>p.tags))]
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
+ const tags=Yushi.tags(posts.flatMap(p=>p.tags))
  $('#options').innerHTML='<label>起日<input type="date" value="'+from+'"></label><label>迄日<input type="date" value="'+to+'"></label><select aria-label="標籤"><option value="">全部標籤</option>'+tags.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select><button id="reset">清除篩選</button>'
  $('select').value=tag
  $('#options').onchange=()=>{const d=document.querySelectorAll('input[type=date]');from=d[0].value;to=d[1].value;tag=$('select').value;render()}
  $('#reset').onclick=reset
  render()
 }
-function reset(){tag=q=from=to='';cat='全部';liked=false;ui()}
+function reset(){tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
 let layout='grid'
 try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
+function tagLink(x){return '<button class="tag-link" data-tag="'+esc(x)+'" aria-pressed="'+(Yushi.key(tag)===Yushi.key(x))+'">#'+esc(x)+'</button>'}
+function chooseTag(x){
+ if($('dialog').open)$('dialog').close()
+ tag=Yushi.key(tag)===Yushi.key(x)?'':x
+ const select=$('#options select')
+ select.value=[...select.options].find(o=>Yushi.key(o.value)===Yushi.key(tag))?.value||''
+ render();$('#tagShelf').scrollLeft=0;$('#tagShelf').scrollIntoView({block:'nearest'})
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(b)chooseTag(b.dataset.tag)})
 function render(page=0){
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat))
- const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.includes(tag))&&(!from||p.date>=from)&&(!to||p.date<=to)&&q.toLowerCase().trim().split(/\s+/).every(w=>[p.text,p.title,p.category,p.date,...p.tags].join(' ').toLowerCase().includes(w)))
+ const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
+ const shelf=$('#tagShelf')
+ const visibleTags=Yushi.tags(posts.filter(x=>cat==='全部'||x.category===cat).flatMap(x=>x.tags))
+ shelf.hidden=!visibleTags.length&&!tag
+ shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(tagLink).join('')
  const heading=liked?'我的收藏':cat!=='全部'?esc(cat):(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
  const description=$('#folderDescription')
  description.textContent=descriptions[cat]||''
@@ -76,7 +89,7 @@ function render(page=0){
  const shortText=(p.preview||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small><b>'+esc(p.category)+'</b>　'+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(x=>'#'+esc(x)).join('　')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
+ return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small><b>'+esc(p.category)+'</b>　'+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}render(cap)}else if(b.classList.contains('respond'))board(p);else detail(p)}
  const pager=$('#pager')
  pager.hidden=max<=1
@@ -88,7 +101,7 @@ $('.close').onclick=()=>$('dialog').close()
 $('dialog').onclose=()=>{$('article').replaceChildren()}
 function detail(p){
  const media=(p.media||[]).filter(m=>/^media\/[a-zA-Z0-9_.-]+$/.test(m.src)).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
- openDialog('<small>'+p.date+'　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+(p.sources?.length?'<div class="source-links"><h3>收錄的原文</h3>'+p.sources.filter(x=>allowed(x.url)).map((x,i)=>external(x.url,esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗')).join('')+'</div>':allowed(p.url)?external(p.url,'前往 Threads 原文 ↗'):'<small>示範資料，未連結原文</small>')+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）　/　'+esc(p.category)+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+(p.sources?.length?'<div class="source-links"><h3>收錄的原文</h3>'+p.sources.filter(x=>allowed(x.url)).map((x,i)=>external(x.url,esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗')).join('')+'</div>':allowed(p.url)?external(p.url,'前往 Threads 原文 ↗'):'<small>示範資料，未連結原文</small>')+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  $('.detail-board').onclick=()=>board(p)
 }
 const demoKey='yushiBoardV1'
@@ -127,7 +140,8 @@ function board(p=null){
   const seq=++request
   list.innerHTML='<small>正在讀取留言…</small>'
   try{
-   const ids=item?.members||[id]; const notes=demo?localNotes.filter(n=>!id||ids.includes(n.post_id)):(await Promise.all(ids.map(target=>rpc('yushi_read',{target})))).flat().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,50)
+   const ids=item?.members||[id]; const received=demo?localNotes.filter(n=>!id||ids.includes(n.post_id)):(await Promise.all(ids.map(target=>rpc('yushi_read',{target})))).flat().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,50)
+   const notes=received.filter(n=>!n.post_id||posts.some(x=>x.id===n.post_id||x.members?.includes(n.post_id)))
    if(seq!==request||!root.isConnected)return
    list.innerHTML='<h3>'+(id?'這篇的留言':'近期留言')+'</h3>'+ (notes.map((n,i)=>{
     const target=posts.find(x=>x.id===n.post_id||x.members?.includes(n.post_id))
@@ -178,8 +192,9 @@ async function start(){
  descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
  extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
+ if(offline){$('#count').innerHTML='無法讀取最新存檔設定。<button onclick="location.reload()">重新載入</button>';return}
  posts=Yushi.build(archive,edits,state)
- ui(); if(offline){const warning=document.createElement('p');warning.className='archive-notice';warning.textContent='暫時無法讀取站主整理內容，請稍後重新整理。';$('#desk').prepend(warning)}
+ ui()
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
 

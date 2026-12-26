@@ -13,3 +13,26 @@
 #postList .pill{max-width:100%}
 #status:not(:empty){padding:9px 12px;border:1px solid var(--line);background:white;border-radius:12px;position:relative;z-index:4}
 @media(max-width:370px){.toolbar button{font-size:12px}.selection button{padding:7px 9px}}
+
+.toolbar{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+.toolbar button{padding:8px 2px}
+.toolbar #logout{padding-inline:7px}
+.selection{display:grid;grid-template-columns:1fr 1fr 1.3fr 1.3fr;padding:8px;gap:5px}
+.selection span{grid-column:1/-1}
+.selection button{font-size:12px;padding:6px 3px}
+.post .row button{white-space:nowrap}
+.binCard{display:flex;align-items:flex-start;gap:11px}
+.binCard>div{min-width:0;flex:1}.binCard h3,.binCard p{overflow-wrap:anywhere}.binCard .row{margin-top:10px}
+.binCard input{flex:none}
+.editDate{padding:12px;background:var(--tint);border:0;border-radius:12px;min-width:0;margin:0;display:grid;gap:8px}
+.editDate input{appearance:none;min-height:42px}
+.editDate .row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.editDate .row label{min-width:0}
+.editor-form>*{min-width:0}
+.tagHints{display:flex;gap:6px;overflow:auto;padding:3px 0}
+.tagHints button{background:var(--tint);font-size:12px;padding:4px 10px;min-height:33px;white-space:nowrap}
+@media(max-width:360px){.toolbar{gap:3px}.toolbar button,.selection button{font-size:11px}.toolbar #logout{padding:4px}.post .row button{padding:5px}}
+.post-tags{overflow-wrap:anywhere}.binNames{margin:0;padding-left:22px;overflow-wrap:anywhere}
+.post .row button{padding:6px 4px}
+@media(max-width:420px){.post .row button[data-trash]{flex-basis:100%}}
+@media(max-width:460px){.editDate .row{grid-template-columns:minmax(0,1fr);gap:7px}.editDate input{display:block;max-width:100%;text-align:left}}
