@@ -116,16 +116,31 @@ def sync():
     used=sum(f.stat().st_size for f in ROOT.rglob('*') if f.is_file())
     quota=[min(BATCH,MAX_SITE-used)]
     records={row['id']:row for row in data['posts']}
-    full=os.environ.get('FULL_SYNC')=='true' or not records or any(r.get('pending') for r in records.values())
+    # Match manually indexed posts by permalink before their API IDs are known.
+    seeded={row['seed']:row for row in records.values() if row.get('seed')}
+    full=any(not row.get('api_id') for row in seeded.values()) or os.environ.get('FULL_SYNC')=='true' or not records or any(r.get('pending') for r in records.values())
     for page in pages():
         known=True
         for node in page:
             if node.get('username','').lower()!=account.lower():
                 continue
             key=numeric(node['id'])
-            if key not in records:
-                known=False
-            records[key]=record(node,records.get(key,{}),quota)
+            code=parse.urlsplit(node.get('permalink') or '').path.rstrip('/').split('/')[-1]
+            original=seeded.get(code) or next((v for v in seeded.values() if v.get('api_id')==key),None)
+            if original:
+                row=record(node,original,quota)
+                for field in ('id','seed','category','tags','title','icon'):
+                    row[field]=original[field]
+                row['api_id']=key
+                if not row['text']:
+                    row['text']=original['text']
+                if original.get('preview') and row['text']==original['text']:
+                    row['preview']=original['preview']
+                records[row['id']]=row
+            else:
+                if key not in records:
+                    known=False
+                records[key]=record(node,records.get(key,{}),quota)
         if known and not full:
             break
     data['posts']=sorted(records.values(),key=lambda r:r['timestamp'],reverse=True)

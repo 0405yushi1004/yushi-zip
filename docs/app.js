@@ -25,7 +25,7 @@ function picture(p){
  if(archive.demo&&p.photo!=null)return '<div class="thumb photo photo'+Number(p.photo)+'"></div>'
  const m=p.media?.[0]
  if(m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src))return m.video?'<div class="thumb clip"><video muted playsinline preload="metadata" src="'+m.src+'#t=0.1"></video></div>':'<img class="thumb" loading="lazy" alt="" src="'+m.src+'">'
- return '<div class="thumb paper"><div class="tile t'+(extras[p.category]??1)+'"></div></div>'
+ return '<div class="thumb paper"><div class="tile t'+(p.icon??extras[p.category]??1)+'"></div></div>'
 }
 function ui(){
  $('#brand').innerHTML=icon('folder')+' yushi.zip'
@@ -71,7 +71,7 @@ function render(page=0){
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
  const body=autoTitle && (preview===p.title || Array.from(p.title).length>16)
  const title=body?'':p.title
- const shortText=(title && preview.startsWith(title)?preview.slice(title.length).trim():preview).replace(/\s+/g,' ')
+ const shortText=(p.preview||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
  return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small><b>'+esc(p.category)+'</b>　'+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(x=>'#'+esc(x)).join('　')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
