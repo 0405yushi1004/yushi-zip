@@ -66,10 +66,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(
 let habitsName=''
 function habitRow(p){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
- const title=esc(p.title||'未命名')
+ const title=esc(displayText({text:p.title})||'未命名')
  const main=links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title
  const more=links.slice(1).map((url,i)=>external(url,'<span aria-label="第 '+(i+2)+' 篇原文">'+(i+2)+' ↗</span>')).join('')
- const refs=replyCredits(p)
+ const refs=(p.credits||[]).filter(c=>c.url&&!allowed(c.url)).map(c=>external(c.url,esc(c.name||new URL(c.url).hostname)+' ↗')).join(' ')+replyCredits(p,new Set([...(p.credits||[]).map(c=>c.url),...links]))
  return '<div class="habitRow"><div>'+main+(refs?'<details><summary>來源</summary>'+refs+'</details>':'')+'</div>'+more+'</div>'
 }
 function downloadHabits(){
@@ -110,11 +110,11 @@ function render(page=0){
  $('#list').innerHTML=result.slice(start,start+size).map((p,k)=>{
  if(p.categoryId==='habits')return habitRow(p)
  const i=start+k
- const preview=p.parts?.map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')||p.text?.trim()||''
+ const preview=(p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
  const body=autoTitle && (preview===p.title || Array.from(p.title).length>16)
- const title=body?'':p.title
- const shortText=(p.preview||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
+ const title=body?'':displayText({text:p.title})
+ const shortText=(displayText({text:p.preview})||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
  return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
@@ -128,12 +128,11 @@ $('.close').onclick=()=>$('dialog').close()
 $('dialog').onclose=()=>{$('article').replaceChildren()}
 function displayText(part,collect){
  const text=part.text||''
- if(!part.reply)return text
  // Strip only URLs that can be recovered as safe source links.
  let found=false
- const result=text.replace(/(?:https?:\/\/|www\.)[\w.~-]+(?::\d+)?(?:[/?#](?:(?!https?:\/\/)[A-Za-z0-9_~.\-:/?#@!$&'()*+,;=%])*)?/gi,raw=>{
+ const result=text.replace(/(?:https?:\/\/|www\.|(?=\b(?:x\.com|twitter\.com|threads\.(?:com|net)|instagram\.com|youtu\.be|youtube\.com|xhslink\.com)\/))[\w.~-]+(?::\d+)?(?:[/?#](?:(?!https?:\/\/)[A-Za-z0-9_~.\-:/?#@!$&'()*+,;=%])*)?/gi,raw=>{
   const value=raw.replace(/[.,;:!?)']+$/,'')
-  const href=Yushi.safeUrl(/^www\./i.test(value)?'https://'+value:value)
+  const href=Yushi.safeUrl(/^https?:\/\//i.test(value)?value:'https://'+value)
   if(!href)return raw
   found=true
   if(collect)collect(href)
@@ -147,9 +146,9 @@ function displayText(part,collect){
 function replyCredits(p,seen=new Set()){
  const links=[],refs=[]
  let post=0,n=0
- for(const part of p.parts||[]){
-  if(!part.reply){post++;n=0;continue}
-  const label=(p.sources?'第 '+post+' 篇 · ':'')+'留言 '+(++n)
+ for(const part of [...(p.parts||[]),{text:p.title,meta:true},{text:p.preview,meta:true}]){
+  if(!part.reply&&!part.meta){post++;n=0}
+  const label=part.meta?'來源':(p.sources?'第 '+post+' 篇 · ':'')+(part.reply?'留言 '+(++n):'內文')
   displayText(part,url=>{
    if(seen.has(url))return
    seen.add(url)
@@ -157,7 +156,7 @@ function replyCredits(p,seen=new Set()){
    const account=/^(x\.com|twitter\.com|instagram\.com)$/.test(host)&&u.pathname.match(/^\/([a-zA-Z0-9_.]+)\/status\//)
    links.push(external(url,esc(label+' · '+host+(account?' @'+account[1]:''))+' ↗'))
   })
-  if(allowed(part.url)){
+  if(part.reply&&allowed(part.url)){
    const url=Yushi.safeUrl(part.url)
    if(url&&!seen.has(url)){
     seen.add(url)
@@ -190,7 +189,7 @@ function detail(p){
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
  const firstLine=body[0]?.text?.trim().split(/\r?\n/)[0]||''
- const heading=p.title?.trim()||''
+ const heading=displayText({text:p.title}).trim()
  const repeatsTitle=body.some(x=>x.reply)&&heading&&
   (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
  const parts=body.map(x=>{
@@ -202,7 +201,7 @@ function detail(p){
   if(!media&&!link&&!caption)return ''
   return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
  }).join('')
- openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(p.title)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
   const frame=document.createElement('iframe')
   frame.title='Threads 原文媒體'
