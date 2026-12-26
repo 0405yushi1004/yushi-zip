@@ -215,7 +215,7 @@ function render(){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.parts?.map(x=>x.text).filter(Boolean).join(' ')||p.text)+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -268,7 +268,43 @@ function inlineMedia(part){
  const link=part.pending&&/^https:\/\/(www\.)?threads\.(com|net)\//i.test(part.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(part.url)+'">查看尚未備份的媒體 ↗</a>':'';
  return media||link?'<div class="inlineMedia">'+media+link+'</div>':'';
 }
+function displayText(part,collect){
+ const text=part.text||''
+ // Strip only URLs that can be recovered as safe source links.
+ let found=false
+ const result=text.replace(/(?:https?:\/\/|www\.|(?=\b(?:x\.com|twitter\.com|threads\.(?:com|net)|instagram\.com|youtu\.be|youtube\.com|xhslink\.com)\/))[\w.~-]+(?::\d+)?(?:[/?#](?:(?!https?:\/\/)[A-Za-z0-9_~.\-:/?#@!$&'()*+,;=%])*)?/gi,raw=>{
+  const value=raw.replace(/[.,;:!?)']+$/,'')
+  const href=Yushi.safeUrl(/^https?:\/\//i.test(value)?value:'https://'+value)
+  if(!href)return raw
+  found=true
+  if(collect)collect(href)
+  return raw.slice(value.length)
+ })
+ if(!found)return text
+ return result.replace(/（\s*）|\(\s*\)|【\s*】|\[\s*\]/g,'')
+  .replace(/^[ \t]*(?:[>＞↗🔗]+|(?:來源|出處|原址|原連結|cr)\s*[:：]?)\s*$/gim,'')
+  .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+}
 function bindBody(f,p,ids){
+ const sources=new Map();
+ function splitLinks(input,box,caption){
+  const raw=input.value,urls=[];
+  const clean=displayText({text:raw},u=>urls.push(u));
+  if(!urls.length)return;
+  input.value=clean;
+  const rows=urls.map(url=>{
+   const row=document.createElement('label'),field=document.createElement('input');
+   row.textContent='來源 · '+caption;field.type='url';field.value=url;field.placeholder='移除網址請留白';
+   row.append(field);box.append(row);return field;
+  });
+  sources.set(input,()=>{
+   if(input.value===clean&&rows.every((el,i)=>el.value===urls[i]))return raw;
+   const values=rows.map(el=>el.value.trim()).filter(Boolean);
+   if(values.some(v=>!Yushi.safeUrl(v)))throw Error('請填入有效的 http 或 https 來源網址');
+   return [input.value,...values].filter(Boolean).join('\\n');
+  });
+ }
+
  f.elements.preview.value=p.preview??'';
  const auto=f.elements.autoText, parents=auto?originals(ids):[p];
  const blocks=$('#storyBlocks'),edited=new Map((p.parts||[]).filter(b=>!b.reply&&b.id!=null).map(b=>[String(b.id),b.text]));
@@ -293,19 +329,19 @@ function bindBody(f,p,ids){
     input.value=auto?(edited.get(id)??original):original;
     fields.push({input,id,original,draft:input.value});
    }
-   label.append(input);box.append(label);
+   label.append(input);box.append(label);splitLinks(input,box,part.reply?'作者補充 '+j:'內文');
   }
   blocks.append(box);
  }
  if(auto){
   const hint=()=>$('#bodyMode').textContent=auto.checked?'可直接修改，補充會跟著原文移動。':'已修改的段落會保留，其他段落繼續同步。';
-  auto.checked=fields.every(x=>x.input.value===x.original);
+  auto.checked=fields.every(x=>x.input.value===displayText({text:x.original}));
   for(const field of fields)field.input.oninput=()=>{
-   field.draft=field.input.value;auto.checked=fields.every(x=>x.input.value===x.original);hint();
+   field.draft=field.input.value;auto.checked=fields.every(x=>x.input.value===displayText({text:x.original}));hint();
   };
   auto.onchange=()=>{
    if(auto.checked&&!confirm('要恢復各篇原文嗎？作者補充仍會保留。')){auto.checked=false;return}
-   for(const x of fields)x.input.value=auto.checked?x.original:x.draft;
+   for(const x of fields)x.input.value=auto.checked?displayText({text:x.original}):displayText({text:x.draft});
    hint();
   };
   hint()
@@ -315,6 +351,9 @@ function bindBody(f,p,ids){
   node.querySelector('span').textContent='第 '+(i+1)+' 篇';blocks.append(node);
  });
  f.writeStory=(edit,next)=>{
+  const prior=Array.from(sources.keys(),el=>[el,el.value]);
+  try{
+   for(const [el,readValue] of sources)el.value=readValue();
   if(auto){
    delete edit.text;
    const caps=Object.fromEntries(fields.filter(x=>x.input.value!==x.original).map(x=>[x.id,x.input.value]));
@@ -327,6 +366,7 @@ function bindBody(f,p,ids){
    if(x.input.value===x.original)delete replies[x.key];else replies[x.key]=x.input.value;
    if(!Object.keys(replies).length)delete owner.replyText;
   }
+  }finally{for(const [el,v] of prior)el.value=v}
  };
 }
 function saveBody(f,edit,p,next,newGroup=false){
