@@ -204,7 +204,7 @@ function render(){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -220,8 +220,9 @@ function groupFor(next,p){return next.groups.find(g=>String(g.id)===String(p.gro
 function editFor(next,p){if(p.groupId){const g=groupFor(next,p);g.edit??={};return g.edit}next.edits[p.id]??={};return next.edits[p.id]}
 $('#postList').onclick=async e=>{
  const b=e.target.closest('button');if(!b||busy)return;
- const id=b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
+ const id=b.dataset.body||b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
  if(b.dataset.trash){binAction([p],"trash");return}
+ if(b.dataset.body){editBody(p);return}
  if(b.dataset.edit){editDialog(p);return}
  const next=clone(state);
  if(b.dataset.hide){editFor(next,p).hidden=!p.hidden}
@@ -239,6 +240,52 @@ $('#newPost').onclick=()=>{
  editDialog({id,title:'',text:'',manual:true,date:clock.slice(0,10),timestamp:clock+':00+08:00',sourceTime:clock,
   categoryId:$('#category').value||Yushi.blank.id,media:[],tags:[]},false,[],true);
 };
+function bodyFields(merged,auto){
+ return '<label>完整內文<textarea name="text" maxlength="30000" rows="8" placeholder="寫下想放進存檔的內文"></textarea></label>'+
+  (merged?'<label class="row"><input type="checkbox" name="autoText" '+(auto?'checked':'')+'> 依合併順序自動串接原文</label><small id="bodyMode" role="status"></small>':'')+
+  '<label>一兩句預覽<textarea name="preview" maxlength="300" rows="2" placeholder="留空就會用內文自動產生預覽"></textarea></label>'+
+  '<small>預覽留空會跟著內文更新。修改只會顯示在這個網站，不影響 Threads 原文。</small>';
+}
+function bindBody(f,p,ids){
+ const {text,preview,autoText}=f.elements;
+ text.value=p.text??'';
+ preview.value=p.preview??'';
+ if(!autoText)return;
+ let draft=autoText.checked?null:text.value;
+ const hint=()=>$('#bodyMode').textContent=autoText.checked?'可直接改內文，打字後會自動切換為手動編輯。':'正在使用手動內文，調整順序和後續同步都會保留你的文字。';
+ text.oninput=()=>{draft=text.value;autoText.checked=false;hint()};
+ autoText.onchange=()=>{
+  if(autoText.checked){
+   if(draft!==null&&!confirm('要改回自動串接原文嗎？儲存後會取代手動修改的內文。')){autoText.checked=false;return}
+   text.value=originals(ids).map(x=>x.text||x.title||'').join('\n\n');
+  }else if(draft!==null)text.value=draft;
+  hint();
+ };
+ hint();
+}
+function saveBody(f,edit,p,newGroup=false){
+ const {preview,autoText,text}=f.elements;
+ if(preview.value.trim()!==(p.preview||'')||newGroup)edit.preview=preview.value.trim();
+ if(autoText?.checked)delete edit.text;
+ else if(autoText||text.value!==(p.text??''))edit.text=text.value;
+}
+function editBody(p){
+ const merged=!!p.groupId;
+ open('修改內文','<form id="editorForm" class="editor-form"><strong style="overflow-wrap:anywhere">'+esc(p.title)+'</strong>'+
+  bodyFields(merged,merged&&groupFor(state,p)?.edit?.text==null)+
+  '<div class="dialog-actions"><button type="submit" class="primary">儲存修改</button></div></form>');
+ const f=$('#editorForm');
+ bindBody(f,p,p.members);
+ f.onsubmit=async e=>{
+  e.preventDefault();if(busy||posting)return;
+  const next=clone(state);
+  saveBody(f,editFor(next,p),p);
+  posting=true;f.inert=true;dstatus('儲存中…');
+  try{await save(next);$('#editor').close()}
+  catch(err){dstatus(err.message)}
+  finally{posting=false;f.inert=false}
+ };
+}
 function editDialog(p,newGroup=false,order=[],creating=false){
  const merged=newGroup||!!p.groupId;
  const ids=merged?(newGroup?order:[...p.members]):[];
@@ -246,10 +293,10 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  const before=merged?groupEdit:state.edits[p.id]||{};
  open(creating?'新增貼文':newGroup?'合併貼文':merged?'編輯合併貼文':'編輯貼文',
   '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label><div class="ordered" id="ordered"></div></div>':'')+
-  '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+Composer.formMarkup+dateForm(p)+tagForm(p.tags)+'<label>一兩句預覽<textarea name="preview" maxlength="300" rows="2" placeholder="留空則自動取內文預覽">'+esc(p.preview||'')+'</textarea></label><label>完整內文<textarea name="text" maxlength="30000" rows="8">'+esc(merged?(groupEdit.text??p.text):p.text)+'</textarea></label>'+
-  (merged?'<label class="row"><input type="checkbox" name="autoText" '+(groupEdit.text==null?'checked':'')+'> 自動依合併順序串接原文（保留未來同步的內文更新）</label>':'')+
+  '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+bodyFields(merged,groupEdit.text==null)+Composer.formMarkup+dateForm(p)+tagForm(p.tags)+
   '<div class="dialog-actions"><button type="submit" class="primary">'+(creating?'發布到網站':newGroup?'儲存合併':'儲存修改')+'</button>'+((creating||newGroup||p.manual&&!merged)?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
  const f=$('#editorForm');
+ bindBody(f,p,ids);
  const writeMedia=Composer.attach(f,p,before,creating);
  const firstTime=Yushi.localTime(p);
  let restored=false;
@@ -259,7 +306,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  };
  f.elements.archiveDate.oninput=f.elements.archiveClock.oninput=()=>{restored=false};
  function drawOrder(){if(!merged)return;$('#ordered').innerHTML=originals(ids).map((x,i)=>'<div class="row"><span>'+esc(x.date)+'　'+esc(x.title)+'</span><button type="button" data-move="'+i+'" data-delta="-1" '+(!i?'disabled':'')+'>↑</button><button type="button" data-move="'+i+'" data-delta="1" '+(i===ids.length-1?'disabled':'')+'>↓</button></div>').join('');if(f.elements.autoText.checked)f.elements.text.value=originals(ids).map(x=>x.text||x.title).join('\n\n')}
- if(merged){f.elements.autoText.onchange=()=>{f.elements.text.readOnly=f.elements.autoText.checked;drawOrder()};f.elements.text.readOnly=f.elements.autoText.checked;$('#ordered').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[ids[i],ids[j]]=[ids[j],ids[i]];drawOrder()};drawOrder()}
+ if(merged){$('#ordered').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[ids[i],ids[j]]=[ids[j],ids[i]];drawOrder()};drawOrder()}
  f.onsubmit=async e=>{e.preventDefault();if(posting||busy)return;
   const btn=f.querySelector('[type=submit]');posting=true;f.inert=true;btn.disabled=true;$('#closeDialog').disabled=true;dstatus('儲存中…');try{
   const next=clone(state);let edit;
@@ -274,9 +321,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   const title=f.elements.title.value.trim();if(!title)throw Error('請輸入標題');
   if(title!==p.title||newGroup)edit.title=title;
   if(f.elements.category.value!==p.categoryId||newGroup){edit.categoryId=f.elements.category.value;delete edit.category}
-  if(f.elements.preview.value.trim()!==(p.preview||'')||newGroup)edit.preview=f.elements.preview.value.trim();
-
-  if(merged&&f.elements.autoText.checked)delete edit.text;else if(merged||f.elements.text.value!==p.text)edit.text=f.elements.text.value;
+  saveBody(f,edit,p,newGroup);
   await writeMedia(edit);
   dstatus('儲存中…');await save(next);
   if(creating){$('#search').value='';$('#category').value='';$('#visibility').value='all';page=0;status('已發布到網站。')}
