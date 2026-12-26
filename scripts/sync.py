@@ -1,5 +1,5 @@
 """Mirror a single authorized account. Run from repository root. No third-party packages."""
-import os, re, json, datetime as dt
+import os, re, json, time, datetime as dt
 from pathlib import Path
 from urllib import request, parse, error
 from zoneinfo import ZoneInfo
@@ -9,6 +9,22 @@ ROOT = Path("docs")
 INDEX = ROOT / "archive.json"
 MEDIA = ROOT / "media"
 API = 'https://graph.threads.net/v1.0/'
+TAIPEI = ZoneInfo('Asia/Taipei')
+FIRST_DAY = dt.datetime(2024,12,1,tzinfo=TAIPEI)
+START = int(FIRST_DAY.timestamp())
+MEDIA_TYPES = {'IMAGE','VIDEO','CAROUSEL','CAROUSEL_ALBUM'}
+PROGRESS = Path('scripts/threads-progress.json')
+
+def created(node):
+    value=dt.datetime.fromisoformat(node['timestamp'].replace('Z','+00:00'))
+    if not value.tzinfo: raise ValueError('Timestamp without time zone')
+    return value.astimezone(TAIPEI)
+
+def eligible(node):
+    if node.get('media_type') not in MEDIA_TYPES: return False
+    try: return created(node)>=FIRST_DAY
+    except (ValueError,KeyError,TypeError,AttributeError): return False
+
 MAX_FILE = 90_000_000
 MAX_SITE = 930_000_000
 BATCH = 180_000_000
@@ -37,11 +53,14 @@ def numeric(x):
         raise ValueError('Unexpected Threads ID')
     return s
 
-def pages():
+def pages(until=None):
     after = ''
     seen = set()
     while True:
-        result = graph('me/threads',fields=FIELDS,limit=50,**({'after':after} if after else {}))
+        params={'fields':FIELDS,'limit':50,'since':START}
+        if until is not None: params['until']=until
+        if after: params['after']=after
+        result = graph('me/threads',**params)
         yield result['data']
         paging = result.get('paging',{})
         if not paging.get('next'):
@@ -66,7 +85,7 @@ def get_asset(node, quota):
     host = parsed.hostname or ''
     if parsed.scheme!='https' or not host.endswith(('.cdninstagram.com','.fbcdn.net','.threads.net','.threads.com','.instagram.com')) or parsed.username or parsed.port not in (None,443):
         raise ValueError('Unrecognized media URL')
-    with fetch(url,timeout=60) as response:
+    with fetch(url,timeout=20) as response:
         ext = MIME[response.headers.get_content_type()]
         maximum = min(quota[0],MAX_FILE)
         length = int(response.headers.get('Content-Length','0'))
@@ -82,7 +101,7 @@ def get_asset(node, quota):
 
 def record(node, old, quota):
     key = numeric(node['id'])
-    when = dt.datetime.fromisoformat(node['timestamp'].replace('Z','+00:00')).astimezone(ZoneInfo('Asia/Taipei'))
+    when = created(node)
     txt = node.get('text') or ''
     taglist = list(dict.fromkeys(re.findall(r'#([\w]+)',txt)))
     kind = next((k for k,v in CATEGORIES.items() if re.search(v,txt,re.I)), '物料')
@@ -93,20 +112,23 @@ def record(node, old, quota):
     if mode in ('IMAGE','VIDEO'):
         items = [node]
     pending = mode in ('CAROUSEL','CAROUSEL_ALBUM') and not items
+    if not old.get('pending',True) and assets and items and len(assets)==len(items):
+        items=[]
     for m in items:
+        if quota[0]<1024 or time.monotonic()>=quota[1]:
+            pending=True
+            break
         try:
             asset = get_asset(m,quota)
             if asset not in assets:
                 assets.append(asset)
-        except (KeyError,ValueError,OSError):
+        except (KeyError,ValueError,OSError,RuntimeError):
             pending=True
-    if pending:
-        print(f'::warning::Media pending for {key} (size, CDN, format, or batch limit)')
     first = next((line.strip() for line in txt.splitlines() if line.strip()),'')
     return dict(id=key, date=when.date().isoformat(), timestamp=when.isoformat(),
                 title=first[:42] or kind+' · '+when.strftime('%m/%d'), text=txt,
                 tags=taglist or ['YUSHI'],category=kind,url=node.get('permalink') or old.get('url',''),
-                media=assets,pending=pending)
+                media=assets,pending=pending,media_type=mode)
 
 def sync():
     data=json.loads(INDEX.read_text(encoding='utf8'))
@@ -120,43 +142,86 @@ def sync():
         raise RuntimeError('Token account does not match the archive.')
     MEDIA.mkdir(exist_ok=True)
     used=sum(f.stat().st_size for f in ROOT.rglob('*') if f.is_file())
-    quota=[min(BATCH,MAX_SITE-used)]
+    quick=os.environ.get('FIRST_BATCH')=='true'
+    started=time.monotonic()
+    allowance=max(0,min(40_000_000 if quick else BATCH,MAX_SITE-used))
+    quota=[allowance,started+(20 if quick else 300)]
     records={row['id']:row for row in data['posts']}
     # Match manually indexed posts by permalink before their API IDs are known.
     seeded={row['seed']:row for row in records.values() if row.get('seed')}
-    full=any(not row.get('api_id') for row in seeded.values()) or os.environ.get('FULL_SYNC')=='true' or not records or any(r.get('pending') for r in records.values())
-    for page in pages():
-        known=True
+    progress=json.loads(PROGRESS.read_text()) if PROGRESS.exists() else {}
+    if progress.get('since')!=START or os.environ.get('FULL_SYNC')=='true':
+        progress={'since':START}
+    resume=progress.get('until')
+    if type(resume) is not int or resume<=START: resume=None
+    # Every run refreshes recent posts. Older pages resume by publication time.
+    # Never persist access tokens, pagination URLs, or signed media links.
+    seen=set()
+    def collect(page):
+        added=0
         for node in page:
-            if node.get('username','').lower()!=account.lower():
-                continue
+            if node.get('username','').lower()!=account.lower() or not eligible(node): continue
             key=numeric(node['id'])
+            if key in seen: continue
+            seen.add(key)
             code=parse.urlsplit(node.get('permalink') or '').path.rstrip('/').split('/')[-1]
             original=seeded.get(code) or next((v for v in seeded.values() if v.get('api_id')==key),None)
-            if key in removed or code in excluded_codes or (original and original['id'] in removed):
-                continue
+            if key in removed or code in excluded_codes or (original and original['id'] in removed): continue
+            old=original or records.get(key,{})
+            row=record(node,old,quota)
             if original:
-                row=record(node,original,quota)
                 for field in ('id','seed','category','tags','title','icon'):
-                    row[field]=original[field]
+                    if field in original: row[field]=original[field]
                 row['api_id']=key
-                if not row['text']:
-                    row['text']=original['text']
+                if not row['text']: row['text']=original['text']
                 if original.get('preview') and row['text']==original['text']:
                     row['preview']=original['preview']
-                records[row['id']]=row
+            if not old: added+=1
+            records[row['id']]=row
+        return added
+
+    fetched=0
+    oldest=None
+    limit=4 if quick else 30
+    stop=started+(50 if quick else 540)
+    try:
+        if resume:
+            # Include the newest page even while traversing older history.
+            for page in pages():
+                added=collect(page)
+                fetched+=1
+                if not added or fetched>=4 or time.monotonic()>=stop:break
+        if time.monotonic()<stop:
+            for page in (pages(resume) if resume else pages()):
+                added=collect(page)
+                fetched+=1
+                stamps=[int(created(x).timestamp()) for x in page if x.get('timestamp')]
+                if stamps:
+                    oldest=min(stamps) if oldest is None else min(oldest,min(stamps))
+                if stamps and max(stamps)<START:
+                    progress={'since':START,'complete':True}
+                    break
+                if progress.get('complete') and not resume and not added and not any(x.get('pending') for x in records.values()):
+                    break
+                if fetched>=limit or time.monotonic()>=stop:
+                    if oldest and oldest>START and (not resume or oldest+1<resume):
+                        progress={'since':START,'until':oldest+1}
+                    break
             else:
-                if key not in records:
-                    known=False
-                records[key]=record(node,records.get(key,{}),quota)
-        if known and not full:
-            break
+                progress={'since':START,'complete':True}
+    except (RuntimeError,OSError) as exc:
+        if not fetched:raise
+        print('::warning::Later page unavailable. Keeping this batch and retrying on the next run.')
+        if oldest and oldest>START and (not resume or oldest+1<resume):
+            progress={'since':START,'until':oldest+1}
     data['posts']=sorted(records.values(),key=lambda r:r['timestamp'],reverse=True)
     payload=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
-    if used-INDEX.stat().st_size+len(payload.encode())+max(0,min(BATCH,MAX_SITE-used)-quota[0])>950_000_000:
+    if used-INDEX.stat().st_size+len(payload.encode())+allowance-quota[0]>950_000_000:
         raise RuntimeError('Storage near capacity. Move media before publishing.')
     INDEX.write_text(payload,encoding='utf8')
-    print('Saved',len(records),'posts. Media pending:',sum(r['pending'] for r in records.values()))
+    if PROGRESS.parent.exists():
+        PROGRESS.write_text(json.dumps(progress,sort_keys=True)+'\n')
+    print('Scanned',fetched,'pages. Eligible media posts:',len(seen),'Saved:',len(records),'Media pending:',sum(bool(r.get('pending')) for r in records.values()),flush=True)
 
 if __name__=='__main__':
     sync()

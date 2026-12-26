@@ -27,7 +27,7 @@ def test():
                 sync.sync()
                 before=sync.INDEX.read_text()
                 items=json.loads(before)['posts']
-                assert len(items)==2 and items[0]['date']=='2026-12-25'
+                assert len(items)==1 and items[0]['date']=='2026-12-25'
                 assert items[0]['tags']==['生日'] and items[0]['media'][1]['video']
                 assert Path('docs/media/12.jpg').exists() and Path('docs/media/13.mp4').exists()
                 with patch.object(sync,'pages',lambda:[[]]):

@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: ${{ github.event_name == 'push' && 'pages-update' || 'archive' }}
+  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Apply media-only date window and start first batch' && 'pages-update' || 'archive' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
@@ -31,10 +31,10 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Apply permanent deletions independently of Threads
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || github.event.head_commit.message == 'Apply media-only date window and start first batch'
         run: |
           python3 scripts/removals.py
-          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json
+          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json scripts/threads-progress.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,18 +46,19 @@ jobs:
         id: sync
         timeout-minutes: 43
         continue-on-error: true
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || github.event.head_commit.message == 'Apply media-only date window and start first batch'
         env:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          FIRST_BATCH: ${{ github.event_name == 'push' }}
           FULL_SYNC: ${{ inputs.full }}
         run: |
           if [ -z "$THREADS_TOKEN" ]; then
             echo "Threads sync will start once THREADS_TOKEN is configured."
             exit 0
           fi
-          python3 scripts/sync.py
+          python3 -u scripts/sync.py
           python3 scripts/removals.py
-          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json
+          git add -A -- docs/archive.json docs/overrides.json docs/media scripts/removed-aliases.json scripts/threads-progress.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -69,7 +70,7 @@ jobs:
       - name: Use the latest published source
         run: |
           git fetch origin main
-          git restore --source=HEAD --staged --worktree -- docs scripts/removed-aliases.json
+          git restore --source=HEAD --staged --worktree -- docs scripts/removed-aliases.json scripts/threads-progress.json
           git clean -fd -- docs/media
           git checkout --detach origin/main
       - uses: actions/upload-pages-artifact@v5
