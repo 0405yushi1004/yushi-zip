@@ -50,7 +50,7 @@ def cleanup():
         (discard if drop else keep).append(row)
     if not discard:return
     def refs(rows):
-        return {m['src'] for p in rows for m in p.get('media',[]) if m.get('src')}
+        return {m['src'] for parent in rows for p in [parent,*parent.get('replies',[])] for m in p.get('media',[]) if m.get('src')}
     exclusive=refs(discard)-refs(keep)
     overrides=INDEX.with_name('overrides.json')
     edits=json.loads(overrides.read_text()) if overrides.exists() else {}

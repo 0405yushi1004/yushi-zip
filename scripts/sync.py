@@ -127,7 +127,7 @@ def record(node, old, quota):
     first = next((line.strip() for line in txt.splitlines() if line.strip()),'')
     return dict(id=key, date=when.date().isoformat(), timestamp=when.isoformat(),
                 title=first[:42] or kind+' · '+when.strftime('%m/%d'), text=txt,
-                tags=taglist or ['YUSHI'],category=kind,url=node.get('permalink') or old.get('url',''),
+                tags=[tag for tag in taglist if tag.casefold()!='yushi'],category=kind,url=node.get('permalink') or old.get('url',''),
                 media=assets,pending=pending,media_type=mode)
 
 def sync():
@@ -169,6 +169,7 @@ def sync():
             if key in removed or code in excluded_codes or (original and original['id'] in removed): continue
             old=original or records.get(key,{})
             row=record(node,old,quota)
+            if old.get('replies'):row['replies']=old['replies']
             if original:
                 for field in ('id','seed','category','tags','title','icon'):
                     if field in original: row[field]=original[field]
