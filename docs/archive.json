@@ -24,54 +24,2358 @@
     },
     {
       "id": "990020261225225923",
-      "timestamp": "2026-12-25T22:59:23+08:00",
       "date": "2026-12-25",
-      "url": "https://www.threads.com/@yucherieno_/post/DhYC_5SAU9_",
+      "timestamp": "2026-12-25T22:59:23+08:00",
       "title": "阿布七咖布！",
       "text": "阿吐七咖布？阿布七咖布？阿布七咖布！",
-      "category": "物料",
       "tags": [
         "YUSHI",
         "日常"
       ],
-      "media": [],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhYC_5SAU9_",
+      "media": [
+        {
+          "src": "media/18163607602517351.mp4",
+          "video": true
+        }
+      ],
       "pending": false,
+      "media_type": "VIDEO",
       "seed": "DhYC_5SAU9_",
-      "icon": 2
+      "icon": 2,
+      "api_id": "18163607602517351"
     },
     {
       "id": "990020261225112200",
-      "timestamp": "2026-12-25T11:22:00+08:00",
       "date": "2026-12-25",
-      "url": "https://www.threads.com/@yucherieno_/post/DhWzCeeASrG",
+      "timestamp": "2026-12-25T11:22:00+08:00",
       "title": "給西珍妮的聖誕禮物",
       "text": "勇志在聖誕節想作為禮物送給西珍妮們的一句話：幸福的時光♡♡",
-      "category": "翻譯",
       "tags": [
         "YUSHI",
         "聖誕節"
       ],
-      "media": [],
+      "category": "翻譯",
+      "url": "https://www.threads.com/@yucherieno_/post/DhWzCeeASrG",
+      "media": [
+        {
+          "src": "media/17985446010138653.mp4",
+          "video": true
+        }
+      ],
       "pending": false,
+      "media_type": "VIDEO",
       "seed": "DhWzCeeASrG",
-      "icon": 4
+      "icon": 4,
+      "api_id": "17985446010138653"
     },
     {
       "id": "990020261225004841",
-      "timestamp": "2026-12-25T00:48:41+08:00",
       "date": "2026-12-25",
-      "url": "https://www.threads.com/@yucherieno_/post/DhVqyu6o5T3",
+      "timestamp": "2026-12-25T00:48:41+08:00",
       "title": "紅毯上的畫報",
       "text": "走紅毯順便拍了一組很帥的畫報⋯⋯？！？！",
-      "category": "物料",
       "tags": [
         "YUSHI",
         "紅毯"
       ],
-      "media": [],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhVqyu6o5T3",
+      "media": [
+        {
+          "src": "media/18227247430343101.jpg",
+          "video": false
+        },
+        {
+          "src": "media/17994779241087322.jpg",
+          "video": false
+        }
+      ],
       "pending": false,
+      "media_type": "CAROUSEL_ALBUM",
       "seed": "DhVqyu6o5T3",
-      "icon": 5
+      "icon": 5,
+      "api_id": "18116950916272536"
+    },
+    {
+      "id": "17918582592560469",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T21:28:29+08:00",
+      "title": "得能勇志 一位手部舞蹈動作練得非常好的偶像",
+      "text": "得能勇志 一位手部舞蹈動作練得非常好的偶像",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhVT4Y9oy50",
+      "media": [
+        {
+          "src": "media/18114849941573767.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18110764850161364.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18106362260404461.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18461533324124411.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18057298214818318.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18024729347956018.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18117843761094229",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T20:04:52+08:00",
+      "title": "這麼天才的臉蛋之前居然是這麼阿呆的樣子",
+      "text": "這麼天才的臉蛋之前居然是這麼阿呆的樣子",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhVKUAhI2H2",
+      "media": [
+        {
+          "src": "media/18028226402723570.mp4",
+          "video": true
+        },
+        {
+          "src": "media/17979865137140765.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18133517854915202",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T19:03:06+08:00",
+      "title": "anton路過跟yushi打招呼 yushi直接嚇一大跳ㅋㅋㅋㅋㅋㅋ",
+      "text": "anton路過跟yushi打招呼 yushi直接嚇一大跳ㅋㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhVDIlXgUA0",
+      "media": [
+        {
+          "src": "media/18133517854915202.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18155444431551257",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T17:11:58+08:00",
+      "title": "Yushi待機和正式表演時的溫度差⋯⋯",
+      "text": "Yushi待機和正式表演時的溫度差⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhU2hqWI45E",
+      "media": [
+        {
+          "src": "media/18429210844153829.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18161905117525107.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17903788824614687",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T16:48:46+08:00",
+      "title": "勇志和陸陸的intro太可愛了ㅋㅋㅋ 勇勇躺在地上也好可愛🥺🥺💕",
+      "text": "勇志和陸陸的intro太可愛了ㅋㅋㅋ 勇勇躺在地上也好可愛🥺🥺💕",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUz3wEI4td",
+      "media": [
+        {
+          "src": "media/18043604714899712.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18125166454766010.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18040264682667947",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T15:21:46+08:00",
+      "title": "💬處理失戀的方法是什麼",
+      "text": "💬處理失戀的方法是什麼\n⭐️抱著珍奶貓！\n \n⋯⋯⋯⋯得能勇志好可愛吧😫",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUp6ikI8qI",
+      "media": [
+        {
+          "src": "media/18040264682667947.jpg",
+          "video": false
+        }
+      ],
+      "pending": false,
+      "media_type": "IMAGE"
+    },
+    {
+      "id": "17936774997164474",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T15:09:57+08:00",
+      "title": "聽年下小狗男一直叫姐姐⋯♡",
+      "text": "聽年下小狗男一直叫姐姐⋯♡",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUoj_lI285",
+      "media": [
+        {
+          "src": "media/18132628142294813.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18042681404890721.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18094086248272480",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T14:03:59+08:00",
+      "title": "勇志這次聖誕節裝扮是胡桃鉗士兵⋯好帥呀🥹",
+      "text": "勇志這次聖誕節裝扮是胡桃鉗士兵⋯好帥呀🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUhA17ozMc",
+      "media": [
+        {
+          "src": "media/18103112780111866.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18135616858787243.jpg",
+          "video": false
+        },
+        {
+          "src": "media/17984607843139606.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18076124108787337.jpg",
+          "video": false
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17971525713213578",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T13:28:01+08:00",
+      "title": "微捲黑髮初戀一登場站姐們每個都速出帥圖⋯",
+      "text": "微捲黑髮初戀一登場站姐們每個都速出帥圖⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUc5WbI-zj",
+      "media": [
+        {
+          "src": "media/17901679209417110.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18142048351731397.jpg",
+          "video": false
+        },
+        {
+          "src": "media/17927787291459961.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18139039993823571.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18228640891339473.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18204945091382975.jpg",
+          "video": false
+        },
+        {
+          "src": "media/18149876899636625.jpg",
+          "video": false
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17960476422347462",
+      "date": "2026-12-24",
+      "timestamp": "2026-12-24T13:00:34+08:00",
+      "title": "今天黑髮勇志完全是小狗狗😭😭😭💕",
+      "text": "今天黑髮勇志完全是小狗狗😭😭😭💕",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhUZwWeI0LS",
+      "media": [
+        {
+          "src": "media/18007687442798953.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18126961939974422.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17921307447506563",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T23:43:18+08:00",
+      "title": "小勇開直播拆寶可夢卡片的樣子：",
+      "text": "小勇開直播拆寶可夢卡片的樣子：",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "直播",
+      "url": "https://www.threads.com/@yucherieno_/post/DhS-ekTATQy",
+      "media": [
+        {
+          "src": "media/17921307447506563.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18669856594012296",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T23:29:49+08:00",
+      "title": "得能勇志像被嘔吐味糖果打了一巴掌一樣ㅋㅋㅋ",
+      "text": "得能勇志像被嘔吐味糖果打了一巴掌一樣ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhS8-MEo0q4",
+      "media": [
+        {
+          "src": "media/18346034092278311.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18027922412950348.mp4",
+          "video": true
+        },
+        {
+          "src": "media/18133964035839186.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18134473669852956",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T23:22:51+08:00",
+      "title": "Yushi幫大家準備了遊戲 被大家拒絕了",
+      "text": "Yushi幫大家準備了遊戲 被大家拒絕了\n在旁邊小小聲的說：他們說補要⋯⋯ㅠㅠㅠ好可憐",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhS8Cb1gZf6",
+      "media": [
+        {
+          "src": "media/18134473669852956.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18121761386281670",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T23:15:13+08:00",
+      "title": "小鸚鵡貓身邊一起學他講話的人ㅠㅠㅋㅋㅋ",
+      "text": "小鸚鵡貓身邊一起學他講話的人ㅠㅠㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhS7QkYgbOx",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18115531529233185",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T19:14:42+08:00",
+      "title": "會說比宋慧喬漂亮⋯的男子⋯？",
+      "text": "會說比宋慧喬漂亮⋯的男子⋯？\n會接受你個性的男子（眨眨眨）",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhSfmerAcgg",
+      "media": [
+        {
+          "src": "media/18115531529233185.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18105859397430586",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T19:03:31+08:00",
+      "title": "怎麼會有這樣的人啊 不太會生氣 只能一直重複同一句話的小鸚鵡ㅠㅠ",
+      "text": "怎麼會有這樣的人啊 不太會生氣 只能一直重複同一句話的小鸚鵡ㅠㅠ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhSecKNAfDi",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18020570834993716",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T18:48:35+08:00",
+      "title": "Yushi：年下男怎麼樣？",
+      "text": "Yushi：年下男怎麼樣？\n當然是好好好好好啊好好好🥹🫶🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhSctrLAciX",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18172985428471806",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T18:25:17+08:00",
+      "title": "推主跟勇志要聖誕禮物",
+      "text": "推主跟勇志要聖誕禮物\n得能勇志：給你這個（奇異筆）\n太鬧了ㅋㅋㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhSaFaYAf5j",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18025937477956796",
+      "date": "2026-12-23",
+      "timestamp": "2026-12-23T17:00:17+08:00",
+      "title": "在提名獎項的時候西珍妮們一直在叫wish",
+      "text": "在提名獎項的時候西珍妮們一直在叫wish\n跟大家示意要保持秩序的勇勇⋯自己也忍不住開心的嘴角ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhSQL-HARpY",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18108072389531939",
+      "date": "2026-12-22",
+      "timestamp": "2026-12-22T19:58:26+08:00",
+      "title": "清純冬日勇🥹🥹",
+      "text": "清純冬日勇🥹🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhP__Kpo60_",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18152067466509342",
+      "date": "2026-12-22",
+      "timestamp": "2026-12-22T18:37:31+08:00",
+      "title": "2027年也一起健康、好好的度過吧🥺💕",
+      "text": "2027年也一起健康、好好的度過吧🥺💕",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhP2risgX4i",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17908490175611932",
+      "date": "2026-12-22",
+      "timestamp": "2026-12-22T16:08:40+08:00",
+      "title": "感受過了疲倦的一天之後被勇志摸摸頭🫳🏻🫳🏻🥰",
+      "text": "感受過了疲倦的一天之後被勇志摸摸頭🫳🏻🫳🏻🥰",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhPlma6ASYi",
+      "media": [
+        {
+          "src": "media/17908490175611932.mp4",
+          "video": true
+        }
+      ],
+      "pending": false,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18360466588248321",
+      "date": "2026-12-22",
+      "timestamp": "2026-12-22T09:34:14+08:00",
+      "title": "回來的時候把雙面外套翻過來穿的勇勇 向世界展示雙面外套的實用性！！超級乖乖可愛ㅠㅠㅠ",
+      "text": "回來的時候把雙面外套翻過來穿的勇勇 向世界展示雙面外套的實用性！！超級乖乖可愛ㅠㅠㅠㅠㅠ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhO4jaRo938",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18000846780063067",
+      "date": "2026-12-22",
+      "timestamp": "2026-12-22T09:18:19+08:00",
+      "title": "Haruyama yushi相關宣傳圖🩵",
+      "text": "Haruyama yushi相關宣傳圖🩵",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhO2uyVGSbX",
+      "media": [
+        {
+          "src": "media/17924797074525537.jpg",
+          "video": false
+        }
+      ],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17919553023473621",
+      "date": "2026-12-21",
+      "timestamp": "2026-12-21T17:38:52+08:00",
+      "title": "這是我的聖誕禮物提前抵達了⋯😭結尾的耶太可愛了寶貝勇勇",
+      "text": "這是我的聖誕禮物提前抵達了⋯😭結尾的耶太可愛了寶貝勇勇",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhNLOGjo1Bh",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18154984846561223",
+      "date": "2026-12-21",
+      "timestamp": "2026-12-21T17:05:06+08:00",
+      "title": "得能勇志今天帶白色小帽子+紅色毛衣 好有聖誕氣氛吧⋯卡哇伊ㅠㅠ🎄",
+      "text": "得能勇志今天帶白色小帽子+紅色毛衣 好有聖誕氣氛吧⋯卡哇伊ㅠㅠ🎄",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhNHWweI9t1",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18026488103950672",
+      "date": "2026-12-20",
+      "timestamp": "2026-12-20T22:35:56+08:00",
+      "title": "蒐集一些勇志打噴嚏的場面⋯雖然出道時間越長打得越來越大力了（？",
+      "text": "蒐集一些勇志打噴嚏的場面⋯雖然出道時間越長打得越來越大力了（？",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhLIa71o2zT",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18118615796075055",
+      "date": "2026-12-20",
+      "timestamp": "2026-12-20T19:40:00+08:00",
+      "title": "眼鏡戴在帽子上 彰顯出要去環遊世界的氣勢🕶️🧢",
+      "text": "眼鏡戴在帽子上 彰顯出要去環遊世界的氣勢🕶️🧢",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhK0Scoo69v",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17972120064197267",
+      "date": "2026-12-20",
+      "timestamp": "2026-12-20T19:24:15+08:00",
+      "title": "勇勇對於抗寒真的有很多方法 外套也鼓鼓的ㅋㅋㅋㅋ今天戴了眼鏡真好看呀ㅠㅠ",
+      "text": "勇勇對於抗寒真的有很多方法 外套也鼓鼓的ㅋㅋㅋㅋ今天戴了眼鏡真好看呀ㅠㅠ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhKye_7o-16",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18133731079852466",
+      "date": "2026-12-19",
+      "timestamp": "2026-12-19T20:13:56+08:00",
+      "title": "Yushi戴上金色假髮和藍色隱眼之後說自己看起來像媽媽一樣ㅋㅋㅋㅋㅋ小遼和陸陸也說有",
+      "text": "Yushi戴上金色假髮和藍色隱眼之後說自己看起來像媽媽一樣ㅋㅋㅋㅋㅋ小遼和陸陸也說有點像ㅎㅎㅎ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhITQyegarV",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18100562336161646",
+      "date": "2026-12-19",
+      "timestamp": "2026-12-19T20:08:48+08:00",
+      "title": "跟小舞者一起練習的時候溫柔問還好嗎的哥哥 總是帶著笑的哥哥 得能勇志為什麼不是我哥哥",
+      "text": "跟小舞者一起練習的時候溫柔問還好嗎的哥哥 總是帶著笑的哥哥 得能勇志為什麼不是我哥哥😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhISycxo2Ps",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17890007118629262",
+      "date": "2026-12-19",
+      "timestamp": "2026-12-19T16:09:03+08:00",
+      "title": "依舊轉圈留頭的漂亮習慣⋯😣💖",
+      "text": "依舊轉圈留頭的漂亮習慣⋯😣💖",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhH3WcsGGIf",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18032435471928715",
+      "date": "2026-12-19",
+      "timestamp": "2026-12-19T15:52:46+08:00",
+      "title": "推主說接起影通的時候不知道勇勇在低頭寫什麼⋯？",
+      "text": "推主說接起影通的時候不知道勇勇在低頭寫什麼⋯？\n原來是在描著頭上的字寫I SPYㅋㅋㅋㅋㅋ 超可愛",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhH1fNsmXnS",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17929316025445920",
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18T23:52:04+08:00",
+      "title": "品嚐魔法界美食中 嘴角小窩窩不斷出現",
+      "text": "品嚐魔法界美食中 嘴角小窩窩不斷出現",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhGHiyXo690",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18237559069323615",
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18T23:45:44+08:00",
+      "title": "得能勇志唸了製造雪花的咒語一次就成功了！表情好驕傲ㅎㅎㅎ",
+      "text": "得能勇志唸了製造雪花的咒語一次就成功了！表情好驕傲ㅎㅎㅎ\n：果然！果然是yushi！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhGGtDSgdWS",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18049651754884889",
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18T21:18:35+08:00",
+      "title": "Yushi🩵鯽魚餅",
+      "text": "Yushi🩵鯽魚餅",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhF1-t6oy3z",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18136729360774266",
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18T17:08:49+08:00",
+      "title": "全世界最適合牛仔外套的人",
+      "text": "全世界最適合牛仔外套的人",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhFZXnMAT1e",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17972031255218814",
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18T01:08:34+08:00",
+      "title": "勇勇：這是umbro給窩的禮物▓",
+      "text": "勇勇：這是umbro給窩的禮物▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDrgSnozv4",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18403792255205814",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T23:49:19+08:00",
+      "title": "日本便利商店 yushi pick整理♡",
+      "text": "日本便利商店 yushi pick整理♡\n \n☆Kireto Lemon 消水腫果凍飲\n☆Acecook麻辣湯風味乾拌杯麵\n☆全家的納豆細卷壽司\n☆全家的炭火烤雞皮串燒（鹽味）\n☆LAWSON的辣味炸雞君\n☆固力果小布丁",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDibzaIxM9",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18611873746068106",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T21:36:18+08:00",
+      "title": "完全知道哥哥喜歡魷魚乾的弟弟ㅋㅋㅋ護食也可愛",
+      "text": "完全知道哥哥喜歡魷魚乾的弟弟ㅋㅋㅋ護食也可愛",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDTNgso2p4",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17983451868151239",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T21:24:19+08:00",
+      "title": "只接受被他叫pabo",
+      "text": "只接受被他叫pabo",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDR1wGo6iD",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18095732588687384",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T21:15:04+08:00",
+      "title": "得能勇志：這是特辣喔 很辣很辣喔",
+      "text": "得能勇志：這是特辣喔 很辣很辣喔\n是溫&遼：（平靜）（嚼嚼）ㅋㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDQq9FgRLZ",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17888274210528090",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T21:09:16+08:00",
+      "title": "吃了雞肉串的勇勇發出真心稱讚：最↘️棒↗️‼️",
+      "text": "吃了雞肉串的勇勇發出真心稱讚：最↘️棒↗️‼️",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDQD2FgVe8",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17901199179417833",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T19:49:13+08:00",
+      "title": "夏天&冬天的umbro yushi都好適合好帥😭😭",
+      "text": "夏天&冬天的umbro yushi都好適合好帥😭😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDG9S5oxjk",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17949144525090263",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T19:11:22+08:00",
+      "title": "勇志 穿了毛毛領 一直玩拉鏈 手停不下來 好Q🥹",
+      "text": "勇志 穿了毛毛領 一直玩拉鏈 手停不下來 好Q🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhDCoDio8Ii",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17882870226566989",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T17:24:23+08:00",
+      "title": "因為天氣好所以心情好的咪咪醬▓",
+      "text": "因為天氣好所以心情好的咪咪醬▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhC2YesI0pH",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18123710174046082",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T08:57:04+08:00",
+      "title": "玩你畫我猜時 直接在大家面前打開題目的勇志✨💦",
+      "text": "玩你畫我猜時 直接在大家面前打開題目的勇志✨💦",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhB8O56AQkC",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18135730465873221",
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17T08:38:29+08:00",
+      "title": "勇勇手上的傷口🥲🥲🫳🏻",
+      "text": "勇勇手上的傷口🥲🥲🫳🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DhB6MrBo6Ce",
+      "media": [],
+      "pending": true,
+      "media_type": "IMAGE"
+    },
+    {
+      "id": "18614299045064865",
+      "date": "2026-12-16",
+      "timestamp": "2026-12-16T11:10:22+08:00",
+      "title": "人，如果你累了，可以靠著咪。",
+      "text": "人，如果你累了，可以靠著咪。",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg_myNko8ut",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18099419042677497",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T23:21:59+08:00",
+      "title": "勇勇的撒嬌三件套🥺🥺萌萌",
+      "text": "勇勇的撒嬌三件套🥺🥺萌萌",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-Vt7Qowdj",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18355348600268729",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T22:54:16+08:00",
+      "title": "Wish說二巡有很多新舞台▓好期待՞߹ - ߹՞",
+      "text": "Wish說二巡有很多新舞台▓好期待՞߹ - ߹՞",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-ScDcAcdK",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18513762928097795",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T22:51:36+08:00",
+      "title": "HUT transmedia隨舞 yushi部分整理☆",
+      "text": "HUT transmedia隨舞 yushi部分整理☆\n \n男孩英雄 love shot跳起來 可愛起來♡♡♡",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-SPVrI8q_",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18478243561139062",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T21:57:31+08:00",
+      "title": "今天也有隨舞環節嗎ㅋㅋㅋ跳了love shot和英雄⋯！love shot一出來勇志",
+      "text": "今天也有隨舞環節嗎ㅋㅋㅋ跳了love shot和英雄⋯！love shot一出來勇志好快就動作了 完全鐵血愛麗▓▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-MDM_m93k",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17921487609263351",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T21:45:48+08:00",
+      "title": "因為yushi太帥了 所以下一秒就掏出戒指結婚的可能性非常大。",
+      "text": "因為yushi太帥了 所以下一秒就掏出戒指結婚的可能性非常大。",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-KnZsgR0x",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18094322216263554",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T21:35:13+08:00",
+      "title": "勇志的練習生生涯",
+      "text": "勇志的練習生生涯\n2016年通過了audition 只在￼放長假的時候去韓國練習\n2019年的時候就長期在韓國練習了🥹🫳🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-JcfsAZJh",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18096360446705480",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T20:18:55+08:00",
+      "title": "大罵髒話 穿王子裝的得能勇志太帥了！！！",
+      "text": "大罵髒話 穿王子裝的得能勇志太帥了！！！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg-AssagbtD",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18391577812237130",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T18:31:17+08:00",
+      "title": "決戰男友照之巔",
+      "text": "決戰男友照之巔",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg90cu-I3ks",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18078110474592141",
+      "date": "2026-12-15",
+      "timestamp": "2026-12-15T01:33:22+08:00",
+      "title": "Riku說yushi的popping跳得很好 有那種vibe▓",
+      "text": "Riku說yushi的popping跳得很好 有那種vibe▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg7_9Rdo2PM",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18141929278731688",
+      "date": "2026-12-14",
+      "timestamp": "2026-12-14T23:45:22+08:00",
+      "title": "勇志眉毛抬起來的時候像小鳥一樣",
+      "text": "勇志眉毛抬起來的時候像小鳥一樣",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg7zmPro3bx",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18419502541092904",
+      "date": "2026-12-14",
+      "timestamp": "2026-12-14T21:07:40+08:00",
+      "title": "看看看看 又被他迷住了吧😣",
+      "text": "看看看看 又被他迷住了吧😣",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg7hjMiIxko",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18083707535739784",
+      "date": "2026-12-14",
+      "timestamp": "2026-12-14T07:53:49+08:00",
+      "title": "因為很冷所以扭來扭去的勇ㅋㅋㅋ今天穿得很帥氣⋯😗",
+      "text": "因為很冷所以扭來扭去的勇ㅋㅋㅋ今天穿得很帥氣⋯😗",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg6Gs3FElSq",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18082368587742906",
+      "date": "2026-12-13",
+      "timestamp": "2026-12-13T20:42:26+08:00",
+      "title": "關於勇志的隱形眼鏡☆",
+      "text": "關於勇志的隱形眼鏡☆\n \n因為眼睛比較敏感所以不能戴太長時間⋯但為了舞台的漂亮效果還是會戴上的 有時候時間比較長 都戴得眼睛紅紅的🥹🤲🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg453i9o-vp",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18034356926752942",
+      "date": "2026-12-13",
+      "timestamp": "2026-12-13T14:52:28+08:00",
+      "title": "小寶穿著帥氣皮衣外套回韓國了⋯🤎🥹",
+      "text": "小寶穿著帥氣皮衣外套回韓國了⋯🤎🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg4R0Sfo1Um",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18238426366326115",
+      "date": "2026-12-13",
+      "timestamp": "2026-12-13T00:26:11+08:00",
+      "title": "捨不得是最珍貴的愛意之一 捨不得你離開 你也捨不得走 最可愛最珍貴最寶貝了ㅠ.ㅠ",
+      "text": "捨不得是最珍貴的愛意之一 捨不得你離開 你也捨不得走 最可愛最珍貴最寶貝了ㅠ.ㅠ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2urhPI1tx",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17921259102259931",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T22:31:03+08:00",
+      "title": "（可以明天再）打起精神！需要大家鼓勵的勇勇💕💕",
+      "text": "（可以明天再）打起精神！需要大家鼓勵的勇勇💕💕",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2hdovAQj2",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18194002117410659",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T22:20:27+08:00",
+      "title": "得能勇志超認真發言：現在在說話的這個不一定是yushi yushi也有可能不存在‼️",
+      "text": "得能勇志超認真發言：現在在說話的這個不一定是yushi yushi也有可能不存在‼️▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2gKHsgYo8",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17958466218326160",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T21:54:47+08:00",
+      "title": "各位⋯⋯關掉直播的話⋯勇志就是自己一個人了🥺😭",
+      "text": "各位⋯⋯關掉直播的話⋯勇志就是自己一個人了🥺😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "直播",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2dSOKgUVP",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18401293633163632",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T21:42:07+08:00",
+      "title": "💬你睏了吧？",
+      "text": "💬你睏了吧？\n⭐️我一直都很睏啊\n \n得能勇志演我。。。",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2b2d2gRGS",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18410758555200952",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T21:32:21+08:00",
+      "title": "一直在模仿粉絲來逗粉絲 又是叫自己歐巴又道歉的",
+      "text": "一直在模仿粉絲來逗粉絲 又是叫自己歐巴又道歉的\n得能勇志請停止模仿大家！！！ㅋㅋㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2ayOdI8Jh",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17927113161448435",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T21:18:53+08:00",
+      "title": "⭐️躺著然後：yushi..ㅎㅎㅎㅎㅎ",
+      "text": "⭐️躺著然後：yushi..ㅎㅎㅎㅎㅎ\n⭐️大家不都是這樣嗎？躺著傳留言的\n \n？？？？得能氏你很懂哦",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2ZGhKgT_e",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18037366415676404",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T21:07:42+08:00",
+      "title": "勇志在直播問大家今天要幾點睡覺（몇시）",
+      "text": "勇志在直播問大家今天要幾點睡覺（몇시）\n留言：yushi（諧音）\n結果勇笑得好可愛好寵溺⋯⋯ㅠㅠㅠ還叫自己專心點",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "直播",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2X1UHgbJL",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18143978254716692",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T20:25:41+08:00",
+      "title": "家裡養的貓一直把人的手拍掉怎麼辦ㅋㅋㅋㅋ",
+      "text": "家裡養的貓一直把人的手拍掉怎麼辦ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2TJ-II_lP",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17981522730165043",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T19:26:13+08:00",
+      "title": "可是勇勇他被彩帶嚇到好可愛噢😙",
+      "text": "可是勇勇他被彩帶嚇到好可愛噢😙",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2MRTTgebF",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18123412598049684",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T19:11:46+08:00",
+      "title": "Yushi一在大螢幕上跟鏡頭打招呼 台下尖叫聲就瘋了ㅋㅋㅋㅋ",
+      "text": "Yushi一在大螢幕上跟鏡頭打招呼 台下尖叫聲就瘋了ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2KojggaPs",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18000127613843419",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T17:41:26+08:00",
+      "title": "得能勇志幾乎是一跑過去就要馬上下地起身迴旋踢⋯⋯做得好啊😭😭🫳🏻",
+      "text": "得能勇志幾乎是一跑過去就要馬上下地起身迴旋踢⋯⋯做得好啊😭😭🫳🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg2ASV4AYeZ",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17892848538652900",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T17:18:52+08:00",
+      "title": "願願今天穿了灰色西裝⋯得能勇志也太帥？？？",
+      "text": "願願今天穿了灰色西裝⋯得能勇志也太帥？？？\nI spy還有新db謝謝謝謝🙏🏻🙏🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg19xsBo8Rr",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18098795891164381",
+      "date": "2026-12-12",
+      "timestamp": "2026-12-12T10:03:32+08:00",
+      "title": "勇志去環球戴的居然是葛萊芬多的圍巾 非常適合了TT",
+      "text": "勇志去環球戴的居然是葛萊芬多的圍巾 非常適合了TT",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dg1L8A-gTuH",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18082282493443847",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T22:48:02+08:00",
+      "title": "可是不管是快快拍手還是萌袖跑跑都好可愛🥹",
+      "text": "可是不管是快快拍手還是萌袖跑跑都好可愛🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgz-pqDI7Hg",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17958326292302389",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T22:06:57+08:00",
+      "title": "完全穩重帥哥⋯⋯暈倒",
+      "text": "完全穩重帥哥⋯⋯暈倒",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgz582Yox2x",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18111543470220599",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T20:24:40+08:00",
+      "title": "我是yushi 今天的重點是 皮帶！（牙白的拍攝角度）",
+      "text": "我是yushi 今天的重點是 皮帶！（牙白的拍攝角度）",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgzuM7vgbFI",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18116265698236530",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T20:11:45+08:00",
+      "title": "晚回家的時候家裡的寵寵快被餓扁了的表情➡️🥺",
+      "text": "晚回家的時候家裡的寵寵快被餓扁了的表情➡️🥺",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgzssnhgRBb",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17966413127997299",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T19:12:05+08:00",
+      "title": "到底有沒有在認真勸架！",
+      "text": "到底有沒有在認真勸架！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgzl8EEI1FS",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18047702420840137",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T14:36:08+08:00",
+      "title": "記者nim：愛心⋯請比愛心～～",
+      "text": "記者nim：愛心⋯請比愛心～～\n勇勇：（點頭）（禮貌笑容）（😊🫶🏻）\n是溫非常配合的比了ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgzGUaTAYNX",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17960451042279704",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T14:25:10+08:00",
+      "title": "得能勇勇 小狗狗來襲🥺🥺🥺🫳🏻",
+      "text": "得能勇勇 小狗狗來襲🥺🥺🥺🫳🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgzFGjYo6NV",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18084384104767379",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T10:32:01+08:00",
+      "title": "推主發現遼跟勇志說話時 會用「俺」這樣比較親近、隨性的自稱 於是問了遼（？）",
+      "text": "推主發現遼跟勇志說話時 會用「俺」這樣比較親近、隨性的自稱 於是問了遼（？）\n \n🦭yushi雖然年紀比我大 我也會在他面前耍帥逞強 即使這樣 他也能很寬容的接納我 像朋友一樣跟我相處\n \n沒有年上架子的年上⋯包容自己的年上⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgypWXPAXIW",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18239869570322018",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T07:06:46+08:00",
+      "title": "💬今天早餐吃了什麼？",
+      "text": "💬今天早餐吃了什麼？\n得能勇志：是的！我今天點了外送！吃飯了！\n小遼：吃了什麼～\n勇志：誒豆⋯是什麼呢ㅎㅎ\n陸陸：五花肉～\n勇志：五花肉⋯吃了肉肉！\n \n怎麼這麼呆呆 還沒開機⋯卡哇😭😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgySYt7krnb",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18664431739022253",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T06:51:31+08:00",
+      "title": "聽了咲哉的心動台詞之後勇志表情：",
+      "text": "聽了咲哉的心動台詞之後勇志表情：",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgyRIUIEirw",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18121722203008242",
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T06:36:39+08:00",
+      "title": "Usj遊玩 yushi相關",
+      "text": "Usj遊玩 yushi相關 \n \n💬遊戲玩得最好的人是？\n🌳yushi！\n⭐️（搖頭搖頭）\n \n💬那玩遊戲的頻率呢？\n🌳每天！\n⭐️四到五小時（肯定）\n \n💬有自信嗎？\n⭐️有！\n \n勇志每天玩遊戲的時間⋯⋯ㅋㅋㅋㅋ比想像中要長",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgyPfJNEhwa",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17960590464278282",
+      "date": "2026-12-10",
+      "timestamp": "2026-12-10T21:30:44+08:00",
+      "title": "💬ushi呀～來這裡～",
+      "text": "💬ushi呀～來這裡～\n⭐️來這裡惹～～♪\n💬什麼啊 為什麼這麼可愛？？\n⭐️可愛嗎🥺（小狗上目線攻擊）",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgxQ1ONAUME",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18184952326446856",
+      "date": "2026-12-10",
+      "timestamp": "2026-12-10T21:15:01+08:00",
+      "title": "要選出猜拳輸的人 推主說會出石頭",
+      "text": "要選出猜拳輸的人 推主說會出石頭\n勇：內！我出什麼都沒關係吧（✋🏻）\n結果兩個人都出了布ㅎㅎㅎ\n \n勇：你說謊的話⋯是不行的呀～～\n其實自己也想贏ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgxO2nuAfCE",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17966572323244440",
+      "date": "2026-12-10",
+      "timestamp": "2026-12-10T17:26:30+08:00",
+      "title": "誰是真的咪⋯⋯⋯⋯🥺🥺💖",
+      "text": "誰是真的咪⋯⋯⋯⋯🥺🥺💖",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgw1D2XI0VP",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18080243996751734",
+      "date": "2026-12-10",
+      "timestamp": "2026-12-10T14:58:51+08:00",
+      "title": "一些勇志爆笑（？）的名場面",
+      "text": "一些勇志爆笑（？）的名場面",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgwkKeXoxVu",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18186204052433153",
+      "date": "2026-12-09",
+      "timestamp": "2026-12-09T22:42:52+08:00",
+      "title": "從一開始覺得咪咪吉不像自己的勇志",
+      "text": "從一開始覺得咪咪吉不像自己的勇志\n在經歷過粉絲們愛的感化之後也選了說最像自己♡♡♡",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgu0ZxCARFt",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18103650116554252",
+      "date": "2026-12-09",
+      "timestamp": "2026-12-09T13:21:26+08:00",
+      "title": "不知道該如何說明翹高高的尾巴有多符合咪咪型態的勇勇",
+      "text": "不知道該如何說明翹高高的尾巴有多符合咪咪型態的勇勇",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgt0GG5gWDG",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18114082394264702",
+      "date": "2026-12-08",
+      "timestamp": "2026-12-08T20:18:28+08:00",
+      "title": "🌳那不是yushi哥嗎？yushi哥",
+      "text": "🌳那不是yushi哥嗎？yushi哥\n🥐那個很可愛耶 也太可愛了ㅋㅋㅋ\n小熊貓勇志⋯⋯可愛的動物塑增加中🥹🥹💖",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgr_JmnI8g2",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17944369413405375",
+      "date": "2026-12-08",
+      "timestamp": "2026-12-08T14:10:12+08:00",
+      "title": "提醒大家天氣冷冷 要回家吃暖暖的寶～～",
+      "text": "提醒大家天氣冷冷 要回家吃暖暖的寶～～",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgrU8aFASbZ",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18159894034519996",
+      "date": "2026-12-07",
+      "timestamp": "2026-12-07T19:35:58+08:00",
+      "title": "你覺得可以阻止我嗎？誰都沒辦法攔住我！我會再換的！",
+      "text": "你覺得可以阻止我嗎？誰都沒辦法攔住我！我會再換的！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgpVff7I0FD",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18128293756906864",
+      "date": "2026-12-07",
+      "timestamp": "2026-12-07T19:09:29+08:00",
+      "title": "問頭貼要不要換成飲料 被粉絲瘋狂拒絕的偶像⋯⋯",
+      "text": "問頭貼要不要換成飲料 被粉絲瘋狂拒絕的偶像⋯⋯\n最後還是乖乖選了張帥照！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgpSdf_o3Pe",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18202411618383610",
+      "date": "2026-12-07",
+      "timestamp": "2026-12-07T17:10:11+08:00",
+      "title": "眼神完全重力⋯一定要收下呀⋯⋯",
+      "text": "眼神完全重力⋯一定要收下呀⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgpExz1gVVb",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18122455925001595",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T21:11:11+08:00",
+      "title": "非常喜歡哥哥獨舞的孩子🫶🏻",
+      "text": "非常喜歡哥哥獨舞的孩子🫶🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgm7l83I1_y",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18196993165395516",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T20:33:45+08:00",
+      "title": "得能勇志介紹完私服之後攝影機掉了",
+      "text": "得能勇志介紹完私服之後攝影機掉了\n用非常溫柔的語氣問：被嚇到了吧？（邪惡咪咪臉😼）",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgm3T1go3dD",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18005151411003049",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T20:22:52+08:00",
+      "title": "穿了陸陸私服的勇莫名變得好拘謹ㅎㅎㅎ",
+      "text": "穿了陸陸私服的勇莫名變得好拘謹ㅎㅎㅎ\n小遼：感覺是手上要拿啤酒的大叔ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgm2EFcI8Zy",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18171057649424350",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T20:12:43+08:00",
+      "title": "得能勇志用飛一般的速度守護的空空行李箱內容物：",
+      "text": "得能勇志用飛一般的速度守護的空空行李箱內容物：\n帽T+需要的衣物、帽子、可愛的眼罩、一堆襪子、護髮洗髮用品、口罩",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgm05wiI3KK",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18104523662187590",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T18:03:46+08:00",
+      "title": "確認跟泡泡是同一隻小犬犬🥺🥺🥺🥺",
+      "text": "確認跟泡泡是同一隻小犬犬🥺🥺🥺🥺",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgmmJVtoxve",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18441272500194030",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T12:51:51+08:00",
+      "title": "太靠近的時候會變得內向的yushi☆",
+      "text": "太靠近的時候會變得內向的yushi☆\n \n1️⃣「好近⋯」小小聲重複了幾次\n2️⃣3️⃣在校慶的時候到台下想跟粉絲互動 但沒想到太近了 所以待一下就逃跑了ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgmCcyXoyYz",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17933496759426325",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T12:27:44+08:00",
+      "title": "如果一生都只能選一種零食的話☆",
+      "text": "如果一生都只能選一種零食的話☆\n \n★勇說巧克力類 選了明治的阿波羅草莓巧克力^ ̳ ̫ ̳^ ♡",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgl_sKrI6Ic",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17873102844660725",
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T11:49:27+08:00",
+      "title": "今天是穿白色針織 軟綿綿的順毛勇志▓",
+      "text": "今天是穿白色針織 軟綿綿的順毛勇志▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgl7TroIxAg",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18090909551310862",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T20:28:05+08:00",
+      "title": "Yushi這次送sakuya的生日禮物是營養果凍",
+      "text": "Yushi這次送sakuya的生日禮物是營養果凍\n🥐我本來在包包裡就會放 也常吃  yushi哥知道之後買給我了\n而且是用kakao禮物線上送的？？？ㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgkRvEzgZqX",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18090547538709639",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T11:35:49+08:00",
+      "title": "環球隨機舞蹈yushi曲目統整☆▓",
+      "text": "環球隨機舞蹈yushi曲目統整☆▓\n \n★sorry sorry\n★kiss n tell\n★the Eve\n★genie\n★kissing you",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjU9Dto9jA",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17994796206078833",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T11:03:58+08:00",
+      "title": "要跟粉絲道別了 所以就比了T.T的yushi😭😭",
+      "text": "要跟粉絲道別了 所以就比了T.T的yushi😭😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjRRI-gdil",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18194377873363191",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:47:03+08:00",
+      "title": "得能勇勇：（戴著疑似懲罰的髮箍）如果大家都贏的話⋯不是會很棒嗎⋯⋯",
+      "text": "得能勇勇：（戴著疑似懲罰的髮箍）如果大家都贏的話⋯不是會很棒嗎⋯⋯\n主持人：那請提高情緒吧！\n被吐槽了也不好意思ㅎㅎㅎ太可愛了好想捏扁！",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjPNjBATQF",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18045365015837170",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:39:29+08:00",
+      "title": "隨機舞蹈的環節 勇志的前夜跳得非常含蓄",
+      "text": "隨機舞蹈的環節 勇志的前夜跳得非常含蓄\n結果音樂停下來之後還在360度旋轉ㅋㅋㅋㅋㅋ\n連小遼都來一起跳了 快瘋了😭😭😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjOgb5owHd",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17906916777377207",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:31:02+08:00",
+      "title": "在問粉絲：東京、關西、韓國有來的人～",
+      "text": "在問粉絲：東京、關西、韓國有來的人～\n得能勇志：阿梅哩卡呢？（America）\n台上台下笑聲一片 真的超搞笑ㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjNeP_gT0Q",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18142917649731890",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:24:41+08:00",
+      "title": "得能勇志：這個猜不太出來⋯",
+      "text": "得能勇志：這個猜不太出來⋯\n話還沒說完就被以為是正解的答案嚇到⋯好可愛ㅠㅠㅠ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjMlm0gflz",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17990193120006230",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:18:26+08:00",
+      "title": "主持人：看得到粉絲們唷～～",
+      "text": "主持人：看得到粉絲們唷～～\n勇勇：我都看得到唷😼😼👉🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjMGQSI-1S",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18185639059458044",
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T10:06:50+08:00",
+      "title": "勇志穿了小雞黃ㅋㅋㅋ 今天也sweet love song💖",
+      "text": "勇志穿了小雞黃ㅋㅋㅋ 今天也sweet love song💖\n還跟kitty一起跳舞（？）了▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgjKxRoo4ik",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18384851026241320",
+      "date": "2026-12-04",
+      "timestamp": "2026-12-04T20:12:23+08:00",
+      "title": "其實嘟嘟嘴是因為心情很不錯的勇志😙😙",
+      "text": "其實嘟嘟嘴是因為心情很不錯的勇志😙😙",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DghrLo4AaL0",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18153253492577361",
+      "date": "2026-12-04",
+      "timestamp": "2026-12-04T19:25:02+08:00",
+      "title": "勇勇也不是第一次用腿夾住包包⋯💥",
+      "text": "勇勇也不是第一次用腿夾住包包⋯💥",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dghl2tzI_hJ",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18131676850856783",
+      "date": "2026-12-03",
+      "timestamp": "2026-12-03T19:57:45+08:00",
+      "title": "嘿嘿嘿完全小朋友😭😭😭😭😭",
+      "text": "嘿嘿嘿完全小朋友😭😭😭😭😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgfEwmkgZAc",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18456755686123275",
+      "date": "2026-12-03",
+      "timestamp": "2026-12-03T15:20:52+08:00",
+      "title": "總是負責高難度動作的主舞tokuno",
+      "text": "總是負責高難度動作的主舞tokuno",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgelHlko8fn",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18103743317435916",
+      "date": "2026-12-02",
+      "timestamp": "2026-12-02T23:24:58+08:00",
+      "title": "小優炫耀滿分牙牙中💯",
+      "text": "小優炫耀滿分牙牙中💯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/Dgc3uWNo_3G",
+      "media": [],
+      "pending": true,
+      "media_type": "IMAGE"
+    },
+    {
+      "id": "18081247232772079",
+      "date": "2026-12-02",
+      "timestamp": "2026-12-02T22:26:25+08:00",
+      "title": "可素小橘貓在海邊真的好萌萌▓",
+      "text": "可素小橘貓在海邊真的好萌萌▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgcxBc-oxRT",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18121888858786059",
+      "date": "2026-12-02",
+      "timestamp": "2026-12-02T00:44:22+08:00",
+      "title": "在演唱會上小遼不小心碰到了勇志的在意的頭髮 因為做了造型 大家都知道勇有點在意⋯！",
+      "text": "在演唱會上小遼不小心碰到了勇志的在意的頭髮 因為做了造型 大家都知道勇有點在意⋯！\n小遼馬上就補上表示道歉的摸摸了⋯⋯卡哇▓",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgacA9II2wB",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "17971040907216568",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T20:17:15+08:00",
+      "title": "小遼說勇志最近喜歡玩星際大戰的遊戲 凌晨的時候一個人在玩ㅋㅋㅋ",
+      "text": "小遼說勇志最近喜歡玩星際大戰的遊戲 凌晨的時候一個人在玩ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgZ9WAHAclk",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18192990661417202",
+      "date": "2026-11-30",
+      "timestamp": "2026-11-30T21:55:05+08:00",
+      "title": "為什麼叫我不要靠近🥺？就要過乃～～",
+      "text": "為什麼叫我不要靠近🥺？就要過乃～～",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgXjvuggaQ4",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18122389210795396",
+      "date": "2026-11-30",
+      "timestamp": "2026-11-30T21:29:11+08:00",
+      "title": "每次tokuno唱nasa的rap都有不一樣的感覺 但是都很帥吧⋯⋯",
+      "text": "每次tokuno唱nasa的rap都有不一樣的感覺 但是都很帥吧⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgXg4lXo19z",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18508819474103861",
+      "date": "2026-11-30",
+      "timestamp": "2026-11-30T21:21:31+08:00",
+      "title": "勇勇久違的唱了八音盒🥹🥹🤲🏻",
+      "text": "勇勇久違的唱了八音盒🥹🥹🤲🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgXgAZko8Y2",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18013056125778683",
+      "date": "2026-11-30",
+      "timestamp": "2026-11-30T21:09:24+08:00",
+      "title": "勇志被彈腦袋的時候",
+      "text": "勇志被彈腦袋的時候\n➡️感覺耐痛程度變低了ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgXenrmI4Ho",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18351503857254765",
+      "date": "2026-11-30",
+      "timestamp": "2026-11-30T01:30:14+08:00",
+      "title": "小寶⋯回去之後好好休息🥺🫳🏻",
+      "text": "小寶⋯回去之後好好休息🥺🫳🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgVXrJJo0Th",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18030684131920061",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T21:38:30+08:00",
+      "title": "這是我的白馬王子⋯⋯⋯",
+      "text": "這是我的白馬王子⋯⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgU9IXrgQkp",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18157760305536594",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T21:11:33+08:00",
+      "title": "穿制服太帥了⋯還跳了一點genieㅋㅋㅋㅋ",
+      "text": "穿制服太帥了⋯還跳了一點genieㅋㅋㅋㅋ\n得能勇志肩膀會不會太寬了⋯⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgU5988AWQ3",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18360717508171654",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T20:21:54+08:00",
+      "title": "勇勇今天為什麼這麼小寶寶⋯😭",
+      "text": "勇勇今天為什麼這麼小寶寶⋯😭",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgU0Y6FIyHh",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18168328885493327",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T18:36:14+08:00",
+      "title": "要畫旁邊的人 得能勇志自己畫的時候都笑出來了ㅋㅋㅋ",
+      "text": "要畫旁邊的人 得能勇志自己畫的時候都笑出來了ㅋㅋㅋ\n陸：很有感覺～\n說臉型眉毛鬢角都是重點👍🏻👍🏻",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgUoTB3I8Wt",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18121653659583381",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T18:25:32+08:00",
+      "title": "小鸚鵡貓上線..",
+      "text": "小鸚鵡貓上線..\n西珍妮在投票裡第一次猜錯了 \n⭐️猜錯了吧～～猜錯了吧～",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgUm9WKgZ0F",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "17952613128358446",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T18:18:35+08:00",
+      "title": "Yushi的真假tmi：今天早上洗澡了🆚昨天睡前吃了泡麵￼",
+      "text": "Yushi的真假tmi：今天早上洗澡了🆚昨天睡前吃了泡麵￼\n \n正解：昨天睡前吃了泡麵ㅋㅋㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgUmGoCgcQE",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18122991517991883",
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T18:05:26+08:00",
+      "title": "今天的勇戴是戴皇冠的小狗狗🥹",
+      "text": "今天的勇戴是戴皇冠的小狗狗🥹",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgUku46gSny",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18478024366190275",
+      "date": "2026-11-28",
+      "timestamp": "2026-11-28T19:08:36+08:00",
+      "title": "小遼：ushi哥一直在摸jaehee哥露出來的頭髮⋯⋯⋯",
+      "text": "小遼：ushi哥一直在摸jaehee哥露出來的頭髮⋯⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgSHNJCI8kU",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18105564905378017",
+      "date": "2026-11-28",
+      "timestamp": "2026-11-28T17:20:01+08:00",
+      "title": "天啊⋯小學生勇勇🥺🤲🏻出來郊遊了ㅋㅋㅋ",
+      "text": "天啊⋯小學生勇勇🥺🤲🏻出來郊遊了ㅋㅋㅋ",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgR6wpHgWDU",
+      "media": [],
+      "pending": true,
+      "media_type": "VIDEO"
+    },
+    {
+      "id": "18149749996582590",
+      "date": "2026-11-28",
+      "timestamp": "2026-11-28T16:38:17+08:00",
+      "title": "抬眼的時候完全黑髮小狗狗⋯⋯",
+      "text": "抬眼的時候完全黑髮小狗狗⋯⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgR2AKtI5cI",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18129333833489499",
+      "date": "2026-11-28",
+      "timestamp": "2026-11-28T12:06:31+08:00",
+      "title": "好喜歡會檢查鬍子的男孩⋯😣💕",
+      "text": "好喜歡會檢查鬍子的男孩⋯😣💕",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgRW5w8oyCy",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
+    },
+    {
+      "id": "18661579030009965",
+      "date": "2026-11-28",
+      "timestamp": "2026-11-28T06:57:27+08:00",
+      "title": "勇志戴毛帽好可愛😙插口袋站也好帥啊⋯",
+      "text": "勇志戴毛帽好可愛😙插口袋站也好帥啊⋯",
+      "tags": [
+        "YUSHI"
+      ],
+      "category": "物料",
+      "url": "https://www.threads.com/@yucherieno_/post/DgQziCSEnoh",
+      "media": [],
+      "pending": true,
+      "media_type": "CAROUSEL_ALBUM"
     },
     {
       "id": "990020250528002739",
