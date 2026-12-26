@@ -12,8 +12,8 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Apply media-only date window and start first batch' && 'pages-update' || 'archive' }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: ${{ github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     outputs:
-      sync_status: ${{ steps.sync.outcome }}
+      sync_status: ${{ (steps.sync.outcome == 'failure' || steps.extra.outcome == 'failure') && 'failure' || 'success' }}
     permissions:
       contents: write
       id-token: write
@@ -69,6 +69,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Review text and attach author replies
+        id: extra
         continue-on-error: true
         if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Sync author supplements')
         env:

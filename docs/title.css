@@ -1,0 +1,18 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic&text=%E7%8C%AB%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%81%99%E3%81%B9%E3%81%A6&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Yomogi&text=%E7%8C%AB%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%81%99%E3%81%B9%E3%81%A6&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hachi+Maru+Pop&text=%E7%8C%AB%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%81%99%E3%81%B9%E3%81%A6&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&text=%E7%8C%AB%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%81%99%E3%81%B9%E3%81%A6&display=swap");
+
+#hero h1{font-size:clamp(16px,5.25cqw,25px)!important;line-height:1.6;font-weight:500;color:#4e78ac;letter-spacing:.065em;-webkit-text-stroke:0;text-shadow:0 2px #fff,0 4px #cae2ff}
+.fontDemo{display:grid;gap:8px;padding:16px;background:linear-gradient(120deg,#f1f8ff,#fff 65%,#fff4f9);border-radius:16px;border:1px solid #dbe9fa;margin:12px 0;cursor:pointer}
+.fontDemo:has(:checked){border-color:#669ac5}
+.fontDemo input{width:auto;margin-right:8px}
+.fontDemo b{font-size:clamp(16px,4.8vw,27px);line-height:1.6;letter-spacing:.065em;color:#507caf;text-align:center;font-weight:400}
+.fontDemo span{font-size:13px}
+.postPart+.postPart{border-top:1px dashed #bdd5ed;margin-top:18px;padding-top:18px}
+.postPart p{overflow-wrap:anywhere;margin:8px 0}
+#wall .wallHeading,#wall #shareTitle{flex-wrap:wrap;overflow-wrap:anywhere}
+#shareForm label{overflow-wrap:anywhere}
+#reviewPages{margin-bottom:12px}
+@media(max-width:740px){#workspace .toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.missingMedia a{display:block;background:#f2f6ff;text-align:center;padding:13px;border-radius:12px;margin:8px 0;font-size:13px}

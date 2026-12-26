@@ -46,13 +46,13 @@ const Yushi = (() => {
   const seen=new Set(),out=[];
   for(const x of values){
    const tag=String(x).trim().replace(/^[#＃]+/u,'');
-   if(tag&&!seen.has(key(tag))){seen.add(key(tag));out.push(tag)}
+   if(tag&&key(tag)!=="yushi"&&!seen.has(key(tag))){seen.add(key(tag));out.push(tag)}
   }
   return out;
  }
  const parseTags=value=>tags(value.split(/[\s,，、#＃]+/u));
  function match(p,q){
-  const body=key([p.text,p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
+  const body=key([p.text,...(p.parts||[]).map(x=>x.text),p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
   return key(q).trim().split(/\s+/).every(w=>w.startsWith('#')?p.tags.some(t=>key(t)===w.slice(1)):body.includes(w));
  }
  function localTime(p){
@@ -69,7 +69,7 @@ const Yushi = (() => {
   const folder=resolve(edit.categoryId)
     ||(previous>=0?list[previous]:null)
     ||resolve(post.categoryId)
-    ||list[cats.indexOf(category(p))];
+    ||blank;
   p.category=folder.name;p.categoryId=folder.id;
   if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
   p.uploads=(edit.uploads||[]).filter(m=>isUpload(m.src));
@@ -84,6 +84,11 @@ const Yushi = (() => {
    p.timestamp=edit.archiveTime+':00+08:00';p.date=edit.archiveTime.slice(0,10);
   }
   if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
+  if(!post.groupId){
+   p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).map(r=>({id:r.id,text:r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
+   p.media=p.parts.flatMap(x=>x.media);
+   p.pending=p.pending||p.parts.some(x=>x.pending);
+  }
   return p;
  }
  function build(archive,overrides={},state=clean,{includeHidden=false,includeTrash=false}={}){
@@ -93,7 +98,7 @@ const Yushi = (() => {
   const manual=Object.entries(state.edits||{}).filter(([id,e])=>/^8[0-9]{28}$/.test(id)&&e.created&&Number.isFinite(Date.parse(e.created))).map(([id,e])=>({
    id,manual:true,title:'',text:'',timestamp:e.created,date:e.created.slice(0,10),tags:[],media:[],pending:false
   }));
-  const source=[...(archive.posts||[]),...manual].filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
+  const source=[...(archive.posts||[]),...(archive.approvedText||[]),...manual].filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
   const byId=new Map(source.map(p=>[String(p.id),p])),used=new Set(),groups=[];
   for(const g of state.groups||[]){
    if(!Array.isArray(g.members))continue;
@@ -102,6 +107,14 @@ const Yushi = (() => {
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
    const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
+   const manualBody=g.edit?.text;
+   const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
+   const paragraphs=manualBody?.split(/\n\n+/)||[];
+   const captions=fragments.length===members.length?fragments:paragraphs.length===members.length?paragraphs:[manualBody];
+   if(manualBody!=null)item.text=captions.join('\n\n');
+   item.parts=members.flatMap((m,i)=>m.parts.map((part,j)=>j?part:{...part,text:manualBody==null?(part.text||m.title):(captions[i]??'')}));
+   if(item.uploads.length)item.parts.push({media:item.uploads});
+   item.pending=members.some(m=>m.pending);
    groups.push(item);
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
@@ -115,5 +128,16 @@ const Yushi = (() => {
   return data;
  }
  async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
- return {blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ const prompts={boardName:'留言板',question:'今天發現勇志的哪個可愛瞬間？',hint:'是某個小動作，還是讓你重播了好多次的片段？',feed:'大家的分享'};
+ const fonts=['','Zen Maru Gothic','Yomogi','Hachi Maru Pop','Mochiy Pop One'];
+ async function inbox(a,token,filter='status=eq.visible'){
+  const rows=[];
+  for(let i=0;;i+=500){
+   const more=await request(a,'/rest/v1/yushi_inbox?select=id,item,status&'+filter+'&order=id.desc&limit=500&offset='+i,{token});
+   if(!Array.isArray(more))break;
+   rows.push(...more);if(more.length<500)break;
+  }
+  return rows.filter(r=>r.item).sort((a,b)=>b.item.timestamp.localeCompare(a.item.timestamp));
+ }
+ return {prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();

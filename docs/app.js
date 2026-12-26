@@ -18,6 +18,7 @@ let archive,posts,cat='全部',tag='',from='',to='',q='',cap=0,liked=false
 const likeKey='yushiLikes'
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage[likeKey]||'[]'))}catch{}
+let words=Yushi.prompts,fontIndex=0;
 let cats,descriptions,extras,boardNotice=''
 const colors=['#ffe29a','#ffc0d7','#a5dafa','#b4e5cd','#d0c4ff','#ffceac']
 function picture(p){
@@ -33,12 +34,13 @@ function ui(){
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
  $('.fav').onclick=()=>{leaveWall();liked=!liked;$('.fav').setAttribute('aria-pressed',liked);render()}
  $('#hero').innerHTML='<h1 style="font-size:clamp(16px,4.5vw,30px);overflow-wrap:anywhere">ꕤꔛ‬꒰猫に関するすべて꒱ꔛ‬ꕤ‬</h1><div class="sub">Yushi.zip　 /　 0405</div><div class="tile t0"></div><div class="tile t1"></div><em>✦</em><em>✧</em>'
+ if(Yushi.fonts[fontIndex])$('#hero h1').style.fontFamily=Yushi.fonts[fontIndex]
  $('.search').innerHTML='<label>'+icon('search')+'<input type="search" placeholder="搜尋貼文、關鍵字、標籤" aria-label="搜尋"></label><button class="filter" aria-label="日期與標籤" aria-expanded="'+!$('#options').hidden+'">'+icon('filter')+'</button>'
  $('input').value=q
  $('input').oninput=e=>{q=e.target.value;render()}
  $('.filter').onclick=()=>{$('#options').hidden=!$('#options').hidden;$('.filter').setAttribute('aria-expanded',!$('#options').hidden)}
  $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
- $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>留言板</span></button>')
+ $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>'+esc(words.boardName)+'</span></button>')
  $('#wallTab').onclick=()=>{if(location.hash!=='#board')location.hash='board';else showWall()}
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
  const tags=Yushi.tags(posts.flatMap(p=>p.tags))
@@ -108,8 +110,9 @@ function sourceLinks(p){
  (originals.length?'<div class="source-links">'+(p.sources?'<h3>收錄的原文</h3>':'')+originals.join('')+'</div>':'');
 }
 function detail(p){
- const media=(p.media||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
- openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):media)+'<p>'+esc(p.text)+'</p>'+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
+ const parts=(p.parts||[p]).map(x=>'<section class="postPart">'+(x.reply?'<small>作者補充'+(allowed(x.url)?'　'+external(x.url,'原留言 ↗'):'')+'</small>':'')+renderMedia(x.media)+(x.pending&&allowed(x.url)?'<div class="missingMedia">'+external(x.url,x.reply?'在 Threads 查看補充媒體 ↗':'在 Threads 查看完整媒體 ↗')+'</div>':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'</section>').join('')
+ openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  $('.detail-board').onclick=()=>board(p)
 }
 const demoKey='yushiBoardV1'
@@ -195,6 +198,9 @@ async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json()
  const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
  let state=Yushi.clean; let offline=false; if(!archive.demo&&configured()){try{state=(await Yushi.load(archive)).state}catch{offline=true}}
+ words={...Yushi.prompts,...state.boardWords}
+ fontIndex=Number(state.headingFont)||0
+ if(!archive.demo&&configured())try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{console.warn('無法載入已公開的文字貼文')}
  const list=Yushi.folders(state)
  cats=['全部',...list.map(f=>f.name)]
  descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
@@ -245,11 +251,11 @@ function showWall(){
  wallMode(true)
  if(!$('#shareForm')){
   $('#wall').innerHTML=`
-   <div class="wallHeading"><h2>留言板 <i class="tile t0"></i></h2><button class="board">${icon('chat')} 更正／補充</button></div>
+   <div class="wallHeading"><h2>${esc(words.boardName)} <i class="tile t0"></i></h2><button class="board">${icon('chat')} 更正／補充</button></div>
    ${boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':''}
    <form id="shareForm">
-    <label for="thought">今天發現勇志的哪個可愛瞬間？</label>
-    <textarea id="thought" maxlength="500" rows="3" required placeholder="是某個小動作，還是讓你重播了好多次的片段？"></textarea>
+    <label for="thought">${esc(words.question)}</label>
+    <textarea id="thought" maxlength="500" rows="3" required placeholder="${esc(words.hint)}"></textarea>
     <div class="attachRow"><input id="byline" aria-label="暱稱" maxlength="24" placeholder="暱稱（選填）">
     <button id="addLink" type="button" aria-pressed="false">＋ 貼連結</button>
     <button id="addClip" type="button" aria-pressed="false">＋ 放影片</button></div>
@@ -258,7 +264,7 @@ function showWall(){
     <div class="sendrow"><small>不用登入，站主確認後公開。<br>請勿留下私人聯絡資料。</small><button class="send" type="submit">送出分享</button></div>
     <div role="status" id="shareStatus"></div>
    </form>
-   <div id="shareTitle"><strong>大家的分享</strong><small id="shareTotal"></small><button id="reloadShares">↻ 重新整理</button></div>
+   <div id="shareTitle"><strong>${esc(words.feed)}</strong><small id="shareTotal"></small><button id="reloadShares">↻ 重新整理</button></div>
    <div id="shares" aria-live="polite">正在讀取留言…</div><div id="sharePages" hidden></div>`
   $('#wall .board').onclick=()=>board()
   $('#reloadShares').onclick=()=>showShares()
