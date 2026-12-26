@@ -1,19 +1,43 @@
 /* Shared, non-destructive archive curation. IDs remain the original post IDs. */
 const Yushi = (() => {
  const cats=['𝗥𝗈𝗇𝗋𝗈𝗇𝗇𝖾𝗋','𝖧ä𝗋𝗆𝖺𝗍𝗂𝗌','𝖪𝖺𝗍𝗍𝖾𝗻𝖻𝖾𝗅𝗅𝖾𝗍𝗃𝖾'];
- const category=p=>{if(cats.includes(p.category))return p.category;const t=[p.text,p.title,...(p.tags||[])].join(' ');if(/윳냥블|貓說過的|泡泡|採訪|翻譯|中字|字幕/i.test(t)||p.category==='翻譯')return cats[0];if(/記錄貓的身影|飯拍|官拍|reels|fancam|直拍|紅毯/i.test(t)||p.category==='飯拍'||p.media?.length)return cats[1];return cats[2]};
+ const category=p=>{if(cats.includes(p.category))return p.category;const t=[p.text,p.title,...(p.tags||[])].join(' ');if(/윳냥블|貓說過的|泡泡|採訪|翻譯|中字|字幕/i.test(t)||p.category==='翻譯')return cats[0];if(/貓的瑣事|小習慣|\bTMI\b/i.test(t))return cats[2];if(/記錄貓的身影|飯拍|官拍|reels|fancam|直拍|紅毯/i.test(t)||p.category==='飯拍'||p.media?.length)return cats[1];return cats[2]};
+ const defaults=cats.map((name,i)=>({
+  id:['voice','photos','habits'][i],name,
+  description:['貓的呼嚕聲\n泡泡翻譯 #윳냥블🐈🫧  ·  採訪 #貓說過的ᯓ★ ･･･','🔍（ # 記錄貓的身影 ）\n飯拍、官拍、Reels','🔍（ # 貓的瑣事 ）\nTMI 和小習慣'][i]
+ }));
+ function folders(state){
+  const saved=Array.isArray(state?.folders)?state.folders:[];
+  const list=defaults.map(d=>({...d})),seen=new Set();
+  for(const f of saved){
+   if(!f||typeof f.name!=='string'||!f.name.trim()||typeof f.id!=='string'||seen.has(f.id))continue;
+   const item={id:f.id,name:f.name.trim(),description:typeof f.description==='string'?f.description:''};
+   const idx=list.findIndex(d=>d.id===item.id);
+   if(idx>=0)list[idx]=item;
+   else if(/^folder-[a-z0-9-]+$/.test(item.id))list.push(item);
+   seen.add(item.id);
+  }
+  return list;
+ }
  const validMedia=m=>m&&/^media\/[a-zA-Z0-9_.-]+$/.test(m.src);
  const clean={edits:{},groups:[]};
- function patch(post,edit={}) {
+ function patch(post,edit={},list) {
   const p={...post}; for(const k of ['title','text','preview','category'])if(typeof edit[k]==='string')p[k]=edit[k];
-  p.category=category(p);if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
+  const previous=cats.indexOf(edit.category);
+  const folder=list.find(f=>f.id===edit.categoryId)
+    ||(previous>=0?list[previous]:null)
+    ||list.find(f=>f.id===post.categoryId)
+    ||list[cats.indexOf(category(p))];
+  p.category=folder.name;p.categoryId=folder.id;
+  if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
   p.media=(p.media||[]).filter(validMedia);
   p.tags=Array.isArray(p.tags)?p.tags:[];
   if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
   return p;
  }
  function build(archive,overrides={},state=clean,{includeHidden=false}={}){
-  const source=(archive.posts||[]).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id]));
+  const list=folders(state);
+  const source=(archive.posts||[]).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
   const byId=new Map(source.map(p=>[String(p.id),p])),used=new Set(),groups=[];
   for(const g of state.groups||[]){
    if(!Array.isArray(g.members))continue;
@@ -21,7 +45,7 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit);
+   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
    groups.push(item);
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>String(b.timestamp||b.date).localeCompare(String(a.timestamp||a.date)));
@@ -35,5 +59,5 @@ const Yushi = (() => {
   return data;
  }
  async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
- return {cats,category,validMedia,clean,build,request,load};
+ return {folders,cats,category,validMedia,clean,build,request,load};
 })();

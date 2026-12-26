@@ -18,11 +18,8 @@ let archive,posts,cat='全部',tag='',from='',to='',q='',cap=0,liked=false
 const likeKey='yushiLikes'
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage[likeKey]||'[]'))}catch{}
-const cats=['全部','𝗥𝗈𝗇𝗋𝗈𝗇𝗇𝖾𝗋','𝖧ä𝗋𝗆𝖺𝗍𝗂𝗌','𝖪𝖺𝗍𝗍𝖾𝗻𝖻𝖾𝗅𝗅𝖾𝗍𝗃𝖾']
-const descriptions={ [cats[1]]:'貓的呼嚕聲', [cats[2]]:'🔍（ # 記錄貓的身影 ）', [cats[3]]:'🔍（ # 貓的瑣事 ）' }
-function classify(p){const t=[p.text,p.title,...(p.tags||[])].join(' ');if(/윳냥블|貓說過的|泡泡|採訪|翻譯|中字|字幕/i.test(t)||p.category==='翻譯')return cats[1];if(/記錄貓的身影|飯拍|官拍|reels|fancam|直拍|紅毯/i.test(t)||p.category==='飯拍'||p.media?.length)return cats[2];return cats[3]}
+let cats,descriptions,extras,boardNotice=''
 const colors=['#ffe29a','#ffc0d7','#a5dafa','#b4e5cd','#d0c4ff','#ffceac']
-const extras={[cats[1]]:4,[cats[2]]:0,[cats[3]]:5}
 function picture(p){
  if(archive.demo&&p.photo!=null)return '<div class="thumb photo photo'+Number(p.photo)+'"></div>'
  const m=p.media?.find(x=>x.src===p.cover)||p.media?.[0]
@@ -55,7 +52,10 @@ try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
 function render(page=0){
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat))
  const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.includes(tag))&&(!from||p.date>=from)&&(!to||p.date<=to)&&q.toLowerCase().trim().split(/\s+/).every(w=>[p.text,p.title,p.category,p.date,...p.tags].join(' ').toLowerCase().includes(w)))
- const heading=liked?'我的收藏':cat!=='全部'?esc(cat)+' · '+esc(descriptions[cat]||''):(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
+ const heading=liked?'我的收藏':cat!=='全部'?esc(cat):(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
+ const description=$('#folderDescription')
+ description.textContent=descriptions[cat]||''
+ description.hidden=!description.textContent
  $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+result.length+' 篇</span><button class="board">'+icon('chat')+' 留言板</button>'
  $('#count').insertAdjacentHTML('beforeend','<div class="modes"><button aria-label="六宮格" data-mode="grid">'+icon('grid')+'</button><button aria-label="橫向清單" data-mode="rows">'+icon('rows')+'</button></div>')
  document.querySelectorAll('[data-mode]').forEach(b=>{
@@ -112,7 +112,7 @@ function board(p=null){
    '<div class="notice">站內留言尚未開通。可以先到 Threads 原文留言。</div>'
  const compose='<form id="compose"><div class="write-head"><div class="kinds"><label><input type="radio" name="kind" value="更正" checked><span>更正</span></label><label><input type="radio" name="kind" value="補充"><span>補充</span></label></div><input name="nickname" maxlength="24" placeholder="暱稱（選填）" aria-label="暱稱"></div><textarea name="message" maxlength="500" rows="3" required aria-label="留言內容" placeholder="哪裡需要修改？可以附上原句或影片時間。"></textarea><div class="sendrow"><small id="length">0 / 500</small><button class="send" type="submit">'+(demo?'試留一則':'送出留言')+'</button></div></form>'
  const subject=p?'<button class="subject" id="source">‹　'+esc(p.title)+'</button>':'<label class="choose">關聯貼文<select id="subject"><option value="">一般留言</option>'+posts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' ・ '+esc(x.title)+'</option>').join('')+'</select></label>'
- openDialog('<section id="board"><h2>'+icon('chat')+(p?'更正與補充':'留言板')+'</h2>'+subject+local+(demo||live?compose:'<div id="fallback"></div>')+'<div role="status" id="feedback"></div><div class="notes"></div></section>')
+ openDialog('<section id="board"><h2>'+icon('chat')+(p?'更正與補充':'留言板')+'</h2>'+(boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':'')+subject+local+(demo||live?compose:'<div id="fallback"></div>')+'<div role="status" id="feedback"></div><div class="notes"></div></section>')
  if(p)$('#source').onclick=()=>detail(p)
  const root=$('#board'),form=$('#compose'),status=$('#feedback'),list=$('.notes')
  const which=()=>p||posts.find(x=>x.id===$('#subject').value)
@@ -173,6 +173,11 @@ async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json()
  const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
  let state=Yushi.clean; let offline=false; if(!archive.demo&&configured()){try{state=(await Yushi.load(archive)).state}catch{offline=true}}
+ const list=Yushi.folders(state)
+ cats=['全部',...list.map(f=>f.name)]
+ descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
+ extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
+ boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
  posts=Yushi.build(archive,edits,state)
  ui(); if(offline){const warning=document.createElement('p');warning.className='archive-notice';warning.textContent='暫時無法讀取站主整理內容，請稍後重新整理。';$('#desk').prepend(warning)}
 }

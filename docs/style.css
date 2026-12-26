@@ -196,3 +196,13 @@ dialog{overscroll-behavior:contain}
 .empty a{display:inline-block;margin:12px auto;padding:9px 16px;border-radius:22px;background:#eef6ff;color:#476ca4}
 
 .source-links{display:grid;gap:8px;margin:15px 0}.source-links a{display:block;overflow-wrap:anywhere}.archive-notice{font-size:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}footer a{text-decoration:underline;text-underline-offset:3px}#count{flex-wrap:wrap;gap:8px}#count strong{overflow-wrap:anywhere;min-width:0}
+
+/* Folder labels and optional multiline introductions */
+nav{flex-wrap:wrap;gap:7px 4px;justify-content:space-evenly;overflow:visible;position:relative}
+nav button{width:auto;max-width:100%;padding:2px;gap:3px}
+nav button span{width:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:3px 6px;font-size:clamp(11px,3.15cqw,13px)}
+#folderDescription,.board-notice{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f8ff;border-radius:14px;padding:12px 15px;color:#4b6487;font-size:13px;line-height:1.8;margin:10px 0}
+#count strong,article small,.info small b{white-space:normal;overflow-wrap:anywhere}
+.info small{flex-wrap:wrap;gap:4px}
+.info small b{max-width:100%}
+#count{scroll-margin-top:10px}
