@@ -265,3 +265,16 @@ nav:has(>#wallTab:nth-child(5)) button span{font-size:clamp(11px,3.1cqw,13px);pa
  .attachRow button{padding:8px 6px;font-size:12px}
  #shareForm .send{padding-inline:11px}
 }
+
+#list.habits{display:block;border-top:1px solid #e0eaf8}
+.habitRow{display:flex;align-items:center;gap:7px;line-height:1.75;color:#415e83;min-width:0;font-size:15px}
+.habitRow>div{flex:1;overflow-wrap:anywhere}
+.habitRow a{display:block;padding:12px 2px}
+.habitRow span{white-space:nowrap;color:#6286bc;font-size:13px}
+.habitRow>a{padding:6px 8px;background:#edf5ff;border-radius:14px}
+.habitRow a:hover{text-decoration:underline;text-underline-offset:4px}
+.habitRow a:visited{color:#8267a5}
+.habits .habitRow{border-bottom:1px dashed #d3e3f5;padding:3px}
+#list:not(.habits) .habitRow{padding:4px 12px;border:1px solid #deebfb;border-radius:16px;background:#f9fcff}
+#list.grid .habitRow{grid-column:1/-1}
+#saveHabits{font-size:13px;border-radius:18px;background:#ecf4ff;color:#48699c;padding:8px 13px}

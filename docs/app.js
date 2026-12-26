@@ -42,7 +42,7 @@ function ui(){
  $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
  $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>'+esc(words.boardName)+'</span></button>')
  $('#wallTab').onclick=()=>{if(location.hash!=='#board')location.hash='board';else showWall()}
- document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat===habitsName?'#habits':''));tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
  const tags=Yushi.tags(posts.flatMap(p=>p.tags))
  $('#options').innerHTML='<label>起日<input type="date" value="'+from+'"></label><label>迄日<input type="date" value="'+to+'"></label><select aria-label="標籤"><option value="">全部標籤</option>'+tags.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select><button id="reset">清除篩選</button>'
  $('select').value=tag
@@ -51,7 +51,7 @@ function ui(){
  render()
  if(location.hash==='#board')showWall()
 }
-function reset(){tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
+function reset(){if(location.hash==='#habits')history.replaceState(null,'',location.pathname+location.search);tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
 let layout='grid'
 try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
 function tagLink(x){return '<button class="tag-link" data-tag="'+esc(x)+'" aria-pressed="'+(Yushi.key(tag)===Yushi.key(x))+'">#'+esc(x)+'</button>'}
@@ -63,7 +63,25 @@ function chooseTag(x){
  render();$('#tagShelf').scrollLeft=0;$('#tagShelf').scrollIntoView({block:'nearest'})
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(b)chooseTag(b.dataset.tag)})
+let habitsName=''
+function habitRow(p){
+ const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
+ const title=esc(p.title||'未命名')
+ const main=links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title
+ const more=links.slice(1).map((url,i)=>external(url,'<span aria-label="第 '+(i+2)+' 篇原文">'+(i+2)+' ↗</span>')).join('')
+ return '<div class="habitRow"><div>'+main+'</div>'+more+'</div>'
+}
+function downloadHabits(){
+ const title=esc(habitsName)
+ const rows=posts.filter(p=>p.categoryId==='habits').map(habitRow).join('')
+ const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow div{flex:1;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}</style><h1>'+title+'</h1>'+rows+'</html>'
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+ a.download='Yushi.zip-貓的瑣事.html'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
 function render(page=0){
+ const titlesOnly=cat===habitsName
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat))
  const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
  const shelf=$('#tagShelf')
@@ -75,17 +93,21 @@ function render(page=0){
  description.textContent=descriptions[cat]||''
  description.hidden=!description.textContent
  $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+result.length+' 篇</span><div id="quickJump" hidden></div>'
- $('#count').insertAdjacentHTML('beforeend','<div class="modes"><button aria-label="六宮格" data-mode="grid">'+icon('grid')+'</button><button aria-label="橫向清單" data-mode="rows">'+icon('rows')+'</button></div>')
+ if(titlesOnly){
+  $('#count').insertAdjacentHTML('beforeend','<button id="saveHabits">下載完整清單 ↓</button>')
+  $('#saveHabits').onclick=downloadHabits
+ }else $('#count').insertAdjacentHTML('beforeend','<div class="modes"><button aria-label="六宮格" data-mode="grid">'+icon('grid')+'</button><button aria-label="橫向清單" data-mode="rows">'+icon('rows')+'</button></div>')
  document.querySelectorAll('[data-mode]').forEach(b=>{
    b.setAttribute('aria-pressed',b.dataset.mode===layout)
    b.onclick=()=>{layout=b.dataset.mode;try{localStorage.yushiLayout=layout}catch{}render(page)}
  })
 
- const size=6, max=Math.max(1,Math.ceil(result.length/size))
+ const size=titlesOnly?30:6, max=Math.max(1,Math.ceil(result.length/size))
  cap=Math.min(max-1,Math.max(0,page))
  const start=size*cap
- $('#list').className=layout
+ $('#list').className=titlesOnly?'habits':layout
  $('#list').innerHTML=result.slice(start,start+size).map((p,k)=>{
+ if(p.categoryId==='habits')return habitRow(p)
  const i=start+k
  const preview=p.text?.trim()||''
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
@@ -119,6 +141,7 @@ function inlineThread(url){
  return ''
 }
 function detail(p){
+ if(p.categoryId==='habits')return openDialog(habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const parts=(p.parts||[p]).map(x=>'<section class="postPart">'+(x.reply?'<small>作者補充'+(allowed(x.url)?'　'+external(x.url,'原留言 ↗'):'')+'</small>':'')+renderMedia(x.media)+(x.pending&&allowed(x.url)?'<div class="missingMedia">'+inlineThread(x.url)+external(x.url,x.reply?'在 Threads 查看補充媒體 ↗':'在 Threads 查看完整媒體 ↗')+'</div>':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'</section>').join('')
  openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small><h2>'+esc(p.title)+'</h2><div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
@@ -220,6 +243,8 @@ async function start(){
  fontIndex=Number(state.headingFont)||0
  if(!archive.demo&&configured())try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{console.warn('無法載入已公開的文字貼文')}
  const list=Yushi.folders(state)
+ habitsName=list.find(f=>f.id==='habits')?.name||''
+ if(location.hash==='#habits'&&habitsName)cat=habitsName
  cats=['全部',...list.map(f=>f.name)]
  descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
  extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
@@ -246,6 +271,7 @@ function leaveWall(){
 window.addEventListener('hashchange',()=>{
  if(!$('#wallTab'))return
  if(location.hash==='#board')showWall()
+ else if(location.hash==='#habits'&&habitsName){wallMode(false);cat=habitsName;tag='';$('#options select').value='';render()}
  else wallMode(false)
 })
 let boardRequest=0

@@ -40,6 +40,11 @@ def backup(rows,settings,seconds=220):
     hidden.update(k for k,e in settings.get('edits',{}).items() if e.get('hidden'))
     for g in settings.get('groups',[]):
         if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
+    categories={k:e.get('categoryId') for k,e in settings.get('edits',{}).items()}
+    for g in settings.get('groups',[]):
+        if g.get('members'):
+            category=g.get('edit',{}).get('categoryId',categories.get(g['members'][0]))
+            categories.update({i:category for i in g['members']})
     todo=[]
     for post in rows:
         root=post['id']
@@ -47,7 +52,7 @@ def backup(rows,settings,seconds=220):
         for item in [post,*post.get('replies',[])]:
             key=item['id']
             if key in hidden or key in skip:continue
-            if cfg.get('only') and root not in pick and key not in pick:continue
+            if (cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
             if not item.get('pending') and all(m.get('thumb') for m in item.get('media',[])):continue
             todo.append((root,item))
     if not todo:return

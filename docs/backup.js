@@ -22,7 +22,8 @@ const Backup=(()=>{
  function open(){
   if(!config||!dirty)config=clone({skip:{},pick:{},only:false,enabled:false,...state.backup});
   $('#backupMode').value=config.only?'only':'all';
-  rows=[...archive.posts,...(archive.approvedText||[])].filter(p=>!state.removed?.[p.id]).map(p=>({...p,replies:(p.replies||[]).filter(r=>r.media_type!=='TEXT_POST')})).filter(p=>p.media_type!=='TEXT_POST'||p.replies.length);
+  const titles=new Set(posts.filter(x=>x.categoryId==='habits').flatMap(x=>x.members||[x.id]));
+  rows=[...archive.posts,...(archive.approvedText||[])].filter(p=>!state.removed?.[p.id]).map(p=>({...p,titlesOnly:titles.has(p.id),replies:(p.replies||[]).filter(r=>r.media_type!=='TEXT_POST')})).filter(p=>p.media_type!=='TEXT_POST'||p.replies.length);
   draw();usage()
  }
  function choice(id,mode){
@@ -32,7 +33,7 @@ const Backup=(()=>{
  }
  function line(p,child=false,locked=false){
   const id=esc(p.id),url=Yushi.safeUrl(p.url);
-  return '<div class="backupLine">'+(child?'作者補充　':'')+esc(p.date)+' ・ '+esc(({VIDEO:'影片',IMAGE:'照片',CAROUSEL_ALBUM:'多圖／影片',CAROUSEL:'多圖／影片',TEXT_POST:'文字'})[p.media_type]||'原文')+' ・ '+(p.pending?'未完整':p.media?.length?'已備份':'無媒體')+
+  return '<div class="backupLine">'+(child?'作者補充　':p.titlesOnly?'瑣事・預設不備份，指定後才備份　':'')+esc(p.date)+' ・ '+esc(({VIDEO:'影片',IMAGE:'照片',CAROUSEL_ALBUM:'多圖／影片',CAROUSEL:'多圖／影片',TEXT_POST:'文字'})[p.media_type]||'原文')+' ・ '+(p.pending?'未完整':p.media?.length?'已備份':'無媒體')+
    (url?'　<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">看原文 ↗</a>':'')+
    '<p>'+esc(String(p.text||p.title||'').slice(0,150))+'</p><div class="row">'+['skip','pick'].map((k,i)=>'<label><input type="checkbox" data-backup="'+id+'" data-rule="'+k+'" '+(locked?'disabled ':'')+((locked?k==='skip':config[k][p.id])?'checked':'')+'> '+(i?'指定備份':'不備份')+'</label>').join('')+'</div></div>'
  }
