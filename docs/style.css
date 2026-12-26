@@ -224,3 +224,44 @@ nav button span{width:auto;max-width:100%;white-space:normal;overflow-wrap:anywh
 .credits{padding:12px 15px;background:#f4f8ff;border-radius:14px;overflow-wrap:anywhere}
 .credits h3{font-size:13px;letter-spacing:.08em;color:#597da3;margin:0}
 .credits a{text-decoration:underline;text-underline-offset:3px}
+
+/* The guestbook is a folder alongside the archive categories. */
+nav:has(>#wallTab:nth-child(5)){gap:6px 1px;justify-content:space-between}
+nav:has(>#wallTab:nth-child(5)) button{padding:1px;min-width:35px}
+nav:has(>#wallTab:nth-child(5)) button span{font-size:clamp(11px,3.1cqw,13px);padding:4px clamp(3px,1cqw,6px)}
+#wallTab[aria-pressed=true] span{background:#8376bb}
+#wall{margin:12px 0;color:#49638a}
+.wallHeading,.wallHeading h2,.momentHead,#shareTitle,.attachRow{display:flex;align-items:center;gap:8px}
+.wallHeading{justify-content:space-between;margin:8px 2px}
+.wallHeading h2{font-size:18px;margin:0}
+.wallHeading .tile,.momentHead .tile{display:block;width:35px;flex-shrink:0;mix-blend-mode:multiply}
+#shareForm,.moment{padding:16px;background:white;border:1px solid #dfe9f8;border-radius:21px;box-shadow:0 4px 16px #aac2ed1a}
+#shareForm{background:linear-gradient(125deg,#f1f8ff,#faf7ff 88%);border-color:#e5e6fa}
+#shareForm label{font-size:15px;font-weight:600}
+#shareForm textarea,#shareForm input{display:block;background:white;border:1px solid #dce5f6;width:100%;min-width:0;padding:9px 10px;border-radius:13px;font-family:inherit;font-size:16px;color:#3f577c;line-height:1.5}
+#shareForm textarea{margin:10px 0;resize:vertical}
+#shareForm :is(textarea,input)::placeholder{color:#7a8da9;font-size:13px}
+.attachRow{gap:6px}
+.attachRow button,#reloadShares{white-space:nowrap;font-size:13px;padding:9px 10px;border-radius:16px;background:#fff;color:#526fa8}
+.attachRow button[aria-pressed=true]{background:#8275b8;color:white}
+#shareForm .sendrow,#clipRow,#linkRow{margin-top:12px}
+#shareForm small{display:block;color:#657897;font-size:12px;line-height:1.6}
+#shareForm input[type=file]{font-size:13px}
+#shareForm .send{flex-shrink:0}
+#shareStatus:not(:empty){margin-top:12px;color:#4b548e;font-size:14px}
+#shareTitle{margin:20px 3px 8px;scroll-margin-top:10px;font-size:15px}
+#reloadShares{margin-left:auto}
+#shares[aria-busy=true]{opacity:.65}
+.firstShare{text-align:center;color:#617b9f;font-size:13px;padding:12px 0 28px}
+.firstShare .tile{width:68px;margin:0 auto 6px}
+.moment{margin-bottom:12px;overflow-wrap:anywhere}
+.moment time{margin-left:auto;font-size:12px;color:#667fa4;white-space:nowrap}
+.moment p{white-space:pre-wrap;line-height:1.75;margin:8px 0;color:#405574}
+.ownerReply{padding:10px 14px;background:#f4f8ff;border-radius:14px;font-size:13px}
+.ownerReply p{margin:4px 0}
+@container(max-width:345px){
+ nav:has(>#wallTab:nth-child(5)) button span{padding-inline:2px;font-size:10.5px}
+ #shareForm{padding:12px}
+ .attachRow button{padding:8px 6px;font-size:12px}
+ #shareForm .send{padding-inline:11px}
+}

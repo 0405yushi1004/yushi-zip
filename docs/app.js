@@ -31,20 +31,23 @@ function ui(){
  const profile=archive.account?external('https://www.threads.com/@'+encodeURIComponent(archive.account),icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')):'<button id="example">'+icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')+'</button>'
  $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('heart')+'</button>'+profile
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
- $('.fav').onclick=()=>{liked=!liked;$('.fav').setAttribute('aria-pressed',liked);render()}
+ $('.fav').onclick=()=>{leaveWall();liked=!liked;$('.fav').setAttribute('aria-pressed',liked);render()}
  $('#hero').innerHTML='<h1 style="font-size:clamp(16px,4.5vw,30px);overflow-wrap:anywhere">ꕤꔛ‬꒰猫に関するすべて꒱ꔛ‬ꕤ‬</h1><div class="sub">Yushi.zip　 /　 0405</div><div class="tile t0"></div><div class="tile t1"></div><em>✦</em><em>✧</em>'
  $('.search').innerHTML='<label>'+icon('search')+'<input type="search" placeholder="搜尋貼文、關鍵字、標籤" aria-label="搜尋"></label><button class="filter" aria-label="日期與標籤" aria-expanded="'+!$('#options').hidden+'">'+icon('filter')+'</button>'
  $('input').value=q
  $('input').oninput=e=>{q=e.target.value;render()}
  $('.filter').onclick=()=>{$('#options').hidden=!$('#options').hidden;$('.filter').setAttribute('aria-expanded',!$('#options').hidden)}
  $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
- document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
+ $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>留言板</span></button>')
+ $('#wallTab').onclick=()=>{if(location.hash!=='#board')location.hash='board';else showWall()}
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
  const tags=Yushi.tags(posts.flatMap(p=>p.tags))
  $('#options').innerHTML='<label>起日<input type="date" value="'+from+'"></label><label>迄日<input type="date" value="'+to+'"></label><select aria-label="標籤"><option value="">全部標籤</option>'+tags.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select><button id="reset">清除篩選</button>'
  $('select').value=tag
  $('#options').onchange=()=>{const d=document.querySelectorAll('input[type=date]');from=d[0].value;to=d[1].value;tag=$('select').value;render()}
  $('#reset').onclick=reset
  render()
+ if(location.hash==='#board')showWall()
 }
 function reset(){tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
 let layout='grid'
@@ -69,13 +72,13 @@ function render(page=0){
  const description=$('#folderDescription')
  description.textContent=descriptions[cat]||''
  description.hidden=!description.textContent
- $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+result.length+' 篇</span><button class="board">'+icon('chat')+' 留言板</button>'
+ $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+result.length+' 篇</span><div id="quickJump" hidden></div>'
  $('#count').insertAdjacentHTML('beforeend','<div class="modes"><button aria-label="六宮格" data-mode="grid">'+icon('grid')+'</button><button aria-label="橫向清單" data-mode="rows">'+icon('rows')+'</button></div>')
  document.querySelectorAll('[data-mode]').forEach(b=>{
    b.setAttribute('aria-pressed',b.dataset.mode===layout)
    b.onclick=()=>{layout=b.dataset.mode;try{localStorage.yushiLayout=layout}catch{}render(page)}
  })
- $('.board').onclick=()=>board()
+
  const size=6, max=Math.max(1,Math.ceil(result.length/size))
  cap=Math.min(max-1,Math.max(0,page))
  const start=size*cap
@@ -91,10 +94,9 @@ function render(page=0){
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
  return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}render(cap)}else if(b.classList.contains('respond'))board(p);else detail(p)}
- const pager=$('#pager')
- pager.hidden=max<=1
- pager.innerHTML='<button aria-label="上一頁" '+(!cap?'disabled':'')+'>‹ 上一頁</button><span>'+(cap+1)+' / '+max+'</span><button aria-label="下一頁" '+(cap>=max-1?'disabled':'')+'>下一頁 ›</button>'
- pager.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{render(cap+(i?1:-1));$('#count').scrollIntoView({block:'start'})})
+ const go=n=>{render(n-1);$('#count').scrollIntoView({block:'start'})}
+ pagePicker($('#quickJump'),cap+1,max,go,true)
+ pagePicker($('#pager'),cap+1,max,go)
 }
 function openDialog(html){$('article').innerHTML=html;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0}
 $('.close').onclick=()=>$('dialog').close()
@@ -131,7 +133,7 @@ function board(p=null){
    '<div class="notice">站內留言尚未開通。可以先到 Threads 原文留言。</div>'
  const compose='<form id="compose"><div class="write-head"><div class="kinds"><label><input type="radio" name="kind" value="更正" checked><span>更正</span></label><label><input type="radio" name="kind" value="補充"><span>補充</span></label></div><input name="nickname" maxlength="24" placeholder="暱稱（選填）" aria-label="暱稱"></div><textarea name="message" maxlength="500" rows="3" required aria-label="留言內容" placeholder="哪裡需要修改？可以附上原句或影片時間。"></textarea><div class="sendrow"><small id="length">0 / 500</small><button class="send" type="submit">'+(demo?'試留一則':'送出留言')+'</button></div></form>'
  const subject=p?'<button class="subject" id="source">‹　'+esc(p.title)+'</button>':'<label class="choose">關聯貼文<select id="subject"><option value="">一般留言</option>'+posts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' ・ '+esc(x.title)+'</option>').join('')+'</select></label>'
- openDialog('<section id="board"><h2>'+icon('chat')+(p?'更正與補充':'留言板')+'</h2>'+(boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':'')+subject+local+(demo||live?compose:'<div id="fallback"></div>')+'<div role="status" id="feedback"></div><div class="notes"></div></section>')
+ openDialog('<section id="board"><h2>'+icon('chat')+'更正與補充'+'</h2>'+(boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':'')+subject+local+(demo||live?compose:'<div id="fallback"></div>')+'<div role="status" id="feedback"></div><div class="notes"></div></section>')
  if(p)$('#source').onclick=()=>detail(p)
  const root=$('#board'),form=$('#compose'),status=$('#feedback'),list=$('.notes')
  const which=()=>p||posts.find(x=>x.id===$('#subject').value)
@@ -204,3 +206,109 @@ async function start(){
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
 
+
+function wallMode(on){
+ $('#archiveView').hidden=on
+ $('.search').hidden=on
+ $('#wall').hidden=!on
+ $('#wallTab').setAttribute('aria-pressed',on)
+ document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',!on&&b.dataset.cat===cat))
+ if(!on)$('#wall').querySelectorAll('video').forEach(v=>v.pause())
+}
+function leaveWall(){
+ if(location.hash==='#board')history.replaceState(null,'',location.pathname+location.search)
+ wallMode(false)
+}
+window.addEventListener('hashchange',()=>{
+ if(!$('#wallTab'))return
+ if(location.hash==='#board')showWall()
+ else wallMode(false)
+})
+let boardRequest=0
+async function showShares(page=1,scroll=false){
+ const ticket=++boardRequest
+ const list=$('#shares'),picker=$('#sharePages')
+ list.setAttribute('aria-busy','true')
+ try{
+  const {total,items}=await rpc('yushi_moments',{page_number:page})
+  if(ticket!==boardRequest)return
+  const max=Math.max(1,Math.ceil(total/10))
+  $('#shareTotal').textContent=total+' 則'
+  list.innerHTML=items.map((n,i)=>'<div class="moment"><div class="momentHead"><i class="tile t'+[0,4,2,5,3,1][i%6]+'"></i><strong>'+esc(n.nickname||'匿名')+'</strong><time>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</time></div><p>'+esc(n.message)+'</p>'+Moments.media(n)+(n.reply?'<div class="ownerReply"><strong>站主回覆</strong><p>'+esc(n.reply)+'</p></div>':'')+'</div>').join('')||'<div class="firstShare"><div class="tile t1"></div>還沒有公開留言，來分享第一個可愛瞬間吧 ♡</div>'
+  pagePicker(picker,Math.min(page,max),max,n=>showShares(n,true))
+  if(scroll)$('#shareTitle').scrollIntoView()
+ }catch{
+  if(ticket===boardRequest)list.textContent='暫時讀不到留言，請按「重新整理」再試。'
+ }finally{if(ticket===boardRequest)list.removeAttribute('aria-busy')}
+}
+function showWall(){
+ wallMode(true)
+ if(!$('#shareForm')){
+  $('#wall').innerHTML=`
+   <div class="wallHeading"><h2>留言板 <i class="tile t0"></i></h2><button class="board">${icon('chat')} 更正／補充</button></div>
+   ${boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':''}
+   <form id="shareForm">
+    <label for="thought">今天發現勇志的哪個可愛瞬間？</label>
+    <textarea id="thought" maxlength="500" rows="3" required placeholder="是某個小動作，還是讓你重播了好多次的片段？"></textarea>
+    <div class="attachRow"><input id="byline" aria-label="暱稱" maxlength="24" placeholder="暱稱（選填）">
+    <button id="addLink" type="button" aria-pressed="false">＋ 貼連結</button>
+    <button id="addClip" type="button" aria-pressed="false">＋ 放影片</button></div>
+    <div id="linkRow" hidden><input type="url" id="shareLink" maxlength="1500" aria-label="分享連結" placeholder="https://…" disabled><small>支援 Threads、Instagram、YouTube、X、TikTok 和 Weverse。</small></div>
+    <div id="clipRow" hidden><input id="shareFile" type="file" accept="video/mp4,video/quicktime,video/webm" aria-label="選取影片" disabled><small>每則限一支 12 MB 以內的 MP4、MOV 或 WebM。請只上傳有權分享的影片，較大的影片可以貼連結。</small></div>
+    <div class="sendrow"><small>不用登入，站主確認後公開。<br>請勿留下私人聯絡資料。</small><button class="send" type="submit">送出分享</button></div>
+    <div role="status" id="shareStatus"></div>
+   </form>
+   <div id="shareTitle"><strong>大家的分享</strong><small id="shareTotal"></small><button id="reloadShares">↻ 重新整理</button></div>
+   <div id="shares" aria-live="polite">正在讀取留言…</div><div id="sharePages" hidden></div>`
+  $('#wall .board').onclick=()=>board()
+  $('#reloadShares').onclick=()=>showShares()
+  Moments.player($('#shares'),(path,options)=>Yushi.request(archive,path,options))
+  bindShare()
+ }
+ showShares()
+}
+function bindShare(){
+ const form=$('#shareForm'),status=$('#shareStatus'),link=$('#shareLink'),file=$('#shareFile')
+ let mode='',retry=null
+ function switchMode(next){
+  mode=next
+  for(const [k,el] of [['link',link],['clip',file]]){
+   el.disabled=el.parentElement.hidden=k!==mode
+   el.required=k===mode
+   $(k==='link'?'#addLink':'#addClip').setAttribute('aria-pressed',k===mode)
+  }
+  if(mode==='link')link.focus()
+ }
+ $('#addLink').onclick=()=>switchMode(mode==='link'?'':'link')
+ $('#addClip').onclick=()=>switchMode(mode==='clip'?'':'clip')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const body_text=$('#thought').value.trim(),display_name=$('#byline').value.trim()
+  const url=mode==='link'?link.value.trim():null,video=mode==='clip'?file.files[0]:null
+  if(!body_text){status.textContent='請寫下一點想分享的內容。';return}
+  if(url&&!Moments.linkOK(url)){status.textContent='請貼上支援平台的完整 https 網址。';return}
+  const ext=video&&({'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'})[video.type]
+  if(video&&(!ext||!video.size||video.size>12000000)){status.textContent='請選 12 MB 以內的 MP4、MOV、WebM，或改用「貼連結」。';return}
+  const locked=[...form.elements].filter(x=>!x.disabled)
+  locked.forEach(x=>x.disabled=true)
+  status.textContent='正在送出…'
+  let done=false
+  try{
+   const again=video&&retry?.video===video&&retry.message===body_text&&retry.nickname===display_name&&Date.now()-retry.at<540000
+   const clip=again?retry.clip:video?'clips/'+crypto.randomUUID()+'.'+ext:null
+   const result=again?'ok':await rpc('yushi_share',{body_text,display_name,link:url,clip})
+   if(result!=='ok'){
+    status.textContent=result==='full'?'影片空間暫時已滿，請改貼連結。':result==='slow'?'短時間內有重複投稿或留言太多，請稍後再試。':'請確認內文和連結格式。'
+    return
+   }
+   if(clip){
+    if(!again)retry={clip,video,message:body_text,nickname:display_name,at:Date.now()}
+    status.textContent='正在上傳影片，請先別離開…'
+    const r=await fetch(boardUrl()+Moments.bucket+'/'+clip,{method:'POST',headers:{apikey:archive.comments.key,'Content-Type':video.type},body:video,signal:AbortSignal.timeout(120000)})
+    if(!r.ok)throw Error('upload')
+   }
+   done=true;retry=null;status.textContent='已送出 ♡ 站主確認後，就會出現在這裡。'
+  }catch{status.textContent=video&&retry?.video===video?'未確認影片上傳完成，請保留原內容再按一次送出。':'無法確認送出結果，內容已保留，請稍後再試。'}
+  finally{locked.forEach(x=>x.disabled=false);if(done){form.reset();switchMode('')}}
+ }
+}

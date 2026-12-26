@@ -205,11 +205,14 @@ function render(){
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
  $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
- $('#pager').innerHTML=max>1?'<button data-page="-1" '+(page===0?'disabled':'')+'>上一頁</button><span>'+(page+1)+' / '+max+'</span><button data-page="1" '+(page>=max-1?'disabled':'')+'>下一頁</button>':'';
+ const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
+ pagePicker($('#adminJump'),page+1,max,go);
+ pagePicker($('#pager'),page+1,max,go);
+
  updateSelection();
 }
 $('#search').oninput=$('#category').onchange=$('#visibility').onchange=()=>{page=0;render()};
-$('#pager').onclick=e=>{if(e.target.dataset.page){page+=Number(e.target.dataset.page);render();$('#postsPanel').scrollIntoView({block:'start'})}};
+Moments.player($('#notesList'),ownerRequest);
 $('#postList').onchange=e=>{if(e.target.dataset.select){e.target.checked?selected.add(e.target.dataset.select):selected.delete(e.target.dataset.select);updateSelection()}};
 $('#selectVisible').onclick=()=>{matches().slice(page*PAGE,(page+1)*PAGE).forEach(p=>selected.add(String(p.id)));render()};
 $('#clearSelection').onclick=()=>{selected.clear();render()};
@@ -285,10 +288,16 @@ function editDialog(p,newGroup=false,order=[],creating=false){
 $('#mergeSelected').onclick=()=>{const ids=[...selected],members=originals(ids);if(members.length<2||members.length>30)return;const p={...members[0],text:members.map(x=>x.text||x.title).join('\n\n'),tags:Yushi.tags(members.flatMap(x=>x.tags)),media:[...new Map(members.flatMap(x=>x.media).map(m=>[m.src,m])).values()]};editDialog(p,true,ids)};
 async function getNotes(append=false){const data=await ownerRequest('/rest/v1/rpc/yushi_admin_notes',{method:'POST',body:{before_id:append?notes.at(-1)?.id||null:null}});notes=append?[...notes,...data]:data;$('#moreNotes').hidden=data.length<100;renderNotes()}
 function renderNotes(){
- const v=$('#noteFilter').value;const rows=notes.filter(n=>v==='all'||v==='approved'&&n.approved||v==='pending'&&!n.approved);
- $('#notesList').innerHTML=rows.map(n=>'<article class="note" data-note="'+esc(n.id)+'"><small>'+esc(new Date(n.created_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}))+' · '+esc(n.kind)+' · '+(n.approved?'已公開':'待確認／已隱藏')+'</small><h3>'+esc(n.nickname||'匿名')+'</h3><small>'+esc(n.post_title||'一般留言')+'</small><p>'+esc(n.message)+'</p><label>站主回覆<textarea maxlength="500" rows="2">'+esc(n.reply||'')+'</textarea></label><div class="row"><button data-action="'+(n.approved?'hide':'approve')+'" class="'+(n.approved?'':'primary')+'">'+(n.approved?'隱藏':'核准公開')+'</button><button data-action="reply">儲存回覆</button><button data-action="delete" class="danger">刪除</button></div></article>').join('')||'<p class="muted">沒有符合的留言。</p>';
+ const v=$('#noteFilter').value;const rows=notes.filter(n=>v==='all'||v==='shares'&&n.kind==='分享'||v==='approved'&&n.approved||v==='pending'&&!n.approved);
+ $('#notesList').innerHTML=rows.map(n=>'<article class="note" data-note="'+esc(n.id)+'"><small>'+esc(new Date(n.created_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}))+' · '+esc(n.kind)+' · '+(n.approved?'已公開':'待確認／已隱藏')+'</small><h3>'+esc(n.nickname||'匿名')+'</h3><small>'+esc(n.post_title||'一般留言')+'</small><p>'+esc(n.message)+'</p>'+Moments.media(n)+'<label>站主回覆<textarea maxlength="500" rows="2">'+esc(n.reply||'')+'</textarea></label><div class="row"><button data-action="'+(n.approved?'hide':'approve')+'" class="'+(n.approved?'':'primary')+'">'+(n.approved?'隱藏':'核准公開')+'</button><button data-action="reply">儲存回覆</button><button data-action="delete" class="danger">刪除</button></div></article>').join('')||'<p class="muted">沒有符合的留言。</p>';
 }
-$('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b)return;const root=b.closest('[data-note]'),a=b.dataset.action;if(a==='delete'&&!confirm('確定永久刪除這則留言？'))return;b.disabled=true;try{const ok=await ownerRequest('/rest/v1/rpc/yushi_moderate_note',{method:'POST',body:{note_id:Number(root.dataset.note),action:a,reply_text:root.querySelector('textarea').value}});if(!ok)throw Error('未能更新留言');await getNotes();status('留言已更新。')}catch(e){status(e.message);b.disabled=false}};
+$('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b)return;const root=b.closest('[data-note]'),a=b.dataset.action;if(a==='delete'&&!confirm('確定永久刪除這則留言？'))return;b.disabled=true;try{const ok=await ownerRequest('/rest/v1/rpc/yushi_moderate_note',{method:'POST',body:{note_id:Number(root.dataset.note),action:a,reply_text:root.querySelector('textarea').value}});if(!ok)throw Error('未能更新留言');const clip=notes.find(n=>String(n.id)===root.dataset.note)?.video_path;
+ let info='留言已更新。';
+ if(a==='delete'&&Moments.pathOK(clip)){
+  try{await ownerRequest(Moments.bucket,{method:'DELETE',body:{prefixes:[clip]}})}
+  catch{info='已刪除留言，影片已無法公開讀取，但儲存空間尚未釋放。'}
+ }
+ await getNotes();status(info)}catch(e){status(e.message);b.disabled=false}};
 $('#noteFilter').onchange=renderNotes;$('#refreshNotes').onclick=()=>getNotes().catch(e=>status(e.message));$('#moreNotes').onclick=()=>getNotes(true).catch(e=>status(e.message));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
 async function start(){

@@ -1,0 +1,18 @@
+.jump,.jump label{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:6px;font-size:13px;color:#526f98;margin:0}
+.jump{gap:8px;flex-wrap:wrap}
+.jump label{flex-direction:row;font-weight:500}
+.jump input{width:4.8ch;min-width:43px;font:16px/1.35 system-ui;text-align:center;border-radius:11px;border:1px solid #cddff6;background:white;padding:5px 1px;color:#405e8a}
+.jump button,#pager .jump button{min-height:34px;border-radius:18px;padding:6px 10px;font-size:13px;color:#496a97;background:#eff6ff;border:0}
+.jump button:disabled{opacity:.45}
+.jump button.go,#pager .jump button.go{background:#6083ba;color:white}
+.jump.compact{gap:5px}
+.jump.compact label{font-size:12px;gap:4px}
+.jump.compact .go{font-size:12px;padding:4px 9px}
+#adminJump{margin:12px 0}
+.clipLink{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;margin:4px 0 10px;background:#eef5ff;border:1px solid #deebff;color:#42649a;border-radius:14px;padding:9px 13px;font-size:13px}
+.sharedClip{display:block;max-width:100%;width:100%;max-height:55vh;margin:8px 0;border-radius:16px;background:#192331}
+@media(max-width:410px){
+ .jump{gap:4px}
+ .jump button,#pager .jump button{padding:6px 7px;font-size:12px}
+ .jump label{font-size:12px;gap:4px}
+}
