@@ -98,3 +98,8 @@
 .inlineMedia img,.inlineMedia video{width:auto;max-width:100%;height:116px;object-fit:contain;flex:none;border-radius:10px;background:#eef4fc}
 .inlineMedia a{font-size:13px;color:#4174a1;min-width:120px}
 .mergeHint{background:#f1f7fc;padding:10px;border-radius:12px;font-size:13px}
+
+.ordered input[data-member]{width:21px;height:21px;flex:0 0 21px;accent-color:#aa5576;cursor:pointer}
+.ordered .row.partMarked,.storyBlock.partMarked{background:#fff4f8;box-shadow:inset 0 0 0 1px #efcbda}
+#partial:not([hidden]){display:grid;gap:8px;margin:10px 0;padding:12px;background:#fff4f8;border-radius:12px;color:#924463;font-size:14px}
+#partAction{min-width:0;width:100%;font-size:14px}

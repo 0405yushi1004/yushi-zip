@@ -101,7 +101,7 @@ function updateBinSelection(){
 }
 function binAction(items,action){
  if(!items.length||busy)return;
- if(action==='trash'&&items.some(p=>archive.approvedText?.some(t=>(p.members||[p.id]).includes(t.id)))){status('純文字貼文請先拆開合併，再從「純文字待審」的「已通過」刪除。');return}
+ if(action==='trash'&&items.some(p=>archive.approvedText?.some(t=>(p.members||[p.id]).includes(t.id)))){status('合併中的純文字可在「編輯合併貼文」勾選移除。獨立的純文字請從「純文字待審」的「已通過」刪除。');return}
  const count=items.reduce((sum,p)=>sum+(p.members?.length||1),0);
  const label=action==='restore'?'還原':action==='purge'?'永久刪除':'移入垃圾桶';
  const note=action==='restore'?'還原後會回到原本的分類和顯示狀態。':action==='purge'?
@@ -109,7 +109,7 @@ function binAction(items,action){
  const summary=items.slice(0,6).map(p=>'<li>'+esc(p.title)+(p.members?'（合併 '+p.members.length+' 篇）':'')+'</li>').join('');
  settingsForm(label+' · 共 '+count+' 篇原文',
   '<ul class="binNames">'+summary+(items.length>6?'<li>另有 '+(items.length-6)+' 筆</li>':'')+'</ul><div>'+note+'</div>'+
-  (count>items.length?'<strong>合併貼文會整組處理，包含所有原文。只想刪一篇，請先拆回原貼文。</strong>':'')+
+  (count>items.length?'<strong>合併貼文會整組處理，包含所有原文。只想刪其中幾篇，請取消並到「編輯合併貼文」勾選。</strong>':'')+
   '<small>不影響 Threads 原文。站內留言另由「留言管理」處理。</small>'+
   (action==='purge'?'<label class="row"><input type="checkbox" required name="sure">我知道永久刪除無法復原</label>':''),
   '確認'+label,(next)=>{
@@ -350,13 +350,48 @@ function editBody(p){
   finally{posting=false;f.inert=false}
  };
 }
+function removeMembers(next,p,marked,trash,originalMap){
+ const g=groupFor(next,p),e=g.edit,keep=g.members.map(String).filter(id=>!marked.has(id));
+ if(!keep.length)throw Error('請至少保留一篇。');
+ const single=keep.length===1;
+ for(const id of marked){
+  if(trash)(next.trash??={})[id]={};
+  const old=originalMap.get(id);
+  if(e.title===old.title)e.title=originalMap.get(keep[0]).title;
+  if(e.preview&&e.preview===old.preview)delete e.preview;
+ }
+ for(const id of single?[...marked,keep[0]]:marked){
+  if(e.captions?.[id]!=null){
+   (next.edits[id]??={}).text=e.captions[id];delete e.captions[id];
+  }
+ }
+ if(!Object.keys(e.captions||{}).length)delete e.captions;
+ const media=new Set([...keep.flatMap(id=>originalMap.get(id).media),...(e.uploads||[])].map(m=>m.src));
+ if(e.cover&&!media.has(e.cover))delete e.cover;
+ if(e.frame&&e.frame.src!==e.poster&&!media.has(e.frame.src))delete e.frame;
+ g.members=keep;
+ if(!keep.includes(String(g.id)))g.id=keep[0];
+ if(!single)return;
+ const id=keep[0],own=next.edits[id]||{},merged={...own,...e,hidden:!!p.hidden};
+ const posters=[...(own.savedPosters||[]),...(e.savedPosters||[])];
+ if(own.poster&&e.poster!==own.poster&&(e.poster||e.cover)){
+  posters.push({src:own.poster,thumb:own.posterThumb,frame:own.frame});
+  if(!e.poster){delete merged.poster;delete merged.posterThumb}
+ }
+ const unique=items=>[...new Map(items.map(m=>[m.src,m])).values()];
+ if(posters.length)merged.savedPosters=unique(posters);
+ if(e.uploads)merged.uploads=unique([...(own.uploads||[]),...e.uploads]);
+ if(e.credits)merged.credits=[...e.credits,...(own.credits||[])];
+ next.edits[id]=merged;
+ next.groups=next.groups.filter(x=>x!==g);
+}
 function editDialog(p,newGroup=false,order=[],creating=false){
  const merged=newGroup||!!p.groupId;
  const ids=merged?(newGroup?order:[...p.members]):[];
  const groupEdit=newGroup?p.mergeDraft:merged?groupFor(state,p)?.edit||{}:{};
  const before=merged?groupEdit:state.edits[p.id]||{};
  open(creating?'新增貼文':newGroup?(p.priorGroups.length?'繼續合併':'合併貼文'):merged?'編輯合併貼文':'編輯貼文',
-  '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label>'+(newGroup&&p.priorGroups.length?'<p class="mergeHint">合併後共 '+ids.length+' 篇原文。沿用第一組的標題、日期、分類和封面，可在下方調整。</p>':'')+'<div class="ordered" id="ordered"></div></div>':'')+
+  '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label>'+(newGroup&&p.priorGroups.length?'<p class="mergeHint">合併後共 '+ids.length+' 篇原文。沿用第一組的標題、日期、分類和封面，可在下方調整。</p>':'')+'<div class="ordered" id="ordered"></div>'+ (newGroup?'':'<small>勾選想刪除或移出的原文，儲存時才會生效。</small><div id="partial" hidden><strong id="partCount" aria-live="polite"></strong><select id="partAction" aria-label="處理勾選的原文"><option value="trash">移入垃圾桶（保留 30 天）</option><option value="release">移出合併，保留為獨立貼文</option></select></div>')+'</div>':'')+
   '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+bodyFields(merged)+Composer.formMarkup+dateForm(p)+tagForm(p.tags)+
   '<div class="dialog-actions"><button type="submit" class="primary">'+(creating?'發布到網站':newGroup?'儲存合併':'儲存修改')+'</button>'+((creating||newGroup||p.manual&&!merged)?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
  const f=$('#editorForm');
@@ -370,13 +405,41 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  };
  f.elements.archiveDate.oninput=f.elements.archiveClock.oninput=()=>{restored=false};
  const originalMap=new Map((merged?originals(ids):[]).map(x=>[String(x.id),x]));
- function drawOrder(){if(!merged)return;$('#ordered').innerHTML=ids.map(id=>originalMap.get(String(id))).map((x,i)=>'<div class="row"><span>'+esc(x.date)+'　'+esc(x.title)+'</span><button type="button" data-move="'+i+'" data-delta="-1" '+(!i?'disabled':'')+'>↑</button><button type="button" data-move="'+i+'" data-delta="1" '+(i===ids.length-1?'disabled':'')+'>↓</button></div>').join('');f.arrange()}
+ const marked=new Set();
+ function markRows(){
+  const count=marked.size,trash=$('#partAction').value==='trash';
+  $('#partial').hidden=!count;
+  $('#partCount').textContent='已選 '+count+' 篇 ・ '+(count===ids.length?'請至少保留一篇':ids.length-count===1?'剩下的一篇會獨立顯示':'保留 '+(ids.length-count)+' 篇合併');
+  f.querySelector('[type=submit]').textContent=count?'儲存並'+(trash?'移入垃圾桶':'移出合併')+'（'+count+' 篇）':'儲存修改';
+  f.querySelectorAll('[data-member]').forEach((box,i)=>{
+   const chosen=marked.has(box.dataset.member);box.checked=chosen;
+   box.closest('.row').classList.toggle('partMarked',chosen);
+   const block=$('#storyBlocks').children[i];
+   block.classList.toggle('partMarked',chosen);
+   block.querySelector('span').textContent='第 '+(i+1)+' 篇'+(chosen?(trash?' ・ 將移入垃圾桶':' ・ 將獨立顯示'):'');
+  });
+ }
+ if(merged&&!newGroup){
+  $('#ordered').onchange=event=>{
+   const id=event.target.dataset.member;if(!id)return;
+   if(event.target.checked)marked.add(id);else marked.delete(id);
+   markRows()
+  };
+  $('#partAction').onchange=markRows;
+ }
+ function drawOrder(){if(!merged)return;$('#ordered').innerHTML=ids.map(id=>originalMap.get(String(id))).map((x,i)=>'<div class="row">'+(newGroup?'':'<input type="checkbox" data-member="'+esc(x.id)+'" aria-label="選取第 '+(i+1)+' 篇 '+esc(x.title)+'">')+'<span>'+esc(x.date)+'　'+esc(x.title)+'</span><button type="button" data-move="'+i+'" data-delta="-1" '+(!i?'disabled':'')+'>↑</button><button type="button" data-move="'+i+'" data-delta="1" '+(i===ids.length-1?'disabled':'')+'>↓</button></div>').join('');f.arrange();if(!newGroup)markRows()}
  if(merged){$('#ordered').onclick=e=>{
   const b=e.target.closest('[data-move]');if(!b)return;
   const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);
   [ids[i],ids[j]]=[ids[j],ids[i]];drawOrder()
  };drawOrder()}
  f.onsubmit=async e=>{e.preventDefault();if(posting||busy)return;
+  const trash=marked.size&&$('#partAction').value==='trash';
+  if(marked.size){
+   if(marked.size>=ids.length){dstatus('請至少保留一篇。整組刪除請回貼文列表操作。');$('#partial').scrollIntoView({block:'center'});return}
+   const names=ids.map((id,i)=>marked.has(String(id))?'第 '+(i+1)+' 篇 ・ '+originalMap.get(String(id)).title.slice(0,32):'').filter(Boolean);
+   if(!confirm('確定將以下 '+marked.size+' 篇'+(trash?'移入垃圾桶？30 天內可還原為獨立貼文。':'移出合併？各篇將依原本的公開設定獨立顯示。')+'不影響 Threads 原文。\n\n'+names.join('\n')))return;
+  }
   const btn=f.querySelector('[type=submit]');posting=true;f.inert=true;btn.disabled=true;$('#closeDialog').disabled=true;dstatus('儲存中…');try{
   const next=clone(state);let edit;
   if(newGroup){
@@ -396,9 +459,10 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   if(f.elements.category.value!==p.categoryId||newGroup){edit.categoryId=f.elements.category.value;delete edit.category}
   saveBody(f,edit,p,next,newGroup);
   await writeMedia(edit);
+  if(marked.size)removeMembers(next,p,marked,trash,originalMap);
   dstatus('儲存中…');await save(next);
   if(creating){$('#search').value='';$('#category').value='';$('#visibility').value='all';page=0;status('已發布到網站。')}
-  if(newGroup||creating){selected.clear();render()}$('#editor').close();
+  if(newGroup||creating||marked.size){selected.clear();render()}$('#editor').close();
  }catch(e){dstatus(e.message);$('#dialogStatus').scrollIntoView({block:'nearest'})}
  finally{posting=false;f.inert=false;btn.disabled=false;$('#closeDialog').disabled=false}};
  const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、時間、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','captions','replyText','preview','category','categoryId','cover','frame','poster','posterThumb','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
@@ -458,7 +522,7 @@ async function loadInbox(){
 }
 function drawInbox(){
  const q=Yushi.key($('#reviewQuery').value.trim());
- const rows=inboxRows.filter(r=>r.status===$('#reviewState').value&&Yushi.key(r.item.date+' '+r.item.text).includes(q));
+ const rows=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status===$('#reviewState').value&&Yushi.key(r.item.date+' '+r.item.text).includes(q));
  const pages=Math.max(1,Math.ceil(rows.length/12));
  reviewPage=Math.min(pages,reviewPage);
  $('#reviewCount').textContent=rows.length+' 篇';
@@ -470,6 +534,7 @@ $('#reloadInbox').onclick=loadInbox;
 $('#reviewItems').onclick=async e=>{
  const b=e.target.closest('[data-choice]');if(!b||busy)return;
  const id=b.parentElement.dataset.review,choice=b.dataset.choice,row=inboxRows.find(r=>r.id===id);
+ if(state.trash?.[id]||state.removed?.[id]){drawInbox();return}
  if(state.groups.some(g=>g.members.includes(id))){status('請先在貼文整理拆開合併貼文。');return}
  if(choice==='deleted'&&!confirm('永久刪除這篇文字存檔並停止再次匯入？Threads 原文會保留。'))return;
  b.parentElement.inert=true;
@@ -477,7 +542,7 @@ $('#reviewItems').onclick=async e=>{
  const result=await ownerRequest('/rest/v1/yushi_inbox?id=eq.'+id+'&status=eq.'+row.status,{method:'PATCH',headers:{Prefer:'return=representation'},body:{status:choice}});
  if(result?.length!==1)throw Error('請重新讀取後再試');
  row.status=choice;if(choice==='deleted')inboxRows=inboxRows.filter(x=>x.id!==id);
- archive.approvedText=inboxRows.filter(r=>r.status==='visible').map(r=>r.item);
+ archive.approvedText=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status==='visible').map(r=>r.item);
  drawInbox();render();status('已儲存審核結果。')
  }catch(err){status(err.message);b.parentElement.inert=false}
 };
