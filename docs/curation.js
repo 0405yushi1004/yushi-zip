@@ -87,7 +87,7 @@ const Yushi = (() => {
   }
   if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
   if(!post.groupId){
-   p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).map(r=>({id:r.id,text:r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
+   p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).map(r=>({id:r.id,originalText:r.text||'',text:edit.replyText?.[r.id]??r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
    p.media=p.parts.flatMap(x=>x.media);
    p.pending=p.pending||p.parts.some(x=>x.pending);
   }
@@ -114,7 +114,8 @@ const Yushi = (() => {
    const paragraphs=manualBody?.split(/\n\n+/)||[];
    const captions=fragments.length===members.length?fragments:paragraphs.length===members.length?paragraphs:[manualBody];
    if(manualBody!=null)item.text=captions.join('\n\n');
-   item.parts=members.flatMap((m,i)=>m.parts.map((part,j)=>j?part:{...part,text:manualBody==null?(part.text||m.title):(captions[i]??'')}));
+   item.parts=members.flatMap((m,i)=>m.parts.map((part,j)=>j?part:{...part,text:g.edit?.captions?.[m.id]??(manualBody==null?(part.text||m.title):(captions[i]??''))}));
+   item.text=item.parts.filter(x=>!x.reply).map(x=>x.text).join('\n\n');
    if(item.uploads.length)item.parts.push({media:item.uploads});
    item.pending=members.some(m=>m.pending);
    groups.push(item);

@@ -89,3 +89,12 @@
 #backupStatus{background:#f1f6ff;padding:10px;border-radius:12px;font-weight:600}
 #backupPanel>.panel:first-child>.row:last-child{position:sticky;bottom:0;background:white}
 @media(min-width:741px){#workspace .toolbar{display:flex;flex-wrap:wrap}}
+.fullStory,#storyBlocks,.storyBlock,.storyBlock label{display:grid;gap:10px;min-width:0}
+.fullStory{border:1px solid #dae8f8;border-radius:18px;padding:14px;background:#f6faff}
+.storyBlock+.storyBlock{padding-top:14px;border-top:1px dashed #b6cce6}
+.storyBlock label{gap:6px}
+.storyBlock textarea{background:#fff;line-height:1.65;min-height:65px}
+.inlineMedia{display:flex;overflow:auto;gap:6px;align-items:center;min-width:0}
+.inlineMedia img,.inlineMedia video{width:auto;max-width:100%;height:116px;object-fit:contain;flex:none;border-radius:10px;background:#eef4fc}
+.inlineMedia a{font-size:13px;color:#4174a1;min-width:120px}
+.mergeHint{background:#f1f7fc;padding:10px;border-radius:12px;font-size:13px}

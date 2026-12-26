@@ -26,7 +26,7 @@ const Composer=(()=>{
  function collect(s){
   const paths=new Set();
   for(const e of [...Object.values(s.edits||{}),...(s.groups||[]).map(g=>g.edit||{})]){
-   for(const src of [e.poster,e.posterThumb,e.cover,...(e.uploads||[]).flatMap(m=>[m.src,m.thumb])])if(Yushi.isUpload(src))paths.add(src.slice(Yushi.fileBase.length));
+   for(const src of [e.poster,e.posterThumb,e.cover,...[...(e.uploads||[]),...(e.savedPosters||[])].flatMap(m=>[m.src,m.thumb])])if(Yushi.isUpload(src))paths.add(src.slice(Yushi.fileBase.length));
   }
   return paths;
  }
@@ -133,6 +133,16 @@ const Composer=(()=>{
   const viewport=$('#cropView'), issue=$('#fileIssue');
   const pos=()=>positions.get(chosen?.src)||Yushi.framing();
   let changed=false;
+  const alternatives=(edit.savedPosters||[]).filter(x=>Yushi.isUpload(x.src));
+  if(alternatives.length){
+   const box=document.createElement('div');box.className='row';
+   $('#posterRow').before(box);
+   for(const [i,m] of alternatives.entries()){
+    const b=document.createElement('button');b.type='button';b.textContent='使用其他組封面 '+(i+1);
+    b.onclick=()=>{chosen=poster={...m,video:false};positions.set(m.src,Yushi.framing(m.frame));changed=true;paint()};
+    box.append(b);
+   }
+  }
   function apply(v,dirty=true){
    if(!chosen)return;
    const frame=Yushi.framing(v);positions.set(chosen.src,frame);
