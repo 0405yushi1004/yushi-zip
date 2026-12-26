@@ -194,3 +194,5 @@ dialog{overscroll-behavior:contain}
 @media(max-width:359px){#count strong{font-size:13px}#count span{font-size:10px}#count .board{font-size:11px;padding-inline:6px}.modes button{width:26px}.board svg{width:14px}#count strong:before{display:none}}
 
 .empty a{display:inline-block;margin:12px auto;padding:9px 16px;border-radius:22px;background:#eef6ff;color:#476ca4}
+
+.source-links{display:grid;gap:8px;margin:15px 0}.source-links a{display:block;overflow-wrap:anywhere}.archive-notice{font-size:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}footer a{text-decoration:underline;text-underline-offset:3px}#count{flex-wrap:wrap;gap:8px}#count strong{overflow-wrap:anywhere;min-width:0}
