@@ -45,8 +45,9 @@ function matches(){
  const q=$('#search').value.trim().toLowerCase(),cat=$('#category').value,v=$('#visibility').value;
  return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
 }
-function folderOptions(id){
- return Yushi.folders(state).map(f=>'<option value="'+esc(f.id)+'" '+(id===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
+function folderOptions(id,filter=false){
+ const empty={...Yushi.blank,name:filter?'未分類':'留白（不分類）'};
+ return [empty,...Yushi.folders(state)].map(f=>'<option value="'+esc(f.id)+'" '+(id===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
 }
 const binSelection=new Set();
 let binPosts=[];
@@ -145,7 +146,7 @@ function updateSelection(){
 }
 function renderFolders(){
  const filter=$('#category'),old=filter.value;
- filter.innerHTML='<option value="">全部分類</option>'+folderOptions(old);
+ filter.innerHTML='<option value="">全部分類</option>'+folderOptions(old,true);
  const counts=new Map();
  for(const p of posts)if(!p.hidden)counts.set(p.categoryId,(counts.get(p.categoryId)||0)+1);
  $('#folderList').innerHTML=Yushi.folders(state).map(f=>
@@ -185,7 +186,7 @@ $('#addFolder').onclick=()=>folderDialog();
 $('#assignSelected').onclick=()=>{
  const ids=[...selected];if(!ids.length)return;
  settingsForm('更改 '+ids.length+' 篇貼文的分類',
-  '<label>移到資料夾<select required name="destination"><option value="">請選擇分類</option>'+folderOptions()+'</select></label><small>只會變更分類，保留原有文字、圖片和影片。</small>',
+  '<label>分類<select required name="destination"><option value="">請選擇分類</option>'+folderOptions()+'</select></label><small>選擇留白後，貼文仍可在「全部」和搜尋結果中找到。</small>',
   '儲存分類',(next,f)=>{
    for(const id of ids){const edit=editFor(next,posts.find(p=>String(p.id)===id));edit.categoryId=f.destination.value;delete edit.category}
    return ()=>{selected.clear();render()};
@@ -203,7 +204,7 @@ function render(){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category)+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(p.preview||p.text)+'</p><div class="row"><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  $('#pager').innerHTML=max>1?'<button data-page="-1" '+(page===0?'disabled':'')+'>上一頁</button><span>'+(page+1)+' / '+max+'</span><button data-page="1" '+(page>=max-1?'disabled':'')+'>下一頁</button>':'';
  updateSelection();
 }
@@ -233,7 +234,7 @@ $('#newPost').onclick=()=>{
  const id='8'+Date.now()+Array.from(crypto.getRandomValues(new Uint8Array(15)),n=>n%10).join('');
  const clock=Yushi.localTime({timestamp:new Date().toISOString()});
  editDialog({id,title:'',text:'',manual:true,date:clock.slice(0,10),timestamp:clock+':00+08:00',sourceTime:clock,
-  categoryId:$('#category').value||'photos',media:[],tags:[]},false,[],true);
+  categoryId:$('#category').value||Yushi.blank.id,media:[],tags:[]},false,[],true);
 };
 function editDialog(p,newGroup=false,order=[],creating=false){
  const merged=newGroup||!!p.groupId;

@@ -59,13 +59,16 @@ const Yushi = (() => {
   const ms=Date.parse(p.timestamp);
   return Number.isFinite(ms)?new Date(ms+8*3600000).toISOString().slice(0,16):p.date+'T00:00';
  }
+ // A deliberate blank is distinct from missing data (automatic classification).
+ const blank=Object.freeze({id:'uncategorized',name:''});
  const clean={edits:{},groups:[]};
  function patch(post,edit={},list) {
   const p={...post}; for(const k of ['title','text','preview','category'])if(typeof edit[k]==='string')p[k]=edit[k];
   const previous=cats.indexOf(edit.category);
-  const folder=list.find(f=>f.id===edit.categoryId)
+  const resolve=id=>id===blank.id?blank:list.find(f=>f.id===id);
+  const folder=resolve(edit.categoryId)
     ||(previous>=0?list[previous]:null)
-    ||list.find(f=>f.id===post.categoryId)
+    ||resolve(post.categoryId)
     ||list[cats.indexOf(category(p))];
   p.category=folder.name;p.categoryId=folder.id;
   if(typeof edit.hidden==='boolean')p.hidden=edit.hidden;
@@ -112,5 +115,5 @@ const Yushi = (() => {
   return data;
  }
  async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
- return {fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
