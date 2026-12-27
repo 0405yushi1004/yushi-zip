@@ -127,11 +127,11 @@ $('#batchTags').onclick=()=>{
 };
 function dateForm(p){
  const value=Yushi.localTime(p);
- return '<fieldset class="editDate"><legend>存檔日期與時間（台灣時間）</legend><div class="row">'+
+ return '<fieldset class="editDate"><legend>存檔日期</legend><div class="row">'+
   '<label>日期<input type="date" name="archiveDate" required min="1900-01-01" max="9999-12-31" value="'+esc(value.slice(0,10))+'"></label>'+
-  '<label>時間<input type="time" name="archiveClock" step="60" required value="'+esc(value.slice(11))+'"></label></div>'+
-  '<small>補檔可改成素材發布日，首頁排序與日期篩選會跟著調整。</small>'+
-  '<button type="button" id="originalDate">還原原始時間</button></fieldset>';
+  '</div>'+
+  '<small>補檔可改成素材發布日，存檔排序與日期篩選會跟著調整。</small>'+
+  '<button type="button" id="originalDate">還原原始日期</button></fieldset>';
 }
 function showBin(){
  const bin=state.trash||{};
@@ -265,7 +265,7 @@ function render(){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(Yushi.localTime(p).replace('T',' '))+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -491,9 +491,9 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  let restored=false;
  $('#originalDate').onclick=()=>{
   const original=merged?Yushi.localTime(originals(ids)[0]):p.sourceTime;
-  f.elements.archiveDate.value=original.slice(0,10);f.elements.archiveClock.value=original.slice(11);restored=true;
+  f.elements.archiveDate.value=original.slice(0,10);restored=true;
  };
- f.elements.archiveDate.oninput=f.elements.archiveClock.oninput=()=>{restored=false};
+ f.elements.archiveDate.oninput=()=>{restored=false};
  const originalMap=new Map((merged?originals(ids):[]).map(x=>[String(x.id),x]));
  const marked=new Set();
  function markRows(){
@@ -538,7 +538,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
    next.groups.push(g);edit=g.edit
   }
   else{edit=editFor(next,p);if(merged)groupFor(next,p).members=ids}
-  const clock=f.elements.archiveDate.value+'T'+f.elements.archiveClock.value;
+  const clock=f.elements.archiveDate.value + firstTime.slice(10);
   if(creating){edit.created=clock+':00+08:00';edit.categoryId=f.elements.category.value;edit.tags=Yushi.parseTags(f.elements.keywords.value)}
   else if(restored)delete edit.archiveTime;
   else if(clock!==firstTime||newGroup)edit.archiveTime=clock;
@@ -555,7 +555,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   if(newGroup||creating||marked.size){selected.clear();render()}$('#editor').close();
  }catch(e){dstatus(e.message);$('#dialogStatus').scrollIntoView({block:'nearest'})}
  finally{posting=false;f.inert=false;btn.disabled=false;$('#closeDialog').disabled=false}};
- const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、時間、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','captions','replyText','preview','category','categoryId','cover','frame','poster','posterThumb','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
+ const reset=$('#resetEdit');if(reset)reset.onclick=async()=>{if(!confirm('清除這篇的手動標題、內文、分類、標籤、日期、預覽與封面設定？'))return;const next=clone(state),edit=editFor(next,p);for(const k of ['title','text','captions','replyText','preview','category','categoryId','cover','frame','poster','posterThumb','archiveTime','tags'])delete edit[k];try{await save(next);$('#editor').close()}catch(e){dstatus(e.message)}};
 }
 function mergeItems(){
  const items=[...selected].map(id=>posts.find(x=>String(x.id)===id)).filter(Boolean);
@@ -584,6 +584,15 @@ $('#mergeSelected').onclick=()=>{
  if(groups.length&&!draft.cover&&!draft.poster&&lead.media[0])draft.cover=lead.media[0].src;
  const p={...lead,media,tags,parts:ordered.flatMap(x=>x.groupId?x.parts.filter(part=>part.id!=null):[]),
   mergeDraft:draft,priorGroups:groups.map(x=>String(x.groupId))};
+ // Suggest the earliest post only for an unambiguous shared concert tag.
+ const stage=lead.tags.find(t=>/(?:首場|中場|末場|演唱會D[1-9])$/i.test(t)&&t.length>2);
+ if(stage&&!draft.archiveTime&&ordered.every(x=>x.tags.includes(stage)&&!(x.groupId?groupFor(state,x)?.edit:state.edits[x.id])?.archiveTime)){
+  const times=ordered.map(x=>Date.parse(x.timestamp))
+  if(Math.max(...times)-Math.min(...times)<36*3600000){
+   const first=ordered.find(x=>Date.parse(x.timestamp)===Math.min(...times))
+   p.timestamp=first.timestamp;p.date=first.date
+  }
+ }
  editDialog(p,true,ids);
 };
 async function getNotes(append=false){const data=await ownerRequest('/rest/v1/rpc/yushi_admin_notes',{method:'POST',body:{before_id:append?notes.at(-1)?.id||null:null}});notes=append?[...notes,...data]:data;$('#moreNotes').hidden=data.length<100;renderNotes()}
@@ -656,3 +665,4 @@ async function start(){
  }finally{btn.disabled=false}
 }
 start().catch(e=>status('無法讀取存檔：'+e.message));
+
