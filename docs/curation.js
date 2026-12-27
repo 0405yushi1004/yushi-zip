@@ -87,7 +87,7 @@ const Yushi = (() => {
   }
   if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
   if(!post.groupId){
-   p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).map(r=>({id:r.id,originalText:r.text||'',text:edit.replyText?.[r.id]??r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
+   p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).filter(r=>r.directAuthor===true).map(r=>({id:r.id,originalText:r.text||'',text:edit.replyText?.[r.id]??r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
    p.media=p.parts.flatMap(x=>x.media);
    p.pending=p.pending||p.parts.some(x=>x.pending);
   }
