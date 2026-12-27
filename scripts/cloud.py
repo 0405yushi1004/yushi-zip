@@ -26,20 +26,25 @@ def encode(src,dest,size,video=False):
     scale=f"scale=w='min(iw,{size})':h='min(ih,{size})':force_original_aspect_ratio=decrease:force_divisible_by=2"
     args=['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file,pipe','-i',str(src),'-map','0:v:0','-map_metadata','-1','-vf',scale+',setsar=1','-threads','2']
     if video:
-        args+=['-map','0:a:0?','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-crf','26','-maxrate','1600k','-bufsize','3200k','-fpsmax','30','-c:a','aac','-b:a','96k','-movflags','+faststart']
+        args+=['-map','0:a:0?','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-crf','27','-maxrate','1100k','-bufsize','2200k','-fpsmax','30','-c:a','aac','-b:a','96k','-movflags','+faststart']
     else:args+=['-frames:v','1','-c:v','libwebp','-quality','78']
     subprocess.run(args+['-y',str(dest)],check=True,timeout=150,stderr=subprocess.DEVNULL)
     if not 0<dest.stat().st_size<=24000000:raise ValueError('Output too large')
+
+def exclusions(settings):
+    hidden=set(settings.get('trash',{}))|set(settings.get('removed',{}))
+    for entry in settings.get("trash",{}).values():hidden.update(entry.get("members",[]))
+    hidden.update(k for k,e in settings.get('edits',{}).items() if e.get('hidden'))
+    for g in settings.get('groups',[]):
+        if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
+    return hidden
 
 def backup(rows,settings,seconds=220):
     cfg=settings.get('backup',{})
     if cfg.get('enabled') is not True:return
     if not shutil.which('ffmpeg'):raise RuntimeError('ffmpeg unavailable')
     skip=cfg.get('skip',{});pick=cfg.get('pick',{})
-    hidden=set(settings.get('trash',{}))|set(settings.get('removed',{}))
-    hidden.update(k for k,e in settings.get('edits',{}).items() if e.get('hidden'))
-    for g in settings.get('groups',[]):
-        if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
+    hidden=exclusions(settings)
     categories={k:e.get('categoryId') for k,e in settings.get('edits',{}).items()}
     for g in settings.get('groups',[]):
         if g.get('members'):
@@ -50,18 +55,19 @@ def backup(rows,settings,seconds=220):
         root=post['id']
         if root in hidden or root in skip:continue
         for item in [post,*post.get('replies',[])]:
+            if item is not post and not item.get('directAuthor'):continue
             key=item['id']
             if key in hidden or key in skip:continue
             if (cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
             if not item.get('pending') and all(m.get('thumb') for m in item.get('media',[])):continue
             todo.append((root,item))
     if not todo:return
-    start=int(time.time()//3600)*101%len(todo)
-    todo=todo[start:]+todo[:start]
+    todo.sort(key=lambda t:t[1].get('timestamp',''),reverse=True)
     todo.sort(key=lambda t:(not(t[0] in pick or t[1]['id'] in pick),not t[1].get('pending')))
+    print('Newest media first:',len(todo),'items',flush=True)
     end=time.monotonic()+seconds;done=errors=0
     for root,item in todo:
-        if time.monotonic()>end or done>=100 or errors>=15:break
+        if time.monotonic()>end or done>=100 or errors>=40:break
         try:
             parent=numeric(item.get('api_id') or item['id'])
             assets=item.setdefault('media',[])
@@ -109,6 +115,7 @@ def config(doc):
     return read(req)[0]['state']
 if __name__=='__main__':
     data=json.loads(INDEX.read_text())
-    backup(data['posts'],config(data))
+    backup(data['posts'],config(data),100 if os.getenv('FIRST_CLOUD')=='true' else 220)
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+

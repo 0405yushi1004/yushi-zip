@@ -59,6 +59,8 @@ def supplement():
             if parent not in parents or n['id'] in blocked:continue
             if n.get('media_type') not in MEDIA_TYPES and not n.get('text'):continue
             x=record(n,existing[parent].get(n['id'],{}),[0,0])
+            target=n.get('replied_to') or {}
+            x['directAuthor']=str(target.get('id') if isinstance(target,dict) else target)==parent
             existing[parent][x['id']]=x
             count+=1
     except (RuntimeError,OSError,KeyError,ValueError) as e:
@@ -85,3 +87,4 @@ if __name__=='__main__':
     except Exception as e:
         print('::error::Supplement sync failed',type(e).__name__,getattr(e,'code',''))
         sys.exit(1)
+

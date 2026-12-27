@@ -37,35 +37,46 @@ def scan(doc,previous):
                     if len(rows)<500:break
             except Exception:
                 print('::warning::Published text index unavailable, continuing media archive.')
-    posts.sort(key=lambda x:(x.get('date',''),x.get('timestamp',''),str(x['id'])))
+    from concurrent.futures import ThreadPoolExecutor
+    from cloud import config, exclusions
+    blocked=exclusions(config(doc)) if doc.get('comments') else set()
+    posts.sort(key=lambda x:(x.get('timestamp') or x.get('date',''),str(x['id'])),reverse=True)
     keys={str(x['id']):str(x.get('api_id') or x['id']) for x in posts
-          if re.fullmatch(r'1[0-9]{16}',str(x.get('api_id') or x['id']))}
+          if str(x['id']) not in blocked and re.fullmatch(r'1[0-9]{16}',str(x.get('api_id') or x['id']))}
+    stamps={str(x["id"]):x.get("timestamp") or x.get("date","") for x in posts}
     ids=list(keys)
     if not ids:return previous
     hot=set(previous.get('ids',[]))
-    cursor=previous.get('next')
+    cursor=previous.get('next') if previous.get('order')=='desc' else None
     start=ids.index(cursor) if cursor in keys else 0
-    print('Historical pins: eligible',len(ids),'starting at',start)
-    deadline=time.monotonic()+110
+    if cursor and cursor not in keys and previous.get('before'):
+        start=next((i for i,k in enumerate(ids) if stamps[k]<=previous['before']),0)
+    print('Newest first: eligible',len(ids),'starting at',start,flush=True)
+    deadline=time.monotonic()+145
     count=0
-    for key in dict.fromkeys(ids[start:start+85]+ids[-5:]):
-        if time.monotonic()>=deadline:break
+    def check(k):
         try:
-            rows=read(keys[key]+'/insights?metric=likes')['data']
+            rows=read(keys[k]+'/insights?metric=likes')['data']
             value=next(row for row in rows if row.get('name')=='likes')['values'][0]['value']
-            if type(value)!=int or value<0: raise ValueError()
-        except LookupError:
-            if ids[start]==key:start=(start+1)%len(ids)
-            continue
-        except Exception:
-            if count==0:raise
-            break
-        if value>1000:hot.add(key)
-        # Keep verified historical pins even if the live count later dips.
-        if ids[start]==key:start=(start+1)%len(ids)
-        count+=1
-    print('Likes checked:',count,'pinned:',len(hot))
-    return {'ids':sorted(hot),'next':ids[start]}
+            if type(value)!=int or value<0:raise ValueError()
+            return value
+        except LookupError:return -1
+        except Exception:return None
+    batch=list(dict.fromkeys(ids[:5]+ids[start:start+300]))
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        for i in range(0,len(batch),3):
+            if time.monotonic()>=deadline:break
+            group=batch[i:i+3]
+            values=list(workers.map(check,group))
+            for key,value in zip(group,values):
+                if value is None:continue
+                if value>1000:hot.add(key)
+                if ids[start]==key:start=(start+1)%len(ids)
+                if value>=0:count+=1
+            if None in values:break
+    if not count and None in values:return previous
+    print('Likes checked:',count,'pinned:',len(hot),'next offset:',start)
+    return {'ids':sorted(hot),'next':ids[start],'order':'desc','before':stamps[ids[start]]}
 
 if __name__=='__main__':
     if os.getenv('THREADS_TOKEN'):
@@ -76,4 +87,5 @@ if __name__=='__main__':
         except Exception as exc:
             print('::warning::Likes not updated. Keeping previous verified pins.',type(exc).__name__)
     else:print('::warning::No Threads authorization configured.')
+
 
