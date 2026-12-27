@@ -76,6 +76,30 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 .featureText>span{font-size:clamp(13px,2.5cqw,15px);color:#38516c}
 @media(max-width:450px){.featureText>span{-webkit-line-clamp:1}.featureText{align-self:start}}
 @media(min-width:680px){.introLink{padding:14px 180px 14px 20px}.introLink span{font-size:14px}}
+#highlights[hidden],.pickNav[hidden],#count[hidden],#list[hidden],#browseAll[hidden]{display:none!important}
+.pickHeader,.pickNav{display:flex;align-items:center;color:#304b60;gap:7px;font-size:12px}
+.pickHeader h2{font-size:16px;margin:4px 0 8px}
+.pickHeader h2:before{content:'✦';color:#799cca;margin-right:7px}
+.pickTrack{display:flex;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pickTrack::-webkit-scrollbar{display:none}
+.pickPage{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
+.pickCard{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:2px 2px 12px;overflow:hidden;border-radius:18px;background:white;color:#263f53;min-width:0}
+.pickCard .thumb{width:100%;aspect-ratio:1.78;overflow:hidden;border-radius:16px 16px 0 0}
+.pickCard .paper{display:grid;place-items:center;background:linear-gradient(135deg,#eaf5ff,#bde0fe)}
+.pickCard:nth-child(2n) .paper{background:linear-gradient(135deg,#fff6f9,#e5efff)}
+.pickCard .tile{width:40%;mix-blend-mode:multiply}
+.pickCard small{font-size:11px;margin:9px 10px 4px;color:#425e78}
+.pickCard strong{margin:0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.5;font-weight:500}
+.pickNav{justify-content:flex-end;font-variant-numeric:tabular-nums}
+.pickNav button{font-size:21px;width:35px;height:36px;color:#365775}
+.pickNav button:disabled{opacity:.35}
+#browseAll{display:block;margin:16px auto;border-radius:30px;padding:10px 22px;background:#fff;color:#365775;font-size:14px}
+@media(min-width:720px){.pickPage{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.pickCard .thumb{position:relative;display:grid;place-items:center}
+.pickCard .thumb img,.pickCard .thumb video{position:absolute;width:100%;height:100%;object-fit:cover}
+.pickCard .cloudCover{aspect-ratio:1.78;width:100%;height:auto;border-radius:16px 16px 0 0}
+.pickCard .cloudCover i{width:37%}
+.pickCard .framed:after{pointer-events:none}
 </style><body>
 
 <main>
@@ -88,17 +112,17 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 <section id="wall" hidden></section>
 <div id="archiveView">
 <section id="options" hidden></section>
-<div id="guide" hidden></div><div id="featured" hidden></div><div id="folderDescription" hidden></div>
+<div id="guide" hidden></div><div id="folderDescription" hidden></div><div id="featured" hidden></div><section id="highlights" hidden></section>
 <div id="tagShelf" hidden></div>
-<div id="count" aria-live="polite"></div>
+<button id="browseAll" hidden></button><div id="count" aria-live="polite"></div>
 <div id="list"></div>
 <button id="morePosts" hidden>繼續看 ↓</button><div id="pager" hidden></div></div>
 </section>
 <footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a></footer>
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
-<script src="controls.js?v=desk3"></script><script src="curation.js?v=habitTags3"></script>
-<script src="app.js?v=decks1"></script>
+<script src="controls.js?v=desk3"></script><script src="curation.js?v=unique1"></script>
+<script src="app.js?v=picks4"></script>
 </body></html>
 
 

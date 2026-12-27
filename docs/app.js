@@ -83,6 +83,13 @@ function carousel(root,label,slides,delay){
  root.setAttribute('aria-roledescription','輪播')
  root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div><div class="deckBar">'+
  (slides.length>1?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>'
+ root.dispose=()=>{
+  clearTimeout(timeout)
+  root.removeEventListener('click',suppress,true)
+  root.onpointerdown=root.onpointercancel=root.onpointerup=root.onpointerleave=root.onkeydown=null
+  root.dispose=null
+ }
+ function suppress(e){if(swiped&&e.detail){e.stopPropagation();e.preventDefault();swiped=false}}
  const cards=Array.from(root.querySelectorAll('.skySlide'))
  let current=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,timeout,down,swiped=false
  const play=root.querySelector('.play')
@@ -122,7 +129,7 @@ function carousel(root,label,slides,delay){
    const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null
    if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;move(dx<0?1:-1)}
   }
-  root.addEventListener('click',e=>{if(swiped&&e.detail){e.stopPropagation();e.preventDefault();swiped=false}},true)
+  root.addEventListener('click',suppress,true)
  }
  move(0)
 }
@@ -131,25 +138,98 @@ function homeDecks(list){
  const intro=(name,desc,open)=>({
   html:'<button class="introLink"><strong>'+esc(name)+' ↗</strong><span>'+esc(desc)+'</span></button>',open
  })
- const about='「全部」依存檔日期排列，「最新」依原文發佈時間排列。點子標籤找同一個主題，按愛心就能收藏在這台裝置上。'
+ const about='「全部」顯示本週輪播及精選，搜尋可查全部存檔，「最新」依原文發佈時間排列。點子標籤找同一個主題，按愛心就能收藏在這台裝置上。'
  carousel($('#guide'),'網站與分類介紹',[
   intro('收藏勇志的舞台、翻譯和日常 ♡','點標籤找主題，按愛心收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
   ...list.map((f,i)=>intro(f.name,[hints[f.id],f.description].filter(Boolean).join(' '),()=>document.querySelectorAll('nav [data-cat]')[i+2].click())),
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
  ],6000)
- const pins=posts.filter(isPinned)
- const featured=weeklySet(pins)
- if(featured.length)carousel($('#featured'),'置頂貼文',featured.map((p,i)=>{
+}
+function featureSlides(featured){
+ if(featured.length)carousel($('#featured'),'置頂貼文',featured.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=p.categoryId==='habits'?'':Yushi.preview(p)
   const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
-  return {html:'<button class="featureLink">'+cover+'<span class="featureText"><small><span class="pinned" aria-label="置頂">'+pinIcon+'</span>'+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(p)}
- }),7000)
- return new Set(featured)
+  return {html:'<button class="featureLink">'+cover+'<span class="featureText"><small><span class="pinned" aria-label="置頂">'+pinIcon+'</span>'+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
+ }),4000)
 }
-let picks=new Set()
+// Only per-post insights are eligible. Pick one qualifying source per archive group.
+function tileFallback(i){
+ return '<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i%5]+'"></i></span>'
+}
+function coverErrors(e){
+ const thumb=e.target.closest?.('.framed')
+ if(thumb)thumb.outerHTML=tileFallback(1)
+}
+function singlePin(p){
+ const part=p.parts?.find(x=>!x.reply && popular.has(String(x.id)))
+ if(!part)return null
+ if(!p.members)return p
+ const original=p.sources?.find(x=>String(x.id)===String(part.id))
+ return {...p, text:part.text,preview:'', title:original?.title||part.text||p.title,
+   media:part.media||[],poster:null,cover:null,frame:null,date:pinDates.get(String(part.id))||p.date}
+}
+let pinDates=new Map(),deckKey=null,highlighted=new Set()
+function resetDeck(root){
+ root.dispose?.()
+ root.replaceChildren()
+ root.hidden=true
+}
+function renderHighlights(list,enabled){
+ const key=enabled?cat:null
+ if(deckKey===key)return
+ deckKey=key
+ const root=$('#featured'),strip=$('#highlights')
+ resetDeck(root);resetDeck(strip)
+ root.addEventListener('error',coverErrors,true);strip.addEventListener('error',coverErrors,true)
+ highlighted.clear()
+ if(!enabled)return
+ const pool=list.filter(isPinned).map(p=>({source:p,entry:singlePin(p)})).filter(x=>x.entry)
+ if(!pool.length)return
+ const top=weeklySet(pool)
+ const rest=pool.filter(x=>!top.includes(x))
+ const offset=rest.length?rest.indexOf(pool[(pool.indexOf(top.at(-1))+1)%pool.length]):0
+ const below=rest.slice(offset).concat(rest.slice(0,offset)).slice(0,12)
+ for(const row of [...top,...below])highlighted.add(row.source)
+ root.hidden=false
+ featureSlides(top)
+ if(!below.length)return
+ strip.hidden=false
+ const pages=Math.ceil(below.length/4)
+ strip.innerHTML='<div class="pickHeader"><h2>精選貼文</h2><span>'+below.length+' 篇</span></div><div class="pickTrack" tabindex="0" aria-label="精選貼文，左右滑動"></div><div class="pickNav"><button aria-label="上一頁">‹</button><span></span><button aria-label="下一頁">›</button></div>'
+ const rail=strip.querySelector('.pickTrack'),nav=strip.querySelector('.pickNav')
+ for(let i=0;i<pages;i++){
+  const page=document.createElement('div')
+  page.className='pickPage'
+  for(const {entry:p,source} of below.slice(i*4,i*4+4)){
+   const button=document.createElement('button')
+   button.type='button'
+   button.className='pickCard'
+   const cover=p.categoryId==='habits'?'':Yushi.preview(p)||tileFallback(page.childElementCount+i)
+   button.innerHTML=cover+'<small>'+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(displayText({text:p.title})||'查看貼文')+'</strong>'
+   button.onclick=()=>detail(source)
+   page.append(button)
+  }
+  rail.append(page)
+ }
+ nav.hidden=pages===1
+ const index=()=>Math.round(rail.scrollLeft/Math.max(1,rail.clientWidth))
+ const update=()=>{
+  const i=index()
+  nav.firstElementChild.disabled=i<=0
+  nav.lastElementChild.disabled=i>=pages-1
+  nav.querySelector('span').textContent='（'+(i+1)+'/'+pages+'）'
+ }
+ const jump=step=>rail.scrollTo({left:rail.clientWidth*(index()+step),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ nav.firstElementChild.onclick=()=>jump(-1)
+ nav.lastElementChild.onclick=()=>jump(1)
+ rail.onscroll=update
+ rail.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(e.key==='ArrowLeft'?-1:1)}}
+ update()
+}
+
 function habitRow(p,mode="detail",index){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
@@ -191,14 +271,25 @@ function render(page=0){
  }
  let result=posts.filter(p=>(!liked||favorites.has(p.id))&&(stream||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
  if(cat==='最新')result.sort((a,b)=>publishedAt(b)-publishedAt(a))
+ const clean=!(q||tag||liked||from||to)
+ renderHighlights(result,clean&&cat!=='最新')
+ const compact=home&&clean
+ $('#count').hidden=$('#list').hidden=compact
+ $('#browseAll').hidden=!compact
+ $('#browseAll').onclick=()=>document.querySelectorAll('nav [data-cat]')[1].click()
+ if(!home&&highlighted.size)result=result.filter(p=>!highlighted.has(p))
  const total=result.length
- $('#featured').hidden=$('#guide').hidden||!picks.size
- if(!$('#featured').hidden)result=result.filter(p=>!picks.has(p))
- if(!$('#guide').hidden&&popular.size)result.sort((a,b)=>Number(isPinned(b))-Number(isPinned(a)))
  const shelf=$('#tagShelf')
  const visibleTags=Yushi.tags(posts.filter(x=>stream||x.category===cat).flatMap(x=>x.tags))
  shelf.hidden=!visibleTags.length&&!tag
  shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(tagLink).join('')
+ if(compact){
+  $('#list').replaceChildren()
+  $('#count').replaceChildren()
+  $('#folderDescription').hidden=true
+  $('#browseAll').textContent='查看最新及全部存檔　↗'
+  return
+ }
  const heading=liked?'我的收藏':cat!=='全部'?esc(cat):(cat==='全部'&&!q&&!tag&&!from&&!to?'全部存檔':'篩選結果')
  const description=$('#folderDescription')
  description.textContent=descriptions[cat]||''
@@ -223,7 +314,7 @@ function render(page=0){
  const i=start+k
  const preview=(p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
- const body=autoTitle && (preview===p.title || Array.from(p.title).length>16)
+ const body=autoTitle || displayText({text:p.title}).trim()===preview
  const title=body?'':displayText({text:p.title})
  const shortText=(displayText({text:p.preview})||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
@@ -318,9 +409,9 @@ function detail(p){
  if(p.categoryId==='habits')return openDialog(habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
- const firstLine=body[0]?.text?.trim().split(/\r?\n/)[0]||''
+ const firstLine=displayText(body[0]||{}).trim().split(/\r?\n/)[0]||''
  const heading=displayText({text:p.title}).trim()
- const repeatsTitle=body.some(x=>x.reply)&&heading&&
+ const repeatsTitle=heading&&
   (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
  const parts=body.map(x=>{
   const media=renderMedia(x.media)
@@ -446,7 +537,8 @@ async function start(){
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
  if(offline){$('#count').innerHTML='無法讀取最新存檔設定。<button onclick="location.reload()">重新載入</button>';return}
  posts=Yushi.build(archive,edits,state)
- picks=homeDecks(list)
+ pinDates=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),p.date]))
+ homeDecks(list)
  ui()
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
