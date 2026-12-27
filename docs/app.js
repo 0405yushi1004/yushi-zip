@@ -610,6 +610,31 @@ function board(p=null){
  load()
 }
 
+function applyVisibility(data,state,ids){
+ const hidden=new Set(ids.map(String))
+ if(!hidden.size)return state
+ const visible=p=>{
+  if(hidden.has(String(p.api_id||p.id))){hidden.add(String(p.id));return false}
+  return true
+ }
+ for(const key of ['posts','approvedText']){
+  data[key]=(data[key]||[]).filter(visible).map(p=>p.replies?{...p,replies:p.replies.filter(x=>!hidden.has(String(x.id)))}:p)
+ }
+ const edits={...state.edits}
+ const groups=(state.groups||[]).map(g=>{
+  const keep=g.members.filter(id=>!hidden.has(String(id)))
+  if(keep.length===g.members.length)return g
+  const {categoryId,tags,hidden:manualHidden,archiveTime,captions}=g.edit||{}
+  const edit=Object.fromEntries(Object.entries({categoryId,tags,hidden:manualHidden,archiveTime,captions}).filter(([,v])=>v!==undefined))
+  if(keep.length===1){
+   const id=keep[0]
+   edits[id]={...edits[id],...edit,hidden:!!(edits[id]?.hidden||manualHidden)}
+   if(captions?.[id]!=null)edits[id].text=captions[id]
+  }
+  return {...g,members:keep,edit}
+ })
+ return {...state,groups,edits}
+}
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json()
  const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
@@ -617,6 +642,7 @@ async function start(){
  words={...Yushi.prompts,...state.boardWords}
  fontIndex=Number(state.headingFont)||0
  if(!archive.demo&&configured())try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{console.warn('無法載入已公開的文字貼文')}
+ if(!archive.demo)state=applyVisibility(archive,state,await (await fetch('visibility.json',{cache:'no-store'})).json())
  const list=Yushi.folders(state)
  habitsName=list.find(f=>f.id==='habits')?.name||''
  if(location.hash==='#habits'&&habitsName)cat=habitsName

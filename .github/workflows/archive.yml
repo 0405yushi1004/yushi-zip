@@ -49,6 +49,22 @@ jobs:
       - name: Prepare media encoder
         if: github.event_name != 'push' || github.event.head_commit.message == 'Continue newest-first mobile media' || github.event.head_commit.message == 'Build featured previews' || startsWith(github.event.head_commit.message, 'Check merged gallery ')
         run: command -v ffmpeg || (sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 update -qq && sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 install -y --no-install-recommends ffmpeg)
+      - name: Reconcile Threads visibility
+        if: github.event_name != 'push' || github.event.head_commit.message == 'Enable recurring Threads visibility checks'
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          python3 -u scripts/visibility.py
+          git add scripts/visibility-checks.json docs/visibility.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh Threads visibility"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
       - name: Update authorized posts
         id: sync
         timeout-minutes: 43
