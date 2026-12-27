@@ -76,7 +76,7 @@ function weeklySet(pool, now=Date.now()){
  const offset=((week*size)%pool.length+pool.length)%pool.length
  return pool.slice(offset).concat(pool.slice(0,offset)).slice(0,size)
 }
-function carousel(root,label,slides,delay){
+function carousel(root,label,slides,delay,turn){
  root.className='skyDeck'
  root.setAttribute('role','region')
  root.setAttribute('aria-label',label)
@@ -104,6 +104,13 @@ function carousel(root,label,slides,delay){
   },delay)
  }
  function move(step){
+  if(turn&&((step===1&&current===cards.length-1)||(step===-1&&current===0))){
+   slides=turn(step)
+   cards.forEach((card,i)=>{
+    card.innerHTML=slides[i].html
+    card.querySelector('button').onclick=slides[i].open
+   })
+  }
   current=(current+step+cards.length)%cards.length
   cards.forEach((card,i)=>card.hidden=i!==current)
   root.querySelector('.fraction').textContent='（'+(current+1)+'/'+cards.length+'）'
@@ -145,17 +152,18 @@ function homeDecks(list){
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
  ],6000)
 }
-function featureSlides(featured){
+function featureSlides(featured,turn){
  const home=cat==='全部'
- const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':''
- if(featured.length)carousel($('#featured'),home?'置頂貼文':cat+'隨機輪播',featured.map(({entry:p,source},i)=>{
+ const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(cat)+'</b>'
+ const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=!home&&p.categoryId==='habits'?'':Yushi.preview(p)
   const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
-  return {html:'<button class="featureLink">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
- }),4000)
+  return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
+ })
+ if(featured.length)carousel($('#featured'),home?'置頂貼文':cat+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
 }
 // Only per-post insights are eligible. Pick one qualifying source per archive group.
 function tileFallback(i){
@@ -194,15 +202,35 @@ function singlePin(p){
  }
  return null
 }
-let pinDates=new Map(),deckKey=null,highlighted=new Set(),homeCards=[]
-function randomFive(list){
- const sample=list.slice()
- const n=Math.min(sample.length,5)
- for(let i=0;i<n;i++){
-  const j=i+Math.floor(Math.random()*(sample.length-i))
-  ;[sample[i],sample[j]]=[sample[j],sample[i]]
+let pinDates=new Map(),deckKey=null,homeCards=[]
+// Draw without replacement until the folder has been shown. Keep a short back history.
+function folderSequence(list){
+ const size=Math.min(5,list.length)
+ const history=[]
+ let at=-1, bag=[]
+ function draw(){
+  const batch=[]
+  while(batch.length<size){
+   if(!bag.length)bag=list.slice()
+   const avoid=batch.length?batch:history.at(-1)?.slice(-1)||[]
+   let index=Math.floor(Math.random()*bag.length)
+   while(bag.length>1&&avoid.includes(bag[index]))index=(index+1)%bag.length
+   batch.push(bag[index])
+   bag[index]=bag.at(-1)
+   bag.pop()
+  }
+  return batch
  }
- return sample.slice(0,n).map(source=>({source,entry:source}))
+ return step=>{
+  at+=step
+  if(at<0){history.unshift(draw());at=0}
+  if(at===history.length)history.push(draw())
+  if(history.length>24){
+   if(at===0)history.pop()
+   else {history.shift();at--}
+  }
+  return history[at].map(source=>({source,entry:source}))
+ }
 }
 function renderHighlights(list,enabled){
  const key=enabled?cat:null
@@ -214,10 +242,9 @@ function renderHighlights(list,enabled){
  root.hidden=true
  root.addEventListener('error',coverErrors,true)
  $('#list').addEventListener('error',coverErrors,true)
- highlighted.clear()
  homeCards=[]
  if(!enabled||!list.length)return
- let top
+ let top,turn
  if(cat==='全部'){
   const pool=list.filter(isPinned).map(source=>({source,entry:singlePin(source)})).filter(row=>row.entry)
   if(!pool.length)return
@@ -225,11 +252,11 @@ function renderHighlights(list,enabled){
   const offset=pool.indexOf(top.at(-1))+1
   homeCards=pool.slice(offset).concat(pool.slice(0,offset)).filter(row=>!top.includes(row)).slice(0,12)
  }else{
-  top=randomFive(list)
+  turn=folderSequence(list)
+  top=turn(1)
  }
- for(const row of top)highlighted.add(row.source)
  root.hidden=false
- featureSlides(top)
+ featureSlides(top,turn)
 }
 function habitRow(p,mode="detail",index){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
@@ -279,7 +306,7 @@ function render(page=0){
  $('#count').hidden=$('#list').hidden=compact&&!result.length
  $('#browseAll').hidden=!compact
  $('#browseAll').onclick=()=>document.querySelectorAll('nav [data-cat]')[1].click()
- if(!home&&highlighted.size)result=result.filter(p=>!highlighted.has(p))
+ // Folder pagination remains stable while its carousel advances.
  const total=result.length
  const shelf=$('#tagShelf')
  const visibleTags=Yushi.tags(posts.filter(x=>stream||x.category===cat).flatMap(x=>x.tags))
