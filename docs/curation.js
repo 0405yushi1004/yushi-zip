@@ -91,6 +91,13 @@ const Yushi = (() => {
    p.media=p.parts.flatMap(x=>x.media);
    p.pending=p.pending||p.parts.some(x=>x.pending);
   }
+  if(!Array.isArray(edit.tags)){
+   const text=[p.title,p.preview,p.text,...(p.parts||[]).map(part=>part.text)].join(' ').normalize('NFKC').replace(/(?:https?:\/\/|www\.)[^\s\u3000-\u9fff]+/gi,'');
+   const extra=[];
+   if(/(?:^|[^a-z])(?:yuru|yulu|toilo|toiro)(?![a-z])/i.test(text))extra.push('寵物');
+   if(/機場|机场|空港|공항|\bairport\b|順飛|送機|接機|登機門|入境飯拍|出境飯拍/i.test(text))extra.push('機場');
+   p.tags=tags([...p.tags,...extra]);
+  }
   return p;
  }
  function build(archive,overrides={},state=clean,{includeHidden=false,includeTrash=false}={}){
