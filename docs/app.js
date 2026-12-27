@@ -42,7 +42,7 @@ function ui(){
  $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
  $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>'+esc(words.boardName)+'</span></button>')
  $('#wallTab').onclick=()=>{if(location.hash!=='#board')location.hash='board';else showWall()}
- document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat===habitsName?'#habits':''));tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat===habitsName?'#habits':cat==='最新'?'#latest':''));tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
  const tags=Yushi.tags(posts.flatMap(p=>p.tags))
  $('#options').innerHTML='<label>起日<input type="date" value="'+from+'"></label><label>迄日<input type="date" value="'+to+'"></label><select aria-label="標籤"><option value="">全部標籤</option>'+tags.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select><button id="reset">清除篩選</button>'
  $('select').value=tag
@@ -51,7 +51,7 @@ function ui(){
  render()
  if(location.hash==='#board')showWall()
 }
-function reset(){if(location.hash==='#habits')history.replaceState(null,'',location.pathname+location.search);tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
+function reset(){if(['#habits','#latest'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);tag=q=from=to='';cat='全部';liked=false;ui();$('#tagShelf').scrollLeft=0}
 let layout='grid'
 try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
 function tagLink(x){return '<button class="tag-link" data-tag="'+esc(x)+'" aria-pressed="'+(Yushi.key(tag)===Yushi.key(x))+'">#'+esc(x)+'</button>'}
@@ -63,7 +63,14 @@ function chooseTag(x){
  render();$('#tagShelf').scrollLeft=0;$('#tagShelf').scrollIntoView({block:'nearest'})
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(b)chooseTag(b.dataset.tag)})
-let habitsName=''
+let habitsName='',observer=null
+let popular=new Set(),published=new Map()
+const isPinned=p=>(p.members||[p.id]).some(id=>popular.has(String(id)))
+const publishedAt=p=>Math.max(...(p.members||[p.id]).map(id=>published.get(String(id))||Date.parse(p.timestamp)||0))
+function guide(list){
+ const hints={voice:'泡泡、訪談、簽售問答和勇志說過的話。',photos:'演唱會、機場、飯拍、官拍和 Reels。',habits:'小習慣、TMI 和跨日合集，點標題回 Threads 看原文。'}
+ return '<section class="intro"><h2>歡迎打開 Yushi.zip ♡</h2><p>這裡收藏了勇志的舞台、翻譯和日常。點子標籤找同一個主題，按愛心就能收藏在這台裝置上。</p><div>'+list.map((f,i)=>'<button data-folder="'+i+'"><b>'+esc(f.name)+'</b><span>'+esc(hints[f.id]||f.description||'查看存檔')+'</span></button>').join('')+'<button data-wall><b>'+esc(words.boardName)+'</b><span>分享你喜歡的片段，也歡迎補充和勘誤。</span></button></div><p>「全部」按存檔日期排列，確認超過 1,000 讚的脆文會置頂。「最新」按原文發佈時間排列。</p></section>'
+}
 function habitRow(p,mode="detail",index){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
@@ -89,14 +96,23 @@ function downloadHabits(){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 function render(page=0){
+ observer?.disconnect();observer=null
+ const stream=cat==='全部'||cat==='最新'
+ const home=cat==='全部'
+ $('#guide').hidden=!home||!!(q||tag||liked||from||to)
+ $('#morePosts').hidden=true
+ $('#pager').hidden=true;$('#pager').replaceChildren()
+
  const titlesOnly=cat===habitsName
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat))
- const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(cat==='全部'||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
+ const result=posts.filter(p=>(!liked||favorites.has(p.id))&&(stream||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
+ if(cat==='最新')result.sort((a,b)=>publishedAt(b)-publishedAt(a))
+ if(home&&popular.size)result.sort((a,b)=>Number(isPinned(b))-Number(isPinned(a)))
  const shelf=$('#tagShelf')
- const visibleTags=Yushi.tags(posts.filter(x=>cat==='全部'||x.category===cat).flatMap(x=>x.tags))
+ const visibleTags=Yushi.tags(posts.filter(x=>stream||x.category===cat).flatMap(x=>x.tags))
  shelf.hidden=!visibleTags.length&&!tag
  shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(tagLink).join('')
- const heading=liked?'我的收藏':cat!=='全部'?esc(cat):(cat==='全部'&&!q&&!tag&&!from&&!to?'最新更新':'篩選結果')
+ const heading=liked?'我的收藏':cat!=='全部'?esc(cat):(cat==='全部'&&!q&&!tag&&!from&&!to?'全部存檔':'篩選結果')
  const description=$('#folderDescription')
  description.textContent=descriptions[cat]||''
  description.hidden=!description.textContent
@@ -110,12 +126,13 @@ function render(page=0){
    b.onclick=()=>{layout=b.dataset.mode;try{localStorage.yushiLayout=layout}catch{}render(page)}
  })
 
- const size=titlesOnly?30:6, max=Math.max(1,Math.ceil(result.length/size))
- cap=Math.min(max-1,Math.max(0,page))
- const start=size*cap
+ const size=stream?18:titlesOnly?30:6, max=Math.max(1,Math.ceil(result.length/size))
+ cap=stream?0:Math.min(max-1,Math.max(0,page))
+ let start=size*cap
  $('#list').className=titlesOnly?'habits':layout
- $('#list').innerHTML=result.slice(start,start+size).map((p,k)=>{
- if(p.categoryId==='habits')return habitRow(p,'preview',start+k)
+ const batch=()=>result.slice(start,start+size).map((p,k)=>{
+ const pin=home&&isPinned(p)?'<span class="pinned">置頂 ♡ 破千讚</span>':''
+ if(p.categoryId==='habits')return habitRow(p,'preview',start+k).replace('<div class="habitRow">','<div class="habitRow">'+pin)
  const i=start+k
  const preview=(p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
@@ -124,8 +141,27 @@ function render(page=0){
  const shortText=(displayText({text:p.preview})||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
- $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}render(cap)}else if(b.classList.contains('respond'))board(p);else detail(p)}
+ return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+pin+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
+ $('#list').innerHTML=batch()||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
+ $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}if(!liked)b.setAttribute('aria-pressed',favorites.has(p.id));else render(cap)}else if(b.classList.contains('respond'))board(p);else detail(p)}
+ if(stream){
+  const more=$('#morePosts')
+  const append=()=>{
+   if(more.hidden||$('#archiveView').hidden)return
+   observer?.unobserve(more)
+   start+=size
+   $('#list').insertAdjacentHTML('beforeend',batch())
+   more.hidden=start+size>=result.length
+   if(!more.hidden)observer?.observe(more)
+  }
+  more.onclick=append
+  more.hidden=result.length<=size
+  if(!more.hidden&&window.IntersectionObserver){
+   const own=new IntersectionObserver(entries=>{if(observer===own&&entries.some(e=>e.isIntersecting))append()},{rootMargin:'500px'})
+   observer=own;own.observe(more)
+  }
+  return
+ }
  const go=n=>{render(n-1);$('#count').scrollIntoView({block:'start'})}
  pagePicker($('#quickJump'),cap+1,max,go,true)
  pagePicker($('#pager'),cap+1,max,go)
@@ -208,7 +244,7 @@ function detail(p){
   if(!media&&!link&&!caption)return ''
   return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
  }).join('')
- openDialog('<small>'+esc(Yushi.localTime(p).replace('T',' '))+'（台灣時間）'+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
   const frame=document.createElement('iframe')
   frame.title='Threads 原文媒體'
@@ -309,7 +345,21 @@ async function start(){
  const list=Yushi.folders(state)
  habitsName=list.find(f=>f.id==='habits')?.name||''
  if(location.hash==='#habits'&&habitsName)cat=habitsName
- cats=['全部',...list.map(f=>f.name)]
+ if(location.hash==='#latest')cat='最新'
+ cats=['全部','最新',...list.map(f=>f.name)]
+ if(!$('#guide'))$('#folderDescription').insertAdjacentHTML('beforebegin','<div id="guide" hidden></div>')
+ if(!$('#morePosts'))$('#pager').insertAdjacentHTML('beforebegin','<button id="morePosts" hidden>繼續看 ↓</button>')
+ $('#guide').innerHTML=guide(list)
+ $('#guide').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  if(b.hasAttribute('data-wall'))$('#wallTab').click()
+  else document.querySelectorAll('nav [data-cat]')[Number(b.dataset.folder)+2].click()
+ }
+ published=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),Date.parse(p.timestamp)]))
+ try{
+  const res=await fetch('popular.json',{cache:'no-store',signal:AbortSignal.timeout(4000)})
+  if(res.ok)popular=new Set((await res.json()).ids.map(String))
+ }catch{}
  descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
  extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
@@ -335,7 +385,7 @@ function leaveWall(){
 window.addEventListener('hashchange',()=>{
  if(!$('#wallTab'))return
  if(location.hash==='#board')showWall()
- else if(location.hash==='#habits'&&habitsName){wallMode(false);cat=habitsName;tag='';$('#options select').value='';render()}
+ else if(location.hash==='#latest'||location.hash==='#habits'||!location.hash){wallMode(false);cat=location.hash==='#latest'?'最新':location.hash==='#habits'?habitsName:'全部';tag='';$('#options select').value='';render()}
  else wallMode(false)
 })
 let boardRequest=0
@@ -426,3 +476,4 @@ function bindShare(){
   finally{locked.forEach(x=>x.disabled=false);if(done){form.reset();switchMode('')}}
  }
 }
+
