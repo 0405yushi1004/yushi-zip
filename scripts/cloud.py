@@ -97,9 +97,24 @@ def backup(rows,settings,seconds=220,owner=""):
     todo.sort(key=lambda t:t[1].get('timestamp',''),reverse=True)
     todo.sort(key=lambda t:(not(t[0] in pick or t[1]['id'] in pick),not t[1].get('pending')))
     print('Newest media first:',len(todo),'items',flush=True)
-    end=time.monotonic()+seconds;done=errors=0
+    start=time.monotonic()
+    end=start+seconds;done=errors=0
+    # Recheck curation during long runs. Resume with fresh selections on the next run.
+    check_at=start+60
+    limit=180 if seconds>=600 else 100
     for root,item in todo:
-        if time.monotonic()>end or done>=100 or errors>=40:break
+        if time.monotonic()>end or done>=limit or errors>=40:break
+        if time.monotonic()>=check_at:
+            try:
+                latest=config(json.loads(INDEX.read_text()))
+                if latest!=settings:
+                    print('Archive settings changed; saving completed media now',flush=True)
+                    break
+            except (OSError,ValueError,KeyError,IndexError,RuntimeError):
+                print('Could not recheck settings; saving completed media now',flush=True)
+                break
+            check_at=time.monotonic()+60
+            print('Mobile media progress:',done,'deferred:',errors,flush=True)
         try:
             parent=numeric(item.get('api_id') or item['id'])
             assets=item.setdefault('media',[])
@@ -111,7 +126,7 @@ def backup(rows,settings,seconds=220,owner=""):
             if not parts:continue
             ordered=[]
             for part in parts:
-                if time.monotonic()>end or done>=100:break
+                if time.monotonic()>end or done>=limit:break
                 mid=numeric(part['id'])
                 asset=next((m for m in assets if m.get('sourceId',Path(m['src']).stem)==mid),None)
                 if not asset or not asset.get('thumb'):
@@ -205,9 +220,9 @@ if __name__=='__main__':
         if not matched:raise SystemExit('Invalid gallery ID')
         os.environ['COMPARE_GALLERY']=matched[1]
     data=json.loads(INDEX.read_text())
-    if (os.getenv('COMPARE_GALLERY') or os.getenv('COVERS_ONLY')) and graph('me',fields='username')['username'].lower()!=data['account'].lower():
+    if graph('me',fields='username')['username'].lower()!=data['account'].lower():
         raise RuntimeError('Account mismatch')
-    backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 220,owner=data['account'])
+    backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 660,owner=data['account'])
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 
