@@ -122,6 +122,14 @@ const Yushi = (() => {
    const captions=fragments.length===members.length?fragments:paragraphs.length===members.length?paragraphs:[manualBody];
    if(manualBody!=null)item.text=captions.join('\n\n');
    item.parts=members.flatMap((m,i)=>m.parts.map((part,j)=>j?part:{...part,text:g.edit?.captions?.[m.id]??(manualBody==null?(part.text||m.title):(captions[i]??''))}));
+   // Keep each caption and reply. Shared files need only one player per merged post.
+   const displayed=new Set();
+   for(const part of item.parts){
+    part.media=(part.media||[]).filter(m=>{
+     if(displayed.has(m.src))return false;
+     displayed.add(m.src);return true;
+    });
+   }
    item.text=item.parts.filter(x=>!x.reply).map(x=>x.text).join('\n\n');
    if(item.uploads.length)item.parts.push({media:item.uploads});
    item.pending=members.some(m=>m.pending);
@@ -151,3 +159,4 @@ const Yushi = (() => {
  }
  return {prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
+

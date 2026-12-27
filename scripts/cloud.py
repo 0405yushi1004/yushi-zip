@@ -62,6 +62,14 @@ def backup(rows,settings,seconds=220):
             if not item.get('pending') and all(m.get('thumb') for m in item.get('media',[])):continue
             todo.append((root,item))
     if not todo:return
+    # A single operator-requested pass over an existing merged gallery.
+    focus=os.getenv('COMPARE_GALLERY','')
+    shared={}
+    if focus:
+        group=next((g for g in settings.get('groups',[]) if g['id']==focus),None)
+        if not group:return
+        todo=[(root,item) for root,item in todo if root in group['members'] and root==item['id']]
+        import hashlib
     todo.sort(key=lambda t:t[1].get('timestamp',''),reverse=True)
     todo.sort(key=lambda t:(not(t[0] in pick or t[1]['id'] in pick),not t[1].get('pending')))
     print('Newest media first:',len(todo),'items',flush=True)
@@ -81,7 +89,7 @@ def backup(rows,settings,seconds=220):
             for part in parts:
                 if time.monotonic()>end or done>=100:break
                 mid=numeric(part['id'])
-                asset=next((m for m in assets if Path(m['src']).stem==mid),None)
+                asset=next((m for m in assets if m.get('sourceId',Path(m['src']).stem)==mid),None)
                 if not asset or not asset.get('thumb'):
                     with tempfile.TemporaryDirectory() as temp:
                         tmp=Path(temp)
@@ -90,6 +98,13 @@ def backup(rows,settings,seconds=220):
                         else:
                             original=tmp/'original'; original.mkdir();raw=get_asset(part,[90000000,end],original)
                             src=original/Path(raw['src']).name;video=raw['video']
+                        digest=None
+                        if focus and not asset:
+                            digest=hashlib.sha256(src.read_bytes()).digest()
+                            if digest in shared:
+                                ordered.append(dict(shared[digest],sourceId=mid))
+                                print("Verified identical attachment; reused existing backup")
+                                continue
                         thumb=tmp/(mid+'-sm.webp')
                         encode(src,thumb,420)
                         if not asset:
@@ -98,6 +113,7 @@ def backup(rows,settings,seconds=220):
                             asset=dict(src=send(dest,root,item['id']),video=video)
                             assets.append(asset)
                         asset['thumb']=send(thumb,root,item['id'])
+                        if digest:shared[digest]=asset
                         done+=1
                 ordered.append(asset)
             if len(ordered)==len(parts):
@@ -114,8 +130,12 @@ def config(doc):
     req=request.Request(PROJECT+'/rest/v1/yushi_archive_edits?id=eq.1&select=state',headers={'apikey':doc['comments']['key'],'Cache-Control':'no-cache'})
     return read(req)[0]['state']
 if __name__=='__main__':
+    if 'GALLERY_REQUEST' in os.environ:
+        matched=re.fullmatch(r'Check merged gallery ([0-9]{1,32})',os.environ['GALLERY_REQUEST'])
+        if not matched:raise SystemExit('Invalid gallery ID')
+        os.environ['COMPARE_GALLERY']=matched[1]
     data=json.loads(INDEX.read_text())
-    backup(data['posts'],config(data),100 if os.getenv('FIRST_CLOUD')=='true' else 220)
+    backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 220)
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 

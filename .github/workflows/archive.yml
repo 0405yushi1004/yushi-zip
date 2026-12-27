@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Start newest-first media and likes' && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
+  group: ${{ github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Check merged gallery ') && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Check backup access')
         run: python3 scripts/probe_backup.py
       - name: Prepare media encoder
-        if: github.event_name != 'push' || github.event.head_commit.message == 'Start newest-first media and likes'
+        if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Check merged gallery ')
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - name: Update authorized posts
         id: sync
@@ -92,11 +92,11 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Start latest compressed media immediately
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Start newest-first media and likes'
+      - name: Compare merged attachments before upload
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Check merged gallery ')
         continue-on-error: true
         env:
-          FIRST_CLOUD: 'true'
+          GALLERY_REQUEST: ${{ github.event.head_commit.message }}
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
         run: |
           python3 -u scripts/cloud.py
@@ -104,12 +104,12 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Cache newest mobile media"
+            git commit -m "Cache checked gallery media"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
       - name: Refresh verified Threads likes
-        if: github.event_name != 'push' || github.event.head_commit.message == 'Start newest-first media and likes' || startsWith(github.event.head_commit.message, 'Enable verified Threads pins')
+        if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Check merged gallery ') || startsWith(github.event.head_commit.message, 'Enable verified Threads pins')
         continue-on-error: true
         timeout-minutes: 4
         env:
