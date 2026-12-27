@@ -46,6 +46,27 @@ jobs:
       - name: Check media backup access
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Check backup access')
         run: python3 scripts/probe_backup.py
+      - name: Check post visibility
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Compare Threads visibility signals'
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          from sync import graph,INDEX,dt,TAIPEI,json
+          def stamp(day):return int(dt.datetime.fromisoformat(day).replace(tzinfo=TAIPEI).timestamp())
+          rows=sorted([r for r in json.loads(INDEX.read_text())['posts'] if '2025-03-28'<=r['date']<='2025-03-31'],key=lambda r:r['timestamp'],reverse=True)
+          result=graph('me/threads',fields='id,timestamp',since=stamp('2025-03-27'),until=stamp('2025-04-02'),limit=100)
+          keys={r['id'] for r in result['data']}
+          print('VIS: count',len(keys),'more',bool(result.get('paging',{}).get('next')))
+          for i,row in enumerate(rows[:10]):
+              def read(field):
+                  try:
+                      obj=graph(row['id'],fields='id,'+field)
+                      if field=='timestamp':return 'ok' if obj.get('id')==row['id'] else 'other'
+                      return str(obj.get(field)) if type(obj.get(field)) is bool else 'unknown'
+                  except RuntimeError as e:return str(e).split('.')[0]
+              print('VIS:',i,row['id'] in keys,read('timestamp'),read('is_archived'))
+          PY
       - name: Prepare media encoder
         if: github.event_name != 'push' || github.event.head_commit.message == 'Continue newest-first mobile media' || github.event.head_commit.message == 'Build featured previews' || startsWith(github.event.head_commit.message, 'Check merged gallery ')
         run: command -v ffmpeg || (sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 update -qq && sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 install -y --no-install-recommends ffmpeg)
