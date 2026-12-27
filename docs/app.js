@@ -152,7 +152,7 @@ function featureSlides(featured){
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
-  const media=p.categoryId==='habits'?'':Yushi.preview(p)
+  const media=!home&&p.categoryId==='habits'?'':Yushi.preview(p)
   const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
   return {html:'<button class="featureLink">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
  }),4000)
@@ -161,17 +161,38 @@ function featureSlides(featured){
 function tileFallback(i){
  return '<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i%5]+'"></i></span>'
 }
+const localFrames=new Set(['18033067172873669','17921151570259923','17868673557694102', '17921259102259931', '17958466218326160', '17960590464278282', '17981522730165043', '18110744078629882', '18117190481164999', '18119905286104066', '18121081796020858', '18121298471017097', '18202411618383610', '18287430013292690'])
+const unavailable=new Set()
+let coverIndex=new Map()
 function coverErrors(e){
  const thumb=e.target.closest?.('.framed')
- if(thumb)thumb.outerHTML=tileFallback(1)
+ if(!thumb||!thumb.isConnected)return
+ if(deckKey==='全部'){
+  const url=e.target.getAttribute('src')
+  if(url&&!unavailable.has(url)){
+   unavailable.add(url)
+   deckKey=null
+   render()
+  }
+ }else if(thumb.closest('#featured'))thumb.outerHTML=tileFallback(1)
 }
 function singlePin(p){
- const part=p.parts?.find(x=>!x.reply && popular.has(String(x.id)))
- if(!part)return null
- if(!p.members)return p
- const original=p.sources?.find(x=>String(x.id)===String(part.id))
- return {...p,sources:p.sources?.filter(x=>x===original),text:part.text,preview:'', title:original?.title||part.text||p.title,
-   media:part.media||[],poster:null,cover:null,frame:null,date:pinDates.get(String(part.id))||p.date}
+ for(const part of p.parts||[]){
+  if(part.reply||!popular.has(String(part.id)))continue
+  const key=String(part.id)
+  const cached=coverIndex.get(key)
+  const id=part.media?.[0]?.src?.match(/^media\/(\d+)[.]mp4$/)?.[1]
+  const still=localFrames.has(id)?{src:'media/'+id+'_frame.webp',video:false}:null
+  const options=[...(!p.members?[p.poster,part.media?.find(m=>m.src===p.cover)]:[]),
+   ...(part.media||[]),{src:cached,video:false},still]
+  const cover=options.find(m=>Yushi.validMedia(m)&&(!m.video||Yushi.validMedia({src:m.thumb}))&&!unavailable.has(m.thumb||m.src))
+  if(!cover)continue
+  const original=p.sources?.find(x=>String(x.id)===key)
+  const entry={...p,poster:cover,media:part.media||[],text:part.text,preview:''}
+  if(!p.members)return entry
+  return {...entry,title:original?.title||part.text||p.title,frame:null,date:pinDates.get(key)||p.date}
+ }
+ return null
 }
 let pinDates=new Map(),deckKey=null,highlighted=new Set(),homeCards=[]
 function randomFive(list){
@@ -192,6 +213,7 @@ function renderHighlights(list,enabled){
  root.replaceChildren()
  root.hidden=true
  root.addEventListener('error',coverErrors,true)
+ $('#list').addEventListener('error',coverErrors,true)
  highlighted.clear()
  homeCards=[]
  if(!enabled||!list.length)return
@@ -285,8 +307,8 @@ function render(page=0){
  const batch=()=>result.slice(start,start+size).map((p,k)=>{
  const i=start+k
  if(compact)p=homeCards[i].entry
- if(p.categoryId==='habits')return habitRow(p,'preview',i)
- const preview=(compact&&p.members?[p]:p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
+ if(!compact&&p.categoryId==='habits')return habitRow(p,'preview',i)
+ const preview=compact&&p.categoryId==='habits'?'':(compact&&p.members?[p]:p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
  const body=autoTitle || displayText({text:p.title}).trim()===preview
  const title=body?'':displayText({text:p.title})
@@ -512,6 +534,7 @@ async function start(){
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
  if(offline){$('#count').innerHTML='無法讀取最新存檔設定。<button onclick="location.reload()">重新載入</button>';return}
  posts=Yushi.build(archive,edits,state)
+ coverIndex=new Map(archive.posts.filter(x=>x.featureThumb).map(x=>[String(x.id),x.featureThumb]))
  pinDates=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),p.date]))
  homeDecks(list)
  ui()

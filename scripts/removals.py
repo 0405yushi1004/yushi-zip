@@ -62,9 +62,12 @@ def cleanup():
     for src in exclusive:
         if MEDIA_NAME.fullmatch(src):
             (INDEX.parent/src).unlink(missing_ok=True)
+            if src.endswith('.mp4'):
+                (INDEX.parent/(src[:-4]+'_frame.webp')).unlink(missing_ok=True)
     data['posts']=keep
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     ALIASES.write_text(json.dumps({'ids':sorted(ids),'seeds':sorted(seeds)},indent=2)+'\n')
     print('Removed',len(discard),'posts from the active archive')
 
 if __name__=='__main__':cleanup()
+
