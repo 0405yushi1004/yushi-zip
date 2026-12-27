@@ -92,7 +92,7 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Compare merged attachments before upload
+      - name: Check direct author media and compare merged attachments
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Check merged gallery ')
         continue-on-error: true
         env:

@@ -39,7 +39,7 @@ def exclusions(settings):
         if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
     return hidden
 
-def backup(rows,settings,seconds=220):
+def backup(rows,settings,seconds=220,owner=""):
     cfg=settings.get('backup',{})
     if cfg.get('enabled') is not True:return
     if not shutil.which('ffmpeg'):raise RuntimeError('ffmpeg unavailable')
@@ -50,26 +50,47 @@ def backup(rows,settings,seconds=220):
         if g.get('members'):
             category=g.get('edit',{}).get('categoryId',categories.get(g['members'][0]))
             categories.update({i:category for i in g['members']})
+    focus=os.getenv('COMPARE_GALLERY','')
+    shared={}
+    if focus:
+        import hashlib
+        group=next((g for g in settings.get('groups',[]) if g['id']==focus),None)
+        if not group:return
+        rows=[p for p in rows if p['id'] in group['members']]
     todo=[]
     for post in rows:
         root=post['id']
         if root in hidden or root in skip:continue
         for item in [post,*post.get('replies',[])]:
-            if item is not post and not item.get('directAuthor'):continue
             key=item['id']
             if key in hidden or key in skip:continue
             if (cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
+            if item is not post:
+                if focus and item.get('pending'):
+                    try:
+                        info=graph(numeric(key),fields='id,username,replied_to,root_post')
+                        def ref(field):
+                            value=info.get(field) or {}
+                            return str(value.get('id') if isinstance(value,dict) else value)
+                        expected=str(post.get('api_id') or root)
+                        item['directAuthor']=(info.get('username','').lower()==owner.lower() and ref('replied_to')==expected and ref('root_post') in (expected,'None'))
+                        print('Direct author reply:',item['directAuthor'])
+                    except (OSError,RuntimeError,ValueError,KeyError):
+                        print('Could not verify reply');continue
+                if not item.get('directAuthor'):continue
+            if focus:
+                for asset in item.get('media',[]):
+                    try:
+                        mid=numeric(asset.get('sourceId') or Path(asset['src']).stem)
+                        with tempfile.TemporaryDirectory() as tmp:
+                            raw=get_asset({'id':mid},[90000000,time.monotonic()+45],Path(tmp))
+                            digest=hashlib.sha256((Path(tmp)/Path(raw['src']).name).read_bytes()).digest()
+                            shared[digest]=asset
+                    except (OSError,RuntimeError,ValueError,KeyError):continue
             if not item.get('pending') and all(m.get('thumb') for m in item.get('media',[])):continue
             todo.append((root,item))
     if not todo:return
-    # A single operator-requested pass over an existing merged gallery.
-    focus=os.getenv('COMPARE_GALLERY','')
-    shared={}
-    if focus:
-        group=next((g for g in settings.get('groups',[]) if g['id']==focus),None)
-        if not group:return
-        todo=[(root,item) for root,item in todo if root in group['members'] and root==item['id']]
-        import hashlib
+    if focus:print('Compared with existing files:',len(shared))
     todo.sort(key=lambda t:t[1].get('timestamp',''),reverse=True)
     todo.sort(key=lambda t:(not(t[0] in pick or t[1]['id'] in pick),not t[1].get('pending')))
     print('Newest media first:',len(todo),'items',flush=True)
@@ -135,7 +156,9 @@ if __name__=='__main__':
         if not matched:raise SystemExit('Invalid gallery ID')
         os.environ['COMPARE_GALLERY']=matched[1]
     data=json.loads(INDEX.read_text())
-    backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 220)
+    if os.getenv('COMPARE_GALLERY') and graph('me',fields='username')['username'].lower()!=data['account'].lower():
+        raise RuntimeError('Account mismatch')
+    backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 220,owner=data['account'])
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 
