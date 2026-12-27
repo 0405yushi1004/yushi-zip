@@ -74,7 +74,7 @@ jobs:
             git rebase origin/main
             git push origin HEAD:main
           fi
-      - name: Backfill newest media on demand
+      - name: Backfill newest eligible media and WebP thumbnails
         if: github.event_name == 'push' && github.event.head_commit.message == 'Continue newest-first mobile media'
         env:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
