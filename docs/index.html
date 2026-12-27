@@ -45,6 +45,37 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 #desk nav button:nth-child(4){--folder:#c5dedd!important}
 #desk nav button:nth-child(5){--folder:#eddcd2!important}
 #desk nav #wallTab{--folder:#fde2e4!important}
+.skyDeck{touch-action:pan-y pinch-zoom;position:relative;margin:12px 0;border-radius:20px;background:#ffffffd9;border:1px solid white;box-shadow:0 6px 16px #5266830b;color:#263f53;overflow:hidden}
+.skyDeck[hidden],.skySlide[hidden]{display:none!important}
+.skyDeck button{color:inherit}
+.deckBar{position:absolute;bottom:1px;right:5px;display:flex;align-items:center;font-variant-numeric:tabular-nums;color:#385777}
+.deckBar button{width:35px;height:34px;font:22px/1 system-ui;border-radius:20px}
+.deckBar .play{font:bold 12px system-ui}
+.deckBar button:hover{background:#e3f1fd}
+.fraction{font-size:12px}
+.skyDeck button:focus-visible{outline:2px solid #365775;outline-offset:-3px}
+.skySlide:not([hidden]){animation:skyIn .4s ease}
+@keyframes skyIn{from{opacity:.4;transform:translateX(7px)}}
+@media(prefers-reduced-motion:reduce){.skySlide:not([hidden]){animation:none}}
+.introLink,.featureLink{width:100%;text-align:left;line-height:1.55}
+#guide.skyDeck{background:linear-gradient(110deg,#ffffffed,#fff6f9de)}
+.introLink{display:block;padding:12px 16px 34px}
+.introLink strong{display:block;font-size:14px}
+.introLink span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#38516c;height:3.1em;margin-top:3px}
+.featureLink{display:grid;grid-template-columns:38% 1fr;align-items:stretch;height:clamp(164px,27cqw,218px)}
+#featured .thumb,.cloudCover{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;aspect-ratio:auto;border-radius:0;overflow:hidden}
+#featured .thumb img,#featured .thumb video{position:absolute;width:100%;height:100%;object-fit:cover}
+.cloudCover{background:linear-gradient(145deg,#eaf6ff,#bde0fe)}
+.skySlide:nth-child(even) .cloudCover{background:linear-gradient(150deg,#fff6f9,#d9eaff)}
+.cloudCover i{width:65%;max-width:128px;mix-blend-mode:multiply}
+.cloudCover:before,.cloudCover:after{content:'✦';position:absolute;color:white;left:15%;top:15%}
+.cloudCover:after{content:'✧';left:78%;top:70%;color:#936683}
+.featureText{padding:12px clamp(10px,3cqw,26px) 36px;min-width:0;align-self:center}
+.featureText small{display:flex;gap:7px;align-items:center;font-size:12px;color:#365775}
+.featureText strong,.featureText>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:5px;font-size:clamp(14px,3cqw,19px)}
+.featureText>span{font-size:clamp(13px,2.5cqw,15px);color:#38516c}
+@media(max-width:450px){.featureText>span{-webkit-line-clamp:1}.featureText{align-self:start}}
+@media(min-width:680px){.introLink{padding:14px 180px 14px 20px}.introLink span{font-size:14px}}
 </style><body>
 
 <main>
@@ -57,7 +88,7 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 <section id="wall" hidden></section>
 <div id="archiveView">
 <section id="options" hidden></section>
-<div id="guide" hidden></div><div id="folderDescription" hidden></div>
+<div id="guide" hidden></div><div id="featured" hidden></div><div id="folderDescription" hidden></div>
 <div id="tagShelf" hidden></div>
 <div id="count" aria-live="polite"></div>
 <div id="list"></div>
@@ -67,8 +98,9 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=habitTags3"></script>
-<script src="app.js?v=cloud5"></script>
+<script src="app.js?v=decks1"></script>
 </body></html>
+
 
 
 
