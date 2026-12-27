@@ -62506,9 +62506,16 @@
           "tags": [],
           "category": "物料",
           "url": "https://www.threads.com/@yucherieno_/post/DTaTVfLkrwi",
-          "media": [],
-          "pending": true,
-          "media_type": "VIDEO"
+          "media": [
+            {
+              "src": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18151426690438513.mp4",
+              "video": true,
+              "thumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18151426690438513-sm.webp"
+            }
+          ],
+          "pending": false,
+          "media_type": "VIDEO",
+          "directAuthor": true
         }
       ]
     },
@@ -65859,9 +65866,21 @@
           "tags": [],
           "category": "物料",
           "url": "https://www.threads.com/@yucherieno_/post/DS2HnQREpDs",
-          "media": [],
-          "pending": true,
-          "media_type": "CAROUSEL_ALBUM"
+          "media": [
+            {
+              "src": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18074473256361720.mp4",
+              "video": true,
+              "thumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18074473256361720-sm.webp"
+            },
+            {
+              "src": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18081695138335761.mp4",
+              "video": true,
+              "thumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18081695138335761-sm.webp"
+            }
+          ],
+          "pending": false,
+          "media_type": "CAROUSEL_ALBUM",
+          "directAuthor": true
         },
         {
           "id": "18106676674736760",
@@ -154305,5 +154324,5 @@
       ]
     }
   ],
-  "siteBytes": 917609041
+  "siteBytes": 917609398
 }
