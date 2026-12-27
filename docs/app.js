@@ -152,18 +152,18 @@ function homeDecks(list){
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
  ],6000)
 }
-function featureSlides(featured,turn){
- const home=cat==='全部'
- const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(cat)+'</b>'
+function featureSlides(featured,turn,root=$('#featured'),label=cat){
+ const home=label==='全部'
+ const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(label)+'</b>'
  const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
-  const media=!home&&p.categoryId==='habits'?'':Yushi.preview(p)
+  const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':Yushi.preview(p)
   const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
   return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
  })
- if(featured.length)carousel($('#featured'),home?'置頂貼文':cat+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
+ if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
 }
 // Only per-post insights are eligible. Pick one qualifying source per archive group.
 function tileFallback(i){
@@ -175,6 +175,10 @@ let coverIndex=new Map()
 function coverErrors(e){
  const thumb=e.target.closest?.('.framed')
  if(!thumb||!thumb.isConnected)return
+ if(thumb.closest('#folderRow')){
+  thumb.outerHTML=tileFallback(1)
+  return
+ }
  if(deckKey==='全部'){
   const url=e.target.getAttribute('src')
   if(url&&!unavailable.has(url)){
@@ -243,14 +247,35 @@ function renderHighlights(list,enabled){
  root.addEventListener('error',coverErrors,true)
  $('#list').addEventListener('error',coverErrors,true)
  homeCards=[]
+ const row=$('#folderRow')
+ for(const child of row.children)child.dispose?.()
+ row.replaceChildren()
+ row.hidden=true
+ row.addEventListener("error",coverErrors,true)
  if(!enabled||!list.length)return
  let top,turn
  if(cat==='全部'){
   const pool=list.filter(isPinned).map(source=>({source,entry:singlePin(source)})).filter(row=>row.entry)
-  if(!pool.length)return
-  top=weeklySet(pool)
+
+  top=pool.length?weeklySet(pool):[]
   const offset=pool.indexOf(top.at(-1))+1
   homeCards=pool.slice(offset).concat(pool.slice(0,offset)).filter(row=>!top.includes(row)).slice(0,12)
+  const reserved=new Set([...homeCards,...top].map(x=>x.source.id))
+  for(const key of ['voice','photos','habits']){
+   const candidates=list.filter(p=>p.categoryId===key&&!reserved.has(p.id))
+   const tiles=[]
+   for(const p of candidates){
+    const image=[p.poster,...(p.media||[]),{src:coverIndex.get(String(p.id))}].find(m=>Yushi.validMedia(m)&&(!m.video||m.thumb)&&!unavailable.has(m.thumb||m.src)&&Yushi.preview({...p,poster:m}).includes('<img'))
+    if(image)tiles.push({...p,poster:image})
+   }
+   if(!tiles.length)continue
+   const deck=document.createElement('div')
+   row.append(deck)
+   const draw=folderSequence(tiles)
+   featureSlides(draw(1),draw,deck,tiles[0].category)
+  }
+  row.hidden=!row.childElementCount
+  if(!top.length)return
  }else{
   turn=folderSequence(list)
   top=turn(1)
