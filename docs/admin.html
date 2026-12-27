@@ -13,13 +13,13 @@
  <div class="row split"><h2>媒體備份</h2><button id="refreshSpace">更新容量</button></div>
  <div id="spaceMeters"></div>
  <p id="backupStatus" role="status"></p>
- <p>貓的身影一般單篇、機場、Cha 和 Reels 優先連回 Threads，僅補縮圖。勾選「指定備份」可恢復站內觀看及媒體備份。</p><p>排除只會停止後續備份，保留已存檔案、文字與原文連結。勾選原文會連同作者補充一起排除。隱藏和垃圾桶內的貼文會自動略過。</p>
- <label>自動備份範圍<select id="backupMode"><option value="all">依分類預設及指定項目備份</option><option value="only">只備份我指定的項目</option></select></label>
+ <p>各分類都直接開啟 Threads 原文。只有手動指定的項目才會備份完整媒體。</p><p>排除只會停止後續備份，保留已存檔案、文字與原文連結。勾選原文會連同作者補充一起排除。隱藏和垃圾桶內的貼文會自動略過。</p>
+ <label>自動備份範圍<select id="backupMode"><option value="all">補預覽縮圖及指定項目</option><option value="only">只備份我指定的項目</option></select></label>
  <small>儲存選擇後，還要按「儲存並開啟備份」才會開始。下次同步時存到 Supabase 免費空間。圖片轉 WebP，影片最長邊 1280 px，另存小縮圖。壓縮後大於 24 MB 的檔案先略過。這是方便觀看的版本，請自行保留原檔。</small>
  <div class="row"><button id="backupToggle" class="primary"></button><button id="backupSave">儲存選擇</button></div>
 </div>
 <div class="panel">
- <div class="row"><input type="search" id="backupQuery" placeholder="搜尋內文、日期或標籤"><select id="backupFilter" aria-label="備份狀態"><option value="all">全部</option><option value="linked">Threads 連結</option><option value="pending">尚未備份完整</option><option value="skip">不備份</option><option value="pick">指定備份</option><option value="video">影片</option><option value="album">多圖／影片</option><option value="photo">照片</option></select></div>
+ <div class="row"><input type="search" id="backupQuery" placeholder="搜尋內文、日期或標籤"><select id="backupFilter" aria-label="備份狀態"><option value="all">全部</option><option value="linked">Threads 連結</option><option value="pending">指定但尚未備份完整</option><option value="skip">不備份</option><option value="pick">指定備份</option><option value="video">影片</option><option value="album">多圖／影片</option><option value="photo">照片</option></select></div>
  <div class="row"><button data-batch="skip">本頁不備份</button><button data-batch="pick">指定本頁</button><button data-batch="reset">本頁恢復預設</button></div>
  <small id="backupCount"></small><div id="backupPager"></div>
 </div>
@@ -37,6 +37,4 @@
 <section class="panel"><div class="row split"><h2>留言板文字與公告</h2><button id="editNotice">編輯文字與公告</button></div><p id="noticePreview"></p></section><div class="panel"><div class="row split"><h2>訪客留言</h2><button id="refreshNotes">重新讀取</button></div><label>狀態<select id="noteFilter"><option value="all">全部留言</option><option value="shares">可愛瞬間分享</option><option value="linked">Threads 連結</option><option value="pending">待確認／已隱藏</option><option value="approved">已公開</option></select></label><p class="muted">留言預設不公開，核准後才會出現在網站。</p></div><div id="notesList"></div><button id="moreNotes" hidden>讀取更多</button></section></section>
 <footer>Yushi.zip　♡　站主專用</footer></main>
 <dialog id="editor"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="關閉">×</button></div><div id="dialogContent"></div><p id="dialogStatus" role="status"></p></dialog>
-<script src="controls.js?v=cloud1"></script><script src="curation.js?v=links1"></script><script src="composer.js?v=frame1"></script><script src="admin.js?v=home4"></script><script src="backup.js?v=links1"></script></body></html>
-
-
+<script src="controls.js?v=cloud1"></script><script src="curation.js?v=origin4"></script><script src="composer.js?v=frame1"></script><script src="admin.js?v=home4"></script><script src="backup.js?v=origin4"></script></body></html>

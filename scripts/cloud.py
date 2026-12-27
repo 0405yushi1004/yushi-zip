@@ -80,7 +80,7 @@ def backup(rows,settings,seconds=220,owner=""):
         for item in [post,*post.get('replies',[])]:
             key=item['id']
             if key in hidden or key in skip:continue
-            if (root in linked or cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
+            if root not in pick and key not in pick:continue
             if item is not post:
                 if focus and item.get('pending'):
                     try:
@@ -238,5 +238,3 @@ if __name__=='__main__':
     backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 660,owner=data['account'])
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-
-

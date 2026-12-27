@@ -85,7 +85,13 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 #folderRow .featureText strong{font-size:14px}
 #folderRow .featureText>span{display:none}
 @media(max-width:720px){#folderRow:not([hidden]){grid-template-columns:1fr}#folderRow .featureLink{grid-template-columns:36% 1fr;grid-template-rows:122px;height:122px}}
-.entry .localEntry{margin:0 10px 6px;display:inline-block;flex:none;background:#eff6ff;color:#355672;border-radius:12px;padding:5px 8px;font-size:12px;cursor:pointer}</style><body>
+.entry .localEntry{margin:0 10px 6px;display:inline-block;flex:none;background:#eff6ff;color:#355672;border-radius:12px;padding:5px 8px;font-size:12px;cursor:pointer}</style><style>
+.originBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 28px 10px 0}
+.originBar :is(a,button,select),.habitTools .localEntry,.originActions a{background:#eff6ff;color:#305477;border:0;border-radius:14px;padding:7px 12px;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+.originActions{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}
+.entry .originActions .localEntry{margin:0}
+article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max-height:780px;border:0;border-radius:14px;background:white}
+</style><body>
 
 <main>
 <header><div id="brand"></div><div id="tools"></div></header>
@@ -106,10 +112,6 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 <footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a></footer>
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
-<script src="controls.js?v=desk3"></script><script src="curation.js?v=links1"></script>
-<script src="app.js?v=reply3"></script>
+<script src="controls.js?v=desk3"></script><script src="curation.js?v=origin4"></script>
+<script src="app.js?v=origin4"></script>
 </body></html>
-
-
-
-
