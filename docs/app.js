@@ -398,6 +398,12 @@ function render(page=0){
 function openDialog(html){$('article').innerHTML=html;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0}
 $('.close').onclick=()=>$('dialog').close()
 $('dialog').onclose=()=>{$('article').replaceChildren()}
+function publicPart(x){
+ if(!x.reply)return x
+ const text=x.text||''
+ if(/[\p{L}\p{N}]/u.test(text.replace(/[0-9#*]\uFE0F?\u20E3/gu,'')))return x
+ return x.pending||x.media?.length?{...x,text:''}:null
+}
 function displayText(part,collect){
  const text=part.text||''
  // Strip only URLs that can be recovered as safe source links.
@@ -595,7 +601,7 @@ async function start(){
  extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
  if(offline){$('#count').innerHTML='無法讀取最新存檔設定。<button onclick="location.reload()">重新載入</button>';return}
- posts=Yushi.build(archive,edits,state)
+ posts=Yushi.build(archive,edits,state).map(p=>p.parts?{...p,parts:p.parts.map(publicPart).filter(Boolean)}:p)
  for(const p of posts){
   p.threadsFirst=Yushi.threadsFirst(p,state.backup)
   if(p.threadsFirst&&!p.poster&&Yushi.validMedia({src:p.featureThumb}))p.poster={src:p.featureThumb,video:false}
