@@ -92,6 +92,25 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
+      - name: Refresh verified Threads likes
+        if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Enable verified Threads pins')
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          python3 -u scripts/likes.py
+          if test -f docs/popular.json; then
+            git add docs/popular.json
+            if ! git diff --cached --quiet -- docs/popular.json; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -m "Refresh verified Threads pins" -- docs/popular.json
+              git fetch origin main
+              git rebase --autostash origin/main
+              git push origin HEAD:main
+            fi
+          fi
       - name: Use the latest published source
         run: |
           git fetch origin main
@@ -121,3 +140,4 @@ jobs:
         run: |
           echo "::error::Threads update failed. Existing archive and completed removals were published."
           exit 1
+
