@@ -15091,7 +15091,6 @@
       ],
       "pending": false,
       "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17984032548085132-sm.webp",
       "replies": [
         {
           "id": "18168975025489525",
@@ -15275,7 +15274,6 @@
       ],
       "pending": false,
       "media_type": "CAROUSEL_ALBUM",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18121544600013996-sm.webp",
       "replies": [
         {
           "id": "18107303675219273",
@@ -16810,7 +16808,6 @@
       ],
       "pending": false,
       "media_type": "IMAGE",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17908083657562000-sm.webp",
       "replies": [
         {
           "id": "17916615405263359",
@@ -16924,7 +16921,6 @@
       ],
       "pending": false,
       "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17897866965397552-sm.webp",
       "replies": [
         {
           "id": "18640777591040517",
@@ -17224,7 +17220,6 @@
       ],
       "pending": false,
       "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18092910206189457-sm.webp",
       "replies": [
         {
           "id": "18118036187069769",
@@ -18538,7 +18533,6 @@
       ],
       "pending": false,
       "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18118924556289730-sm.webp",
       "replies": [
         {
           "id": "18100165322054594",
@@ -18593,8 +18587,7 @@
         }
       ],
       "pending": false,
-      "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18104881514264250-sm.webp"
+      "media_type": "VIDEO"
     },
     {
       "id": "18330514951263880",
@@ -20961,8 +20954,7 @@
         }
       ],
       "pending": false,
-      "media_type": "VIDEO",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17917628622239816-sm.webp"
+      "media_type": "VIDEO"
     },
     {
       "id": "18493829131103030",
@@ -21118,8 +21110,7 @@
         }
       ],
       "pending": false,
-      "media_type": "CAROUSEL_ALBUM",
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18149387326533149-sm.webp"
+      "media_type": "CAROUSEL_ALBUM"
     },
     {
       "id": "18134253592631491",
@@ -21750,8 +21741,7 @@
           "media_type": "IMAGE",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18079099856708889-sm.webp"
+      ]
     },
     {
       "id": "18089121353198790",
@@ -21824,8 +21814,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18114252077112086-sm.webp"
+      ]
     },
     {
       "id": "18112270037019744",
@@ -22197,8 +22186,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18109050643887680-sm.webp"
+      ]
     },
     {
       "id": "17970912516138527",
@@ -23366,6 +23354,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18405690229093380-sm.webp",
       "replies": [
         {
           "id": "18090353981183983",
@@ -23381,8 +23370,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18405690229093380-sm.webp"
+      ]
     },
     {
       "id": "18110740916117016",
@@ -25464,6 +25452,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18102895178352232-sm.webp",
       "replies": [
         {
           "id": "17897315925372465",
@@ -25479,8 +25468,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18102895178352232-sm.webp"
+      ]
     },
     {
       "id": "17988839250047396",
@@ -25536,6 +25524,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18349360519170176-sm.webp",
       "replies": [
         {
           "id": "18132026863634883",
@@ -25565,8 +25554,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18349360519170176-sm.webp"
+      ]
     },
     {
       "id": "18001108986006099",
@@ -26740,6 +26728,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17895886704583066-sm.webp",
       "replies": [
         {
           "id": "17954424639212380",
@@ -26839,8 +26828,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17895886704583066-sm.webp"
+      ]
     },
     {
       "id": "18123226246789601",
@@ -28300,6 +28288,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18084118052411082-sm.webp",
       "replies": [
         {
           "id": "18128987182727881",
@@ -28315,8 +28304,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18084118052411082-sm.webp"
+      ]
     },
     {
       "id": "18456124873139712",
@@ -29777,6 +29765,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18064824263720189-sm.webp",
       "replies": [
         {
           "id": "18083479403415523",
@@ -29792,8 +29781,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18064824263720189-sm.webp"
+      ]
     },
     {
       "id": "17977982954892212",
@@ -30423,6 +30411,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18022032407897715-sm.webp",
       "replies": [
         {
           "id": "18078115568672971",
@@ -30466,8 +30455,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18022032407897715-sm.webp"
+      ]
     },
     {
       "id": "17947708335227099",
@@ -30990,6 +30978,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18097483388260972-sm.webp",
       "replies": [
         {
           "id": "17885176773436276",
@@ -31019,8 +31008,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18097483388260972-sm.webp"
+      ]
     },
     {
       "id": "18085958255153807",
@@ -31291,6 +31279,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17972286291110140-sm.webp",
       "replies": [
         {
           "id": "18108456166796222",
@@ -31306,8 +31295,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17972286291110140-sm.webp"
+      ]
     },
     {
       "id": "18214528429339570",
@@ -31474,6 +31462,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18100172537465065-sm.webp",
       "replies": [
         {
           "id": "17893907655375877",
@@ -31503,8 +31492,7 @@
           "media_type": "VIDEO",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18100172537465065-sm.webp"
+      ]
     },
     {
       "id": "18006959069947894",
@@ -31761,6 +31749,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18019401650894333-sm.webp",
       "replies": [
         {
           "id": "18198230692367771",
@@ -31776,8 +31765,7 @@
           "media_type": "VIDEO",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18019401650894333-sm.webp"
+      ]
     },
     {
       "id": "18468069313128265",
@@ -32577,6 +32565,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18013819280714890-sm.webp",
       "replies": [
         {
           "id": "18324328888259763",
@@ -32606,8 +32595,7 @@
           "media_type": "VIDEO",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18013819280714890-sm.webp"
+      ]
     },
     {
       "id": "18105874730320467",
@@ -32763,6 +32751,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18105815309004243-sm.webp",
       "replies": [
         {
           "id": "18369606226229614",
@@ -32778,8 +32767,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18105815309004243-sm.webp"
+      ]
     },
     {
       "id": "18131995699614475",
@@ -33413,6 +33401,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17933368587312366-sm.webp",
       "replies": [
         {
           "id": "18404643286157066",
@@ -33428,8 +33417,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17933368587312366-sm.webp"
+      ]
     },
     {
       "id": "17946206793211058",
@@ -34656,6 +34644,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18220176136325030-sm.webp",
       "replies": [
         {
           "id": "18108965950938346",
@@ -34685,8 +34674,7 @@
           "media_type": "VIDEO",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18220176136325030-sm.webp"
+      ]
     },
     {
       "id": "17875887024655500",
@@ -34895,6 +34883,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17920192458166023-sm.webp",
       "replies": [
         {
           "id": "18138702952547551",
@@ -34924,8 +34913,7 @@
           "media_type": "VIDEO",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17920192458166023-sm.webp"
+      ]
     },
     {
       "id": "18139452133536088",
@@ -35693,6 +35681,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17964767370109517-sm.webp",
       "replies": [
         {
           "id": "18112096054721462",
@@ -35708,8 +35697,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17964767370109517-sm.webp"
+      ]
     },
     {
       "id": "18116437723789596",
