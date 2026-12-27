@@ -12,6 +12,16 @@ const Composer=(()=>{
    <div class="row split"><strong>預覽封面</strong><button type="button" id="pickPoster">另選封面圖</button></div>
    <input hidden type="file" id="choosePoster" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
    <div id="posterRow" hidden><small>這張圖片只作封面。</small><button type="button" id="removePoster">移除封面圖</button></div>
+   <button id="localFrame" type="button">從手機或電腦取幀</button>
+   <input type="file" id="frameFile" accept="video/*" hidden>
+   <small>只擷取封面，不上傳這支本機影片。另選封面仍可拖曳、縮放。</small>
+   <div id="framePanel" hidden style="background:#eff6fd;border-radius:16px;padding:12px;margin:10px 0">
+    <video muted playsinline preload="auto" style="display:block;width:100%;height:32vh;object-fit:contain;background:#162431;border-radius:10px"></video>
+    <output style="display:block;text-align:center;margin-top:8px"></output>
+    <input type="range" min="0" step="1" aria-label="選擇影片畫面" style="width:100%;padding:0;min-height:36px">
+    <div class="row" style="justify-content:center"><button type="button">‹ 上一幀</button><button type="button">下一幀 ›</button></div>
+    <div class="row" style="justify-content:center;margin-top:9px"><button type="button" class="primary">用這幀當封面</button><button type="button">取消</button></div>
+   </div>
    <div id="cropArea" hidden>
     <div id="cropView" aria-label="拖曳調整封面位置" tabindex="0"></div>
     <small>用手指拖曳取景，讓人物對準十字。只調整預覽，原圖保持完整。</small>
@@ -122,6 +132,164 @@ const Composer=(()=>{
   });
   entry.saved=Yushi.fileBase+entry.key;
  }
+ // Read presentation times rather than assuming every video is 30 fps.
+ function frameTimes(buffer){
+  const v=new DataView(buffer),u=i=>v.getUint32(i),s=i=>v.getInt32(i),b=i=>v.getUint8(i);
+  const times=[],limit=300000;
+  if(u(0)===0x1a45dfa3){
+   let track=0,scale=1e6;
+   function vint(at,id=false){
+    let mask=128,n=1;
+    while(mask&&!(b(at)&mask)){mask>>=1;n++}
+    if(!mask)throw Error();
+    let x=id?b(at):b(at)&(mask-1);
+    for(let j=1;j<n;j++)x=x*256+b(at+j);
+    return [x,at+n];
+   }
+   function elements(start,end,fn){
+    for(let i=start;i<end;){
+     const [id,k]=vint(i,true),[size,a]=vint(k),z=Math.min(end,a+size);
+     fn(id,a,z);i=z;
+    }
+   }
+   function num(a,z){let n=0;for(;a<z;a++)n=n*256+b(a);return n}
+   function block(a,time){
+    const [t,k]=vint(a);
+    if(t===track&&track){
+     if((b(k+2)&6)||times.length>=limit)throw Error();
+     times.push((time+v.getInt16(k))*scale/1e9);
+    }
+   }
+   elements(0,v.byteLength,(id,a,z)=>{
+    if(id!==0x18538067)return;
+    elements(a,z,(id,a,z)=>{
+     if(id===0x1549a966)elements(a,z,(i,l,h)=>{if(i===0x2ad7b1)scale=num(l,h)});
+     if(id===0x1654ae6b)elements(a,z,(i,l,h)=>{
+      if(i!==174||track)return;
+      let kind,n;elements(l,h,(i,l,h)=>{if(i===131)kind=num(l,h);if(i===215)n=num(l,h)});
+      if(kind===1)track=n;
+     });
+     if(id===0x1f43b675){
+      let t=0;elements(a,z,(i,l,h)=>{
+       if(i===231)t=num(l,h);
+       if(i===163)block(l,t);
+       if(i===160)elements(l,h,(i,l)=>{if(i===161)block(l,t)});
+      });
+     }
+    });
+   });
+  }else{
+   function boxes([start,end],name){
+    const list=[];
+    for(let i=start;i+8<=end;){
+     const code=String.fromCharCode(b(i+4),b(i+5),b(i+6),b(i+7));
+     let size=u(i),head=8;
+     if(size===1){size=u(i+8)*4294967296+u(i+12);head=16}
+     if(size===0)size=end-i;
+     if(size<head||i+size>end)throw Error();
+     if(code===name)list.push([i+head,i+size]);
+     i+=size;
+    }
+    return list;
+   }
+   const first=(a,n)=>boxes(a,n)[0];
+   const root=[0,v.byteLength],moov=first(root,'moov');
+   if(first(root,'moof'))throw Error();
+   for(const tr of boxes(moov,'trak')){
+    const md=first(tr,'mdia'),handler=first(md,'hdlr');
+    if(!handler||u(handler[0]+8)!==0x76696465)continue;
+    const m=first(md,'mdhd')[0],hz=u(m+(b(m)?20:12)),table=first(first(md,'minf'),'stbl');
+    let t=0;
+    function runs(key,fn){
+     const r=first(table,key);if(!r)return;
+     const [a,z]=r,n=u(a+4);if(a+8+n*8>z)throw Error();
+     for(let j=a+8;j<a+8+n*8;j+=8)fn(u(j),b(a)?s(j+4):u(j+4));
+    }
+    runs('stts',(n,d)=>{if(times.length+n>limit||!d)throw Error();while(n--){times.push(t);t+=d}});
+    let at=0;
+    runs('ctts',(n,d)=>{if(at+n>times.length)throw Error();while(n--)times[at++]+=d});
+    times.sort((a,b)=>a-b);
+    let origin=times[0];
+    const ed=first(tr,'edts'),el=ed&&first(ed,'elst');
+    if(el){
+     const k=el[0];if(u(k+4)!==1)throw Error();
+     const off=b(k)?s(k+16)*4294967296+u(k+20):s(k+12);
+     if(off>=0)origin=off;
+    }
+    for(let j=0;j<times.length;j++)times[j]=(times[j]-origin)/hz;
+    break;
+   }
+  }
+  if(!times.length||times.some(t=>!Number.isFinite(t)))throw Error();
+  return times.sort((a,b)=>a-b);
+ }
+ function framePicker(form,onPick){
+  const panel=form.querySelector('#framePanel'),player=panel.querySelector('video'),range=panel.querySelector('input');
+  const [prev,next,take,close]=panel.querySelectorAll('button'),note=panel.querySelector('output');
+  let controller,stamp=0,url,times=[],approx=false;
+  function stop(){
+   stamp++;controller?.abort();player.pause();player.removeAttribute('src');player.load();
+   if(url)URL.revokeObjectURL(url);url=null;panel.hidden=true;times=[];
+  }
+  const lock=()=>{prev.disabled=next.disabled=take.disabled=range.disabled=true};
+  function ready(){
+   if(!times.length||player.seeking||player.readyState<2)return;
+   range.disabled=take.disabled=false;
+   prev.disabled=+range.value===0;next.disabled=+range.value===times.length-1;
+  }
+  function seek(index){
+   if(!times.length)return;
+   const i=Math.max(0,Math.min(times.length-1,index));
+   range.value=i;take.disabled=true;prev.disabled=i===0;next.disabled=i===times.length-1;
+   const end=times[i+1]??player.duration;
+   note.textContent=(approx?'時間微調（約 1/30 秒）':'第 '+(i+1)+' / '+times.length+' 幀')+'　'+times[i].toFixed(3)+' 秒';
+   player.currentTime=times[i]+(end-times[i])*.5;
+   ready();
+  }
+  player.onseeked=player.onloadeddata=ready;
+  player.onerror=()=>{if(player.hasAttribute('src')){lock();times=[];note.textContent='影片無法解碼，請改用可播放的 MP4 或另選封面。'}};
+  range.oninput=()=>seek(+range.value);
+  prev.onclick=()=>seek(+range.value-1);next.onclick=()=>seek(+range.value+1);
+  close.onclick=stop;
+  take.onclick=async()=>{
+   if(!times.length||player.seeking||player.readyState<2)return;
+   const token=stamp;lock();
+   try{
+    const canvas=document.createElement('canvas'),k=Math.min(1,1800/Math.max(player.videoWidth,player.videoHeight));
+    canvas.width=Math.round(player.videoWidth*k);canvas.height=Math.round(player.videoHeight*k);
+    canvas.getContext('2d').drawImage(player,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92));
+    if(token!==stamp)return;
+    if(!blob)throw Error();
+    stop();onPick(blob);
+   }catch{if(token===stamp){note.textContent='取圖失敗，請改選本機影片。';ready()}}
+  };
+  return {stop,open:async media=>{
+   stop();const token=stamp;controller=new AbortController();
+   panel.hidden=false;lock();note.textContent='正在讀取影片…';panel.scrollIntoView({block:'nearest'});
+   try{
+    let file=media.file;
+    if(!file){
+     const response=await fetch(media.src,{signal:controller.signal,credentials:'omit'});
+     if(!response.ok)throw Error();
+     file=await response.blob();
+    }
+    if(token!==stamp)return;
+    let points=[];
+    if(file.size<=75000000)try{points=frameTimes(await file.arrayBuffer())}catch{}
+    if(token!==stamp)return;
+    player.onloadedmetadata=()=>{
+     if(token!==stamp)return;
+     const d=player.duration;
+     if(!Number.isFinite(d)||d<=0){note.textContent='無法讀取片長，請換一支影片。';return}
+     times=points.filter(t=>t>=0&&t<d);approx=!times.length;
+     if(approx){const n=Math.min(300000,Math.ceil(d*30));times=Array.from({length:n},(_,i)=>i*d/n)}
+     range.max=times.length-1;range.disabled=false;seek(0);
+    };
+    player.src=url=URL.createObjectURL(file);player.load();
+   }catch{if(token===stamp)note.textContent='無法取得影片，請改用「從手機或電腦取幀」。'}
+  }};
+ }
  function attach(form,p,edit,creating){
   const urls=[],own=(edit.uploads||[]).filter(m=>Yushi.isUpload(m.src)).map(m=>({...m}));
   const base=p.media.filter(m=>!own.some(x=>x.src===m.src));
@@ -154,12 +322,21 @@ const Composer=(()=>{
   function visual(m){
    return m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img alt="" draggable="false" src="'+esc(m.src)+'">';
   }
+  const picker=framePicker(form,blob=>{
+   addFile(blob,true);paint();$('#cropArea').scrollIntoView({block:'nearest'});
+  });
+  $('#localFrame').onclick=()=>$('#frameFile').click();
+  $('#frameFile').onchange=e=>{
+   const file=e.target.files[0];if(file)picker.open({file});e.target.value='';
+  };
   function paint(){
+   picker.stop();
    if(!chosen)chosen=all()[0];
    $('#assets').innerHTML=all().map((m,i)=>{
     const j=own.indexOf(m);
     return '<div class="asset"><button class="assetPick" type="button" data-choice="'+i+'" aria-pressed="'+(chosen===m)+'" aria-label="使用第 '+(i+1)+' 個媒體當封面">'+visual(m)+'<span>'+(chosen===m?'封面':m.video?'影片':i+1)+'</span></button>'+
-      (j<0?'':'<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
+      (m.video?'<button type="button" data-grab="'+i+'" style="width:100%;margin-top:5px;padding:7px 2px">逐幀選封面</button>':'')+
+      (j<0?'': '<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
    }).join('');
    $('#assets').hidden=!all().length;
    $('#posterRow').hidden=!poster;
@@ -190,6 +367,7 @@ const Composer=(()=>{
   $('#assets').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const d=b.dataset;issue.textContent='';
+   if(d.grab!==undefined){picker.open(all()[Number(d.grab)]);return}
    if(d.choice!==undefined){poster=null;chosen=all()[Number(d.choice)]}
    if(d.remove!==undefined){const [removed]=own.splice(Number(d.remove),1);if(removed===chosen)chosen=null}
    if(d.shift){const i=Number(d.own),j=i+Number(d.shift);[own[i],own[j]]=[own[j],own[i]]}
@@ -225,8 +403,9 @@ const Composer=(()=>{
   if(edit.credits?.length)edit.credits.forEach(creditRow);else creditRow();
   $('#addCredit').onclick=()=>{creditRow();$('#creditList').lastElementChild.querySelector('input').focus()};
   paint();
-  $('#editor').addEventListener('close',()=>{for(const url of urls)URL.revokeObjectURL(url);form.remove()},{once:true});
+  $('#editor').addEventListener('close',()=>{picker.stop();for(const url of urls)URL.revokeObjectURL(url);form.remove()},{once:true});
   return async target=>{
+   if(!form.querySelector('#framePanel').hidden)throw Error('請先使用選取的畫面或取消取幀。');
    const credits=[];
    for(const row of form.querySelectorAll('.creditRow')){
     const name=row.querySelector('.creditName').value.trim(),value=row.querySelector('.creditUrl').value.trim(),url=Yushi.safeUrl(value);

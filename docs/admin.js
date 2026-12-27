@@ -7,15 +7,54 @@ let noticeTimer;
 function status(s=''){clearTimeout(noticeTimer);$('#status').textContent=s;if(s.startsWith('已儲存')||s==='留言已更新。')noticeTimer=setTimeout(()=>status(),3500)}
 const dstatus=(s='')=>$('#dialogStatus').textContent=s;
 const request=(path,options)=>Yushi.request(archive,path,options);
-function keepSession(data){session=data;try{sessionStorage.setItem(KEY,JSON.stringify(data))}catch{}}
-function clearSession(){session=null;try{sessionStorage.removeItem(KEY)}catch{}}
-async function authToken(){
- if(!session?.access_token)throw Error('請重新登入');
- if(session.expires_at && session.expires_at*1000<Date.now()+45000){
-  if(!session.refresh_token)throw Error('請重新登入');
-  keepSession(await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}));
+const DEVICE='yushi-zip.owner.device.v1',LIFETIME=30*86400000;
+let rememberedUntil=0,refreshing=null,epoch=0;
+function deviceSession(){
+ try{
+  const data=JSON.parse(localStorage.getItem(DEVICE)||'null');
+  if(data?.until>Date.now()&&data.refresh_token)return data;
+  if(data)localStorage.removeItem(DEVICE);
+ }catch{}
+ return null;
+}
+function remember(data){
+ if(!rememberedUntil)return;
+ try{
+  if(!data.refresh_token)throw Error();
+  localStorage.setItem(DEVICE,JSON.stringify({refresh_token:data.refresh_token,until:rememberedUntil}));
+ }catch{
+  rememberedUntil=0;status('這個瀏覽器無法保持登入，這次只在此分頁登入。');
  }
- return session.access_token;
+}
+function keepSession(data){
+ session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+(data.expires_in||3600)};
+ remember(session);
+ try{sessionStorage.setItem(KEY,JSON.stringify({...session,until:rememberedUntil}))}catch{}
+}
+function clearSession(forget=true){
+ epoch++;session=null;refreshing=null;rememberedUntil=0;
+ try{sessionStorage.removeItem(KEY)}catch{}
+ try{if(forget)localStorage.removeItem(DEVICE)}catch{}
+}
+window.addEventListener('storage',e=>{
+ if(rememberedUntil&&e.key===DEVICE&&!e.newValue){leave(false);status('這台裝置已登出。')}
+});
+async function authToken(){
+ if(rememberedUntil&&rememberedUntil<=Date.now()){clearSession();throw Error('保持登入已到期，請重新登入。')}
+ if(session?.access_token&&(!session.expires_at||session.expires_at*1000>Date.now()+45000))return session.access_token;
+ if(!session?.refresh_token)throw Error('請重新登入');
+ if(refreshing)return refreshing;
+ const current=epoch;
+ const refresh=async()=>{
+  if(epoch!==current)throw Error('請重新登入');
+  const token=rememberedUntil?deviceSession()?.refresh_token:session.refresh_token;
+  if(!token)throw Error('請重新登入');
+  const data=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:token}});
+  if(epoch!==current)throw Error('請重新登入');
+  keepSession(data);return session.access_token;
+ };
+ refreshing=rememberedUntil&&navigator.locks?navigator.locks.request(DEVICE,refresh):refresh();
+ try{return await refreshing}finally{if(current===epoch)refreshing=null}
 }
 const ownerRequest=async(path,options={})=>request(path,{...options,token:await authToken()});
 async function enter(){
@@ -25,10 +64,21 @@ async function enter(){
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
 }
-function leave(){Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession();$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
+function leave(forget=true){Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession(forget);$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
 $('#loginForm').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;status('登入中…');
- try{keepSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:f.elements.email.value.trim(),password:f.elements.password.value}}));f.elements.password.value='';await enter()}
+ const email=f.elements.email.value.trim(),stay=!!f.elements.remember?.checked;
+ try{
+  const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:f.elements.password.value}});
+  clearSession();keepSession(data);await enter();
+  if(stay){
+   rememberedUntil=Date.now()+LIFETIME;keepSession(session);
+   if(window.PasswordCredential&&navigator.credentials?.store){
+    try{navigator.credentials.store(new PasswordCredential(f)).catch(()=>{})}catch{}
+   }
+  }
+  f.elements.password.value='';
+ }
  catch(e){leave();status(/invalid login|invalid credentials/i.test(e.message)?'Email 或密碼不正確。':e.message)}
  finally{b.disabled=false}
 };
@@ -590,6 +640,19 @@ $('#reviewItems').onclick=async e=>{
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json();overrides=await (await fetch('overrides.json',{cache:'no-store'})).json();
 
- try{const old=JSON.parse(sessionStorage.getItem(KEY)||'null');if(old?.access_token){session=old;await enter()}}catch(e){leave();status(e.message)}
+ const device=deviceSession();
+ let old=null;
+ try{old=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{}
+ if(!device&&(!old?.access_token||old.until))return;
+ const btn=$('#loginForm button');btn.disabled=true;status('正在恢復登入…');
+ try{
+  rememberedUntil=device?.until||0;
+  session=device?(old?.until===device.until?old:device):old;
+  await enter();
+ }catch(e){
+  if(/invalid refresh|refresh.token.not.found|expired|revoked|請重新登入|尚未取得站主/i.test(e.message))leave();
+  else{session=null;rememberedUntil=0}
+  status('無法恢復登入，請重新整理或再次登入。')
+ }finally{btn.disabled=false}
 }
 start().catch(e=>status('無法讀取存檔：'+e.message));
