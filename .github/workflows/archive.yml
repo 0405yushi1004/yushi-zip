@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Release verified cloud videos' && github.event.head_commit.message != 'Continue newest-first mobile media' && github.event.head_commit.message != 'Build featured previews' && !startsWith(github.event.head_commit.message, 'Check merged gallery ') && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
+  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Continue newest-first mobile media' && github.event.head_commit.message != 'Build featured previews' && !startsWith(github.event.head_commit.message, 'Check merged gallery ') && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -173,9 +173,6 @@ jobs:
               git push origin HEAD:main
             fi
           fi
-      - name: Release verified cloud videos
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Release verified cloud videos'
-        run: python3 -u scripts/release_cleanup.py
       - name: Use the latest published source
         run: |
           git fetch origin main
