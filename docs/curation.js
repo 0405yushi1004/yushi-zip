@@ -133,6 +133,7 @@ const Yushi = (() => {
    item.text=item.parts.filter(x=>!x.reply).map(x=>x.text).join('\n\n');
    if(item.uploads.length)item.parts.push({media:item.uploads});
    item.pending=members.some(m=>m.pending);
+   if(!item.featureThumb&&!item.media.length)item.featureThumb=members.find(m=>validMedia({src:m.featureThumb}))?.featureThumb;
    groups.push(item);
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
