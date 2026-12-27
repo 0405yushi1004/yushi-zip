@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/archive.yml']
 concurrency:
-  group: ${{ github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Check merged gallery ') && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
+  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Build featured previews' && !startsWith(github.event.head_commit.message, 'Check merged gallery ') && !startsWith(github.event.head_commit.message, 'Sync author supplements') && 'pages-ui' || 'archive' }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Check backup access')
         run: python3 scripts/probe_backup.py
       - name: Prepare media encoder
-        if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Check merged gallery ')
+        if: github.event_name != 'push' || github.event.head_commit.message == 'Build featured previews' || startsWith(github.event.head_commit.message, 'Check merged gallery ')
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - name: Update authorized posts
         id: sync
@@ -105,6 +105,22 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Cache checked gallery media"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Build lightweight covers for featured posts
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Build featured previews'
+        continue-on-error: true
+        env:
+          COVERS_ONLY: 'true'
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          python3 -u scripts/cloud.py
+          git add docs/archive.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Save featured post thumbnails"
             git pull --rebase origin main
             git push origin HEAD:main
           fi

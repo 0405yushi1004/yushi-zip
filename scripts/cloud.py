@@ -57,6 +57,9 @@ def backup(rows,settings,seconds=220,owner=""):
         group=next((g for g in settings.get('groups',[]) if g['id']==focus),None)
         if not group:return
         rows=[p for p in rows if p['id'] in group['members']]
+    if not focus and owner:
+        make_covers(rows,cfg,hidden,categories)
+        if os.getenv('COVERS_ONLY')=='true':return
     todo=[]
     for post in rows:
         root=post['id']
@@ -147,6 +150,52 @@ def backup(rows,settings,seconds=220,owner=""):
         except (ValueError,RuntimeError,KeyError,OSError,subprocess.SubprocessError):errors+=1
     print('Mobile media finished:',done,'deferred:',errors)
 
+def make_covers(rows,cfg,hidden,categories):
+    # Store only first-frame thumbnails here. Do not mark missing originals backed up.
+    path=ROOT/'popular.json'
+    if not path.exists():return
+    hot=set(json.loads(path.read_text())['ids'])
+    skip=cfg.get('skip',{})
+    pick=cfg.get('pick',{})
+    initial=os.getenv('COVERS_ONLY')=='true'
+    deadline=time.monotonic()+(155 if initial else 45)
+    done=failed=0
+    def priority(p):
+        return (not bool(p.get('media')),)
+    for post in sorted(rows,key=priority):
+        root=post['id']
+        if root not in hot or root in hidden or root in skip:continue
+        if (cfg.get('only') or categories.get(root)=='habits') and root not in pick:continue
+        if time.monotonic()>deadline or done>=(20 if initial else 6) or failed>=6:break
+        asset=next(iter(post.get('media',[])),None)
+        if asset and (asset.get('thumb') or not asset.get('video')):continue
+        if not asset and (post.get('featureThumb') or not post.get('pending')):continue
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                if asset:
+                    if not re.fullmatch(r'media/[0-9]+[.](mp4|mov|webm)',asset['src']):continue
+                    src=ROOT/asset['src']
+                    mid=numeric(src.stem)
+                else:
+                    node=graph(numeric(post.get('api_id') or root),fields='id,media_type,media_url,children')
+                    children=node.get('children') or {}
+                    parts=children.get('data',[]) if isinstance(children,dict) else children
+                    part=parts[0] if parts else node
+                    mid=numeric(part['id'])
+                    raw=get_asset(part,[90000000,deadline],Path(tmp))
+                    src=Path(tmp)/Path(raw['src']).name
+                thumb=Path(tmp)/(mid+'-sm.webp')
+                encode(src,thumb,480)
+                url=send(thumb,root,root)
+                if asset:asset['thumb']=url
+                else:post['featureThumb']=url
+                done+=1
+        except error.HTTPError as exc:
+            if exc.code in (401,403,423,507):break
+            failed+=1
+        except (ValueError,RuntimeError,KeyError,OSError,subprocess.SubprocessError):failed+=1
+    print('Featured thumbnails:',done,'deferred:',failed,flush=True)
+
 def config(doc):
     req=request.Request(PROJECT+'/rest/v1/yushi_archive_edits?id=eq.1&select=state',headers={'apikey':doc['comments']['key'],'Cache-Control':'no-cache'})
     return read(req)[0]['state']
@@ -156,7 +205,7 @@ if __name__=='__main__':
         if not matched:raise SystemExit('Invalid gallery ID')
         os.environ['COMPARE_GALLERY']=matched[1]
     data=json.loads(INDEX.read_text())
-    if os.getenv('COMPARE_GALLERY') and graph('me',fields='username')['username'].lower()!=data['account'].lower():
+    if (os.getenv('COMPARE_GALLERY') or os.getenv('COVERS_ONLY')) and graph('me',fields='username')['username'].lower()!=data['account'].lower():
         raise RuntimeError('Account mismatch')
     backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 220,owner=data['account'])
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)

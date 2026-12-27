@@ -170,6 +170,7 @@ def sync():
             if key in removed or code in excluded_codes or (original and original['id'] in removed): continue
             old=original or records.get(key,{})
             row=record(node,old,quota)
+            if old.get('featureThumb') and not row.get('media'):row['featureThumb']=old['featureThumb']
             if old.get('replies'):row['replies']=old['replies']
             if original:
                 for field in ('id','seed','category','tags','title','icon'):
@@ -227,3 +228,4 @@ def sync():
 
 if __name__=='__main__':
     sync()
+
