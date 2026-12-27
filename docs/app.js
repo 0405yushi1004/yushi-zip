@@ -64,18 +64,25 @@ function chooseTag(x){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(b)chooseTag(b.dataset.tag)})
 let habitsName=''
-function habitRow(p){
+function habitRow(p,mode="detail",index){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
  const main=links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title
+ const labels=mode==='download'?p.tags.map(t=>'<span>#'+esc(t)+'</span>').join(' '):p.tags.map(tagLink).join('')
+ const chips=labels?'<div class="habitTags">'+labels+'</div>':''
+ if(mode==='preview'){
+  const extra=links.length>1||p.credits?.length||p.parts?.some(part=>part.reply||/https?:|www[.]|x[.]com\//i.test(part.text||''))
+  const button=extra?'<button type="button" class="habitMore" data-n="'+index+'" aria-label="查看貼文詳情">•••</button>':''
+  return '<div class="habitRow"><div>'+main+'</div><div class="habitTools">'+chips+button+'</div></div>'
+ }
  const more=links.slice(1).map((url,i)=>external(url,'<span aria-label="第 '+(i+2)+' 篇原文">'+(i+2)+' ↗</span>')).join('')
  const refs=(p.credits||[]).filter(c=>c.url&&!allowed(c.url)).map(c=>external(c.url,esc(c.name||new URL(c.url).hostname)+' ↗')).join(' ')+replyCredits(p,new Set([...(p.credits||[]).map(c=>c.url),...links]))
- return '<div class="habitRow"><div>'+main+(refs?'<details><summary>來源</summary>'+refs+'</details>':'')+'</div>'+more+'</div>'
+ return '<div class="habitRow"><div>'+main+(refs?'<details><summary>來源</summary>'+refs+'</details>':'')+'</div>'+chips+more+'</div>'
 }
 function downloadHabits(){
  const title=esc(habitsName)
- const rows=posts.filter(p=>p.categoryId==='habits').map(habitRow).join('')
- const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}</style><h1>'+title+'</h1>'+rows+'</html>'
+ const rows=posts.filter(p=>p.categoryId==='habits').map(p=>habitRow(p,'download')).join('')
+ const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}.habitTags span{white-space:normal;overflow-wrap:anywhere}</style><h1>'+title+'</h1>'+rows+'</html>'
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
  a.download='Yushi.zip-貓的瑣事.html'
@@ -108,7 +115,7 @@ function render(page=0){
  const start=size*cap
  $('#list').className=titlesOnly?'habits':layout
  $('#list').innerHTML=result.slice(start,start+size).map((p,k)=>{
- if(p.categoryId==='habits')return habitRow(p)
+ if(p.categoryId==='habits')return habitRow(p,'preview',start+k)
  const i=start+k
  const preview=(p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
