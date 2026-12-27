@@ -286,3 +286,25 @@ nav:has(>#wallTab:nth-child(5)) button span{font-size:clamp(11px,3.1cqw,13px);pa
 .habitRow>.habitTags{margin-bottom:10px}
 .habitRow .tag-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .habitRow .habitMore{margin-left:auto;flex:none;border-radius:20px;background:#f3f7fe;color:#50749e;padding:5px 12px;min-height:32px;font-size:12px;letter-spacing:2px}
+
+nav:has(>#wallTab:nth-child(6)){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 0;align-items:start}
+nav:has(>#wallTab:nth-child(6)) button{min-width:0;padding:0}
+nav:has(>#wallTab:nth-child(6)) span{padding-inline:3px}
+@container(max-width:475px){nav:has(>#wallTab:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){nav:has(>#wallTab:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.intro{margin:18px 0;padding:17px;border:1px solid #e1ebfa;background:linear-gradient(145deg,#f6faff,#fffafd);border-radius:22px;color:#4b6082;font-size:13px;line-height:1.7}
+.intro h2{font-size:17px;letter-spacing:.05em;margin:0;color:#49699a}
+.intro p{margin:6px 0 12px}
+.intro p:last-child{margin:12px 0 0;font-size:12px}
+.intro>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.intro button{padding:11px 12px;display:block;text-align:left;background:#fff;border:1px solid #e4ebf8;border-radius:15px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.intro b{display:block;color:#537bb1;margin-bottom:4px}
+.intro b:before{content:"";display:inline-block;width:10px;height:10px;border-radius:4px;background:#ffc1d9;margin-right:7px}
+.intro button:nth-child(2) b:before{background:#a5dafa}
+.intro button:nth-child(3) b:before{background:#b4e5cd}
+.intro button:nth-child(4) b:before{background:#d6c7ff}
+.intro button:hover{border-color:#adc8ed}
+.pinned,.habitRow .pinned{color:#994e70;background:#fff1f6;border-radius:18px;padding:3px 8px;font-size:11px;font-weight:600}
+.habitRow .pinned{margin-top:8px}
+#morePosts:not([hidden]){display:block;margin:16px auto;color:#4777ac;border-radius:25px;background:#f2f7ff;padding:10px 20px}
+#pager[hidden],#morePosts[hidden],#guide[hidden]{display:none}
