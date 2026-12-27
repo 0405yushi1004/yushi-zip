@@ -161,7 +161,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':Yushi.preview(p)
   const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
-  return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source)}
+  return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>openPost(source)}
  })
  if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
 }
@@ -366,10 +366,12 @@ function render(page=0){
  const title=body?'':displayText({text:p.title})
  const shortText=(displayText({text:p.preview})||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
  const excerpt=shortText.match(/^(?:[^。！？!?]*[。！？!?]+[」』”’"]*){2}/u)?.[0]||shortText
+ const jump=p.threadsFirst&&!p.members
+ const local=jump?'<button class="localEntry" data-n="'+i+'">站內存檔</button>':''
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button><div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
+ return '<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+(jump?'　Threads ↗':'')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+'<div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
  $('#list').innerHTML=(!result.length&&!$('#featured').hidden)?'':batch()||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
- $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}if(!liked)b.setAttribute('aria-pressed',favorites.has(p.id));else render(cap)}else if(b.classList.contains('respond'))board(p);else detail(p)}
+ $('#list').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const p=result[b.dataset.n];if(b.classList.contains('like')){favorites.has(p.id)?favorites.delete(p.id):favorites.add(p.id);try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}if(!liked)b.setAttribute('aria-pressed',favorites.has(p.id));else render(cap)}else if(b.classList.contains('respond'))board(p);else if(b.classList.contains('localEntry'))detail(p);else openPost(p)}
  if(compact)return
  if(stream){
   const more=$('#morePosts')
@@ -454,6 +456,13 @@ function inlineThread(url){
  }catch{}
  return ''
 }
+function openPost(p){
+ if(p.threadsFirst&&!p.members&&allowed(p.url)){
+  window.open(p.url,'_blank','noopener,noreferrer')
+  return
+ }
+ detail(p)
+}
 function detail(p){
  if(p.categoryId==='habits')return openDialog(habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
@@ -464,14 +473,14 @@ function detail(p){
   (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
  const parts=body.map(x=>{
   const media=renderMedia(x.media)
-  const link=!x.reply&&x.pending&&allowed(x.url)?
+  const link=p.threadsFirst&&allowed(x.url)?external(x.url,x.reply?'查看 Threads 補充 ↗':'查看 Threads 原文 ↗'):!x.reply&&x.pending&&allowed(x.url)?
    '<div class="missingMedia">'+inlineThread(x.url)+external(x.url,'在 Threads 查看完整媒體 ↗')+'</div>':''
   const text=displayText(x)
   const caption=text?'<p>'+esc(text)+'</p>':''
   if(!media&&!link&&!caption)return ''
   return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
  }).join('')
- openDialog('<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog('<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending&&!p.threadsFirst?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
   const frame=document.createElement('iframe')
   frame.title='Threads 原文媒體'
@@ -586,6 +595,10 @@ async function start(){
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
  if(offline){$('#count').innerHTML='無法讀取最新存檔設定。<button onclick="location.reload()">重新載入</button>';return}
  posts=Yushi.build(archive,edits,state)
+ for(const p of posts){
+  p.threadsFirst=Yushi.threadsFirst(p,state.backup)
+  if(p.threadsFirst&&!p.poster&&Yushi.validMedia({src:p.featureThumb}))p.poster={src:p.featureThumb,video:false}
+ }
  coverIndex=new Map(archive.posts.filter(x=>x.featureThumb).map(x=>[String(x.id),x.featureThumb]))
  pinDates=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),p.date]))
  homeDecks(list)

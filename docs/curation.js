@@ -157,6 +157,15 @@ const Yushi = (() => {
   }
   return rows.filter(r=>r.item).sort((a,b)=>b.item.timestamp.localeCompare(a.item.timestamp));
  }
- return {prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ function threadsFirst(p,config={}){
+  if(p.categoryId!=='photos'||p.manual||p.uploads?.length||p.poster||!/^https:\/\/(www\.)?threads\.(net|com)\//i.test(p.url||''))return false;
+  if((p.members||[p.id]).some(id=>config.pick?.[id])||p.parts?.some(x=>config.pick?.[x.id]||x.media?.some(m=>isUpload(m.src))))return false;
+  const text=key([p.title,p.text,...(p.tags||[])].join(' ')).replace(/https?:\/\/\S+/g,'');
+  if(/機場|机场|공항|空港|送機|接機|順飛|登機門|入境飯拍|出境飯拍|챌린지|(?:^|[^a-z])(?:cha|challenge|reels?|gen|airport)(?![a-z])/.test(text))return true;
+  return !p.members&&!/簽售|簽名會|影通|視訊|直播|訪談|採訪|翻譯|問答|演唱會|安可|巡演|飯咪|見面會|王子fm|minifm|our\s*wish|encore|concert|fanmeeting|fansign|生日/.test(text);
+ }
+ return {threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
+
+if(typeof module!=='undefined'&&module.exports)module.exports=Yushi;

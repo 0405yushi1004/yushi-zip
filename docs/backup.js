@@ -23,7 +23,8 @@ const Backup=(()=>{
   if(!config||!dirty)config=clone({skip:{},pick:{},only:false,enabled:false,...state.backup});
   $('#backupMode').value=config.only?'only':'all';
   const titles=new Set(posts.filter(x=>x.categoryId==='habits').flatMap(x=>x.members||[x.id]));
-  rows=[...archive.posts,...(archive.approvedText||[])].filter(p=>!state.removed?.[p.id]).map(p=>({...p,titlesOnly:titles.has(p.id),replies:(p.replies||[]).filter(r=>r.media_type!=='TEXT_POST')})).filter(p=>p.media_type!=='TEXT_POST'||p.replies.length);
+
+  rows=[...archive.posts,...(archive.approvedText||[])].filter(p=>!state.removed?.[p.id]).map(p=>({...p,titlesOnly:titles.has(p.id),replies:(p.replies||[]).filter(r=>r.directAuthor===true&&r.media_type!=='TEXT_POST')})).filter(p=>p.media_type!=='TEXT_POST'||p.replies.length);
   draw();usage()
  }
  function choice(id,mode){
@@ -33,13 +34,15 @@ const Backup=(()=>{
  }
  function line(p,child=false,locked=false){
   const id=esc(p.id),url=Yushi.safeUrl(p.url);
-  return '<div class="backupLine">'+(child?'作者補充　':p.titlesOnly?'瑣事・預設不備份，指定後才備份　':'')+esc(p.date)+' ・ '+esc(({VIDEO:'影片',IMAGE:'照片',CAROUSEL_ALBUM:'多圖／影片',CAROUSEL:'多圖／影片',TEXT_POST:'文字'})[p.media_type]||'原文')+' ・ '+(p.pending?'未完整':p.media?.length?'已備份':'無媒體')+
+  return '<div class="backupLine">'+(child?'作者補充　':p.linked&&!config.pick[p.id]?'Threads 連結・預設只留縮圖　':p.titlesOnly?'瑣事・預設不備份，指定後才備份　':'')+esc(p.date)+' ・ '+esc(({VIDEO:'影片',IMAGE:'照片',CAROUSEL_ALBUM:'多圖／影片',CAROUSEL:'多圖／影片',TEXT_POST:'文字'})[p.media_type]||'原文')+' ・ '+(p.pending?'未完整':p.media?.length?'已備份':'無媒體')+
    (url?'　<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">看原文 ↗</a>':'')+
    '<p>'+esc(String(p.text||p.title||'').slice(0,150))+'</p><div class="row">'+['skip','pick'].map((k,i)=>'<label><input type="checkbox" data-backup="'+id+'" data-rule="'+k+'" '+(locked?'disabled ':'')+((locked?k==='skip':config[k][p.id])?'checked':'')+'> '+(i?'指定備份':'不備份')+'</label>').join('')+'</div></div>'
  }
  function draw(){
+  const linked=new Set(posts.filter(p=>Yushi.threadsFirst(p,config)).flatMap(p=>p.members||[p.id]));
+  for(const row of rows)row.linked=linked.has(row.id);
   const q=Yushi.key($('#backupQuery').value.trim()),v=$('#backupFilter').value;
-  const matches=rows.filter(p=>[p,...p.replies].some(x=>(!q||Yushi.key([x.text,x.date,x.title,...(x.tags||[])].join(' ')).includes(q))&&(v==='all'||v==='pending'&&x.pending||v==='skip'&&config.skip[x.id]||v==='pick'&&config.pick[x.id]||v==='video'&&x.media_type==='VIDEO'||v==='photo'&&x.media_type==='IMAGE'||v==='album'&&x.media_type?.startsWith('CAROUSEL'))));
+  const matches=rows.filter(p=>[p,...p.replies].some(x=>(!q||Yushi.key([x.text,x.date,x.title,...(x.tags||[])].join(' ')).includes(q))&&(v==='all'||v==='linked'&&p.linked&&!config.pick[p.id]||v==='pending'&&x.pending&&!p.linked||v==='skip'&&config.skip[x.id]||v==='pick'&&config.pick[x.id]||v==='video'&&x.media_type==='VIDEO'||v==='photo'&&x.media_type==='IMAGE'||v==='album'&&x.media_type?.startsWith('CAROUSEL'))));
   const pages=Math.max(1,Math.ceil(matches.length/12));pg=Math.min(pg,pages);visible=matches.slice((pg-1)*12,pg*12);
   $('#backupCount').textContent=matches.length+' 篇（每頁 12 篇）';
   for(const id of ['#backupPager','#backupBottom'])pagePicker($(id),pg,pages,n=>{pg=n;draw();$('#backupCount').scrollIntoView()});
@@ -65,3 +68,4 @@ const Backup=(()=>{
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
  return {open,reset}
 })();
+

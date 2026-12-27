@@ -39,6 +39,17 @@ def exclusions(settings):
         if g['id'] in hidden or g.get('edit',{}).get('hidden'):hidden.update(g['members'])
     return hidden
 
+def linked_ids(settings):
+    # Evaluate the same curated categories, group membership and overrides as the site.
+    code = """
+const fs=require('fs'), Y=require('./curation.js')
+const state=JSON.parse(fs.readFileSync(0,'utf8'))
+const rows=Y.build(require('./archive.json'),require('./overrides.json'),state)
+process.stdout.write(JSON.stringify(rows.filter(p=>Y.threadsFirst(p,state.backup)).flatMap(p=>p.members||[p.id])))
+"""
+    raw=subprocess.run(['node','-e',code],cwd=ROOT,input=json.dumps(settings),capture_output=True,text=True,check=True,timeout=45)
+    return set(json.loads(raw.stdout))
+
 def backup(rows,settings,seconds=220,owner=""):
     cfg=settings.get('backup',{})
     if cfg.get('enabled') is not True:return
@@ -50,6 +61,8 @@ def backup(rows,settings,seconds=220,owner=""):
         if g.get('members'):
             category=g.get('edit',{}).get('categoryId',categories.get(g['members'][0]))
             categories.update({i:category for i in g['members']})
+    linked=linked_ids(settings)
+    print('Threads preview only:',len(linked),flush=True)
     focus=os.getenv('COMPARE_GALLERY','')
     shared={}
     if focus:
@@ -58,7 +71,7 @@ def backup(rows,settings,seconds=220,owner=""):
         if not group:return
         rows=[p for p in rows if p['id'] in group['members']]
     if not focus and owner:
-        make_covers(rows,cfg,hidden,categories)
+        make_covers(rows,cfg,hidden,categories,linked)
         if os.getenv('COVERS_ONLY')=='true':return
     todo=[]
     for post in rows:
@@ -67,7 +80,7 @@ def backup(rows,settings,seconds=220,owner=""):
         for item in [post,*post.get('replies',[])]:
             key=item['id']
             if key in hidden or key in skip:continue
-            if (cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
+            if (root in linked or cfg.get('only') or categories.get(root)=='habits') and root not in pick and key not in pick:continue
             if item is not post:
                 if focus and item.get('pending'):
                     try:
@@ -165,7 +178,7 @@ def backup(rows,settings,seconds=220,owner=""):
         except (ValueError,RuntimeError,KeyError,OSError,subprocess.SubprocessError):errors+=1
     print('Mobile media finished:',done,'deferred:',errors)
 
-def make_covers(rows,cfg,hidden,categories):
+def make_covers(rows,cfg,hidden,categories,linked):
     # Store only first-frame thumbnails here. Do not mark missing originals backed up.
     path=ROOT/'popular.json'
     if not path.exists():return
@@ -173,15 +186,15 @@ def make_covers(rows,cfg,hidden,categories):
     skip=cfg.get('skip',{})
     pick=cfg.get('pick',{})
     initial=os.getenv('COVERS_ONLY')=='true'
-    deadline=time.monotonic()+(155 if initial else 45)
+    deadline=time.monotonic()+(155 if initial else 180)
     done=failed=0
     def priority(p):
-        return (not bool(p.get('media')),)
+        return (p['id'] not in hot, bool(p.get('media')), -int(p.get('date','').replace('-','') or 0))
     for post in sorted(rows,key=priority):
         root=post['id']
-        if root not in hot or root in hidden or root in skip:continue
+        if (root not in hot and root not in linked) or root in hidden or root in skip:continue
         if (cfg.get('only') or categories.get(root)=='habits') and root not in pick:continue
-        if time.monotonic()>deadline or done>=(20 if initial else 6) or failed>=6:break
+        if time.monotonic()>deadline or done>=(35 if initial else 65) or failed>=6:break
         asset=next(iter(post.get('media',[])),None)
         if asset and (asset.get('thumb') or not asset.get('video')):continue
         if not asset and (post.get('featureThumb') or not post.get('pending')):continue
@@ -225,4 +238,5 @@ if __name__=='__main__':
     backup(data['posts'],config(data),260 if os.getenv("COMPARE_GALLERY") else 100 if os.getenv('FIRST_CLOUD')=='true' else 660,owner=data['account'])
     data['siteBytes']=sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and p!=INDEX)
     INDEX.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+
 
