@@ -278,3 +278,11 @@ nav:has(>#wallTab:nth-child(5)) button span{font-size:clamp(11px,3.1cqw,13px);pa
 #list:not(.habits) .habitRow{padding:4px 12px;border:1px solid #deebfb;border-radius:16px;background:#f9fcff}
 #list.grid .habitRow{grid-column:1/-1}
 #saveHabits{font-size:13px;border-radius:18px;background:#ecf4ff;color:#48699c;padding:8px 13px}
+
+
+.habitRow .habitTools,.habitRow .habitTags{display:flex;align-items:center;gap:6px;min-width:0}
+.habitRow .habitTools{padding-bottom:9px}
+.habitRow .habitTags{flex-wrap:wrap}
+.habitRow>.habitTags{margin-bottom:10px}
+.habitRow .tag-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.habitRow .habitMore{margin-left:auto;flex:none;border-radius:20px;background:#f3f7fe;color:#50749e;padding:5px 12px;min-height:32px;font-size:12px;letter-spacing:2px}
