@@ -75,7 +75,7 @@ function habitRow(p){
 function downloadHabits(){
  const title=esc(habitsName)
  const rows=posts.filter(p=>p.categoryId==='habits').map(habitRow).join('')
- const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow div{flex:1;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}</style><h1>'+title+'</h1>'+rows+'</html>'
+ const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}</style><h1>'+title+'</h1>'+rows+'</html>'
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
  a.download='Yushi.zip-貓的瑣事.html'
