@@ -148,13 +148,13 @@ function weeklySet(pool, now=Date.now()){
  const offset=((week*size)%pool.length+pool.length)%pool.length
  return pool.slice(offset).concat(pool.slice(0,offset)).slice(0,size)
 }
-function carousel(root,label,slides,delay,turn){
+function carousel(root,label,slides,delay,turn,autoOnly=false){
  root.className='skyDeck'
  root.setAttribute('role','region')
  root.setAttribute('aria-label',label)
  root.setAttribute('aria-roledescription','輪播')
  root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div><div class="deckBar">'+
- (slides.length>1?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>'
+ (slides.length>1&&!autoOnly?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>'
  root.dispose=()=>{
   clearTimeout(timeout)
   root.removeEventListener('click',suppress,true)
@@ -163,15 +163,15 @@ function carousel(root,label,slides,delay,turn){
  }
  function suppress(e){if(swiped&&e.detail){e.stopPropagation();e.preventDefault();swiped=false}}
  const cards=Array.from(root.querySelectorAll('.skySlide'))
- let current=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,timeout,down,swiped=false
+ let current=0,paused=!autoOnly&&matchMedia('(prefers-reduced-motion: reduce)').matches,timeout,down,swiped=false
  const play=root.querySelector('.play')
  function schedule(){
   clearTimeout(timeout)
-  if(!play)return
-  play.textContent=paused?'▶':'Ⅱ'
-  play.setAttribute('aria-label',paused?'自動播放':'暫停輪播')
+  if(cards.length<2)return
+  if(play)play.textContent=paused?'▶':'Ⅱ'
+  play?.setAttribute('aria-label',paused?'自動播放':'暫停輪播')
   if(!paused)timeout=setTimeout(()=>{
-   if(document.hidden||!root.getClientRects().length||$('dialog').open||down||root.matches(':hover')&&matchMedia('(hover:hover)').matches||root.querySelector('.skySlide :focus-visible'))schedule()
+   if(document.hidden||!root.getClientRects().length||$('dialog').open||down||!autoOnly&&root.matches(':hover')&&matchMedia('(hover:hover)').matches||root.querySelector('.skySlide :focus-visible'))schedule()
    else move(1)
   },delay)
  }
@@ -226,6 +226,7 @@ function homeDecks(list){
 }
 function featureSlides(featured,turn,root=$('#featured'),label=cat){
  const home=label==='全部'
+ const autoOnly=root.id==='featured'&&!home&&label===habitsName
  const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(label)+'</b>'
  const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
@@ -235,7 +236,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const cover=media||tileFallback(i)
   return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source,false,p.url)}
  })
- if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
+ if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),autoOnly?2000:4000,turn?step=>makeSlides(turn(step)):null,autoOnly)
 }
 // Only per-post insights are eligible. Pick one qualifying source per archive group.
 function tileFallback(i){
