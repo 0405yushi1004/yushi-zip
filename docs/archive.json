@@ -48673,6 +48673,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18096338336099317-sm.webp",
       "replies": [
         {
           "id": "18068086196654908",
@@ -48688,8 +48689,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18096338336099317-sm.webp"
+      ]
     },
     {
       "id": "18003794531731552",
@@ -58738,6 +58738,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18000600230716752-sm.webp",
       "replies": [
         {
           "id": "18086762938930365",
@@ -58753,8 +58754,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18000600230716752-sm.webp"
+      ]
     },
     {
       "id": "18036552203773440",
@@ -72428,6 +72428,7 @@
       "media": [],
       "pending": true,
       "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18103039783683210-sm.webp",
       "replies": [
         {
           "id": "18088839697816347",
@@ -72485,8 +72486,7 @@
           "media_type": "IMAGE",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18103039783683210-sm.webp"
+      ]
     },
     {
       "id": "17953381215058544",
@@ -74112,6 +74112,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18072581567074835-sm.webp",
       "replies": [
         {
           "id": "17852619837599692",
@@ -74211,8 +74212,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18072581567074835-sm.webp"
+      ]
     },
     {
       "id": "17904648894338337",
