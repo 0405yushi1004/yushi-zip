@@ -1,13 +1,61 @@
 const $=s=>document.querySelector(s)
+// Small food stickers for the archive and its sections.
+const smile=(x,y)=>`<g transform="translate(${x} ${y})"><path stroke="#543e49" stroke-width="2.7" d="M-6 0v1M6 0v1"/><path stroke-width="1.65" d="M-2 1q2 3 4 0"/><path stroke="#ff99a3" stroke-width="2.6" d="M-9 3h2M7 3h2"/></g>`
+const snackArt={
+ boba:['珍珠奶茶',`<g transform="rotate(7 24 24)"><path fill="#ffc0d5" d="M25 15l3-13h5l-3 14"/>
+ <path fill="#fff9ea" d="M8 15h32l-3.5 26q-.4 3-4 3h-17q-3.6 0-4-3z"/>
+ <path fill="#f6ce9f" stroke="none" d="M10 19q6 2 14 0t14 0l-3 22-2 1H15l-2-2z"/>
+ <rect x="6" y="11" width="36" height="6" rx="3" fill="#ffe1ec"/>
+ <path stroke="#fff" d="M14 20l1 7"/>${smile(24,24)}
+ <g stroke="none" fill="#644552">${[[17,37],[23,39],[29,34],[33,39],[20,32]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.65"/>').join('')}</g></g>`],
+ hot:['火雞麵',`<path fill="#ff8970" d="M15 20Q9 13 17 7q0 5 4 4l4-10q8 5 6 12l5-5q4 6-1 13Z"/><path fill="#ffe296" stroke="none" d="M20 18q-2-4 5-9l4 9"/>
+ <path fill="#ef7774" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
+ <path stroke="#fff0c5" stroke-width="3" d="M12 26h24M15 39h18"/>
+ <rect x="4" y="16" width="40" height="6" rx="3" fill="#ffca8f"/>
+ <path stroke="#fff9e7" stroke-width="2.8" d="M13 32q3-5 6 0t6 0t6 0t5 0"/>`],
+ choco:['巧克力',`<g transform="rotate(18 24 24)"><rect x="10" y="4" width="28" height="37" rx="4" fill="#bb795f"/>
+ <path d="M24 5v20M11 15h26"/><path stroke="#f5b398" d="M14 11V8h5m9 3V8h5"/>
+ <path fill="#fffcf4" d="M8 18l10 5 6-4 6 4 10-5-2 14H10Z"/>
+ <path fill="#ffc3d6" d="M8 23q16 6 32 0l-1 18q-1 3-4 3H13q-3 0-4-3Z"/>${smile(24,33)}</g>`],
+ tea:['布丁奶茶',`<path fill="#ffe6cd" d="M34 21q14-6 12 4-1 8-13 10z"/><path fill="#fff" d="M36 25q9-5 5 2l-6 4Z"/>
+ <ellipse cx="22" cy="41" rx="20" ry="3" fill="#e6c7e6"/>
+ <path fill="#fff4df" d="M4 18h35q0 23-17 23T4 18Z"/>
+ <ellipse cx="21.5" cy="18" rx="17.5" ry="5" fill="#cf9260"/>
+ <path fill="#ffe590" d="M12 17l2-9h15l2 9q-9 4-19 0Z"/><ellipse cx="21.5" cy="8" rx="7.5" ry="2.5" fill="#d88c55"/>
+ ${smile(21.5,29)}`],
+ ramen:['拉麵',`<path d="M18 15 41 3M20 17l24-9"/><path fill="#ffda7f" d="M5 24q-1-9 7-8 1-7 7-4 5-5 9 1 8-2 9 5 7-1 6 7Z"/>
+ <path d="M14 21q3-6 6-2t6-2m-9-1q1-2 3-1" stroke="#c27d43"/>
+ <ellipse transform="rotate(35 33 17)" cx="33" cy="17" rx="7" ry="8.5" fill="#fffdf2"/><circle cx="33" cy="18" r="3.6" fill="#ffb54a" stroke="none"/>
+ <rect x="15" y="38" width="18" height="6" rx="2" fill="#a3d4e9"/><path fill="#bde7f9" d="M3 23h42q-3 18-21 18T3 23Z"/><path stroke="#fff" d="M8 26h32"/>${smile(24,31)}`],
+ fries:['薯條',`<g fill="#ffdc80"><path d="M12 30 4 11l7-3 9 18M15 25 12 5l7-1 4 20M20 25l1-16h7l-1 19M27 25l4-22 7 2-4 23M32 27l6-16 6 3-6 17"/></g>
+ <path fill="#ff9f9d" d="M5 19q19 10 38 0l-4 22q-.5 3-4 3H13q-3.5 0-4-3Z"/><path stroke="#ffefe2" d="M10 25l2 10"/>${smile(24,31)}`],
+ pudding:['小布丁',`<ellipse cx="24" cy="39" rx="21" ry="6" fill="#ffeaf4"/><path fill="#ffe392" d="M7 36l5-20h24l5 20q-1 5-17 5T7 36Z"/>
+ <path fill="#d38b5e" d="M11 19q1-8 13-8t13 8q0 3-5 2t-6 2q-4 2-6-2t-9-2Z"/><path d="M24 9q0-5 6-7"/><circle cx="23" cy="10" r="5" fill="#ff8396"/>${smile(24,29)}`],
+ cheese:['起司球',`<g fill="#ffd682"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g><path stroke="white" d="M17 14q1-4 5-5M7 29q1-4 4-5m16 5q1-4 4-5"/><path stroke="#d88c54" d="M17 33h1m19 0h1m-10-19h1"/>`]
+}
+const menuSnacks=['boba','hot','tea','ramen','fries']
+function snack(key){
+ const [name,art]=snackArt[key]||snackArt.cheese
+ return '<svg class="snack" aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><title>'+name+'</title><g stroke="#694d54" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art+'</g></svg>'
+}
+const snackStyles=document.createElement('style')
+snackStyles.textContent=`
+main #desk nav button svg.snack{width:36px;height:36px;filter:drop-shadow(0 2px 0 #ffffffbb);transition:transform .22s ease}
+main #desk nav button[aria-pressed=true] svg.snack{transform:translateY(-2px) rotate(-7deg)}
+#brand svg.snack{width:24px;height:24px}
+.like[aria-pressed=true],.fav[aria-pressed=true]{--treat:#ff90b3}
+body .tile{background-size:contain;background-repeat:no-repeat;background-position:center;mix-blend-mode:normal!important}
+`+['pudding','fries','tea','ramen','boba','hot','choco','cheese'].map((k,i)=>'body .tile.t'+i+'{background-image:url("data:image/svg+xml,'+encodeURIComponent(snack(k))+'")}').join('')
+document.head.append(snackStyles)
+
 const icons={
- grid:'<path fill="currentColor" stroke="none" d="M3 2h8v5H3zm10 0h8v5h-8zM3 9.5h8v5H3zm10 0h8v5h-8zM3 17h8v5H3zm10 0h8v5h-8z"/>',
- rows:'<path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" stroke-width="2.4"/>',
- chat:'<path d="M20.8 11c0 5-4 8.5-9 8.5-1.6 0-2.8-.2-4.3-.9L3 20l1.1-4A8.3 8.3 0 0 1 3 11c0-4.8 4-8.4 9-8.4S20.8 6.2 20.8 11Z"/><path d="M8 10.8h.2m3.7 0h.2m3.5 0h.2"/>',
- search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
- filter:'<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
- heart:'<path d="M12 21 3 12Q-1 5 6 3 10 2 12 6 14 2 18 3 25 5 21 12Z"/>',
+ grid:'<g fill="#c88971" stroke="#754b45" stroke-width="1.3"><rect x="2" y="2" width="9" height="5.5" rx="1.4"/><rect x="13" y="2" width="9" height="5.5" rx="1.4"/><rect x="2" y="9" width="9" height="5.5" rx="1.4"/><rect x="13" y="9" width="9" height="5.5" rx="1.4"/><rect x="2" y="16" width="9" height="5.5" rx="1.4"/><rect x="13" y="16" width="9" height="5.5" rx="1.4"/></g>',
+ rows:'<path d="M4 5h16M4 12h16M4 19h16" stroke-width="4" stroke="#996956"/><path d="M4 5h16M4 12h16M4 19h16" stroke-width="2" stroke="#ffd887"/>',
+ chat:'<path d="M21 11q0 9-10 8l-7 2 1-4C-2 8 7 0 15 4q6 1 6 7Z" fill="#ffe1ba" stroke="#805644"/><path d="M7 11h.2m4.5 0h.2m4.5 0h.2" stroke="#684448" stroke-width="3"/>',
+ search:'<circle cx="10" cy="10" r="7.5" fill="#ffdfaf" stroke="#694d54"/><path d="M15.5 15.5 21 21" stroke="#845644" stroke-width="3"/><path stroke="#965647" stroke-width="2.8" d="M7 8h.1m5 3h.1M8 13h.1M12 6h.1"/>',
+ filter:'<path d="M2 7h20M2 17h20" stroke="#926449"/><circle cx="9" cy="7" r="3.5" fill="#ffc5cf" stroke="#694d54"/><circle cx="15" cy="17" r="3.5" fill="#ffe390" stroke="#694d54"/>',
+ heart:'<path stroke="#774955" fill="var(--treat,#fff0db)" d="M12 21 3 12Q-1 5 6 3 10 2 12 6 14 2 18 3 25 5 21 12Z"/><path stroke="#bf795e" stroke-width="1.8" d="M6 8h.3m5 7h.3m5-7h.3"/><path stroke="#eb9daa" d="M8 10q4 4 8 0"/>',
  arrow:'<path d="M5 19 19 5M6 5h13v13"/>',
- folder:'<path fill="var(--folder,#ffe486)" stroke-linejoin="miter" d="M2 6h2V4h6v2h10v2h2v12H2z"/><path d="M2 10h8V8h12"/>',
  thread:'<path d="M21 8Q19 2 12 2C-1 2-1 22 12 22 24 22 23 11 13 11 5 11 7 18 12 17 18 16 16 3 8 9"/>'
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>'
@@ -124,7 +172,7 @@ function softenTitle(heading){
  }))
 }
 function ui(){
- $('#brand').innerHTML=icon('folder')+' yushi.zip'
+ $('#brand').innerHTML=snack('cheese')+' yushi.zip'
  const profile=archive.account?external('https://www.threads.com/@'+encodeURIComponent(archive.account),icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')):'<button id="example">'+icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')+'</button>'
  $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('heart')+'</button>'+profile
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
@@ -142,9 +190,9 @@ function ui(){
  }
  $('input').oncompositionend=e=>{clearTimeout(typing);q=e.target.value;typing=setTimeout(()=>render(),100)}
  $('.filter').onclick=()=>{$('#options').hidden=!$('#options').hidden;$('.filter').setAttribute('aria-expanded',!$('#options').hidden)}
- $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
- $('nav').children[1].insertAdjacentHTML('afterend','<button data-cat="時間線" id="timeTab">'+icon('folder')+'<span>時間線</span></button>')
- $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>'+esc(words.boardName)+'</span></button>')
+ $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+snack(menuSnacks[i])+'<span>'+esc(c)+'</span></button>').join('')
+ $('nav').children[1].insertAdjacentHTML('afterend','<button data-cat="時間線" id="timeTab">'+snack('choco')+'<span>時間線</span></button>')
+ $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+snack('pudding')+'<span>'+esc(words.boardName)+'</span></button>')
  $('#wallTab').onclick=()=>{if(location.hash!=='#board')location.hash='board';else showWall()}
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{leaveWall();cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat==='時間線'?'#timeline':cat===habitsName?'#habits':cat==='最新'?'#latest':''));tag='';$('#options select').value='';render();$('#tagShelf').scrollLeft=0})
  const tags=Yushi.tags(posts.flatMap(p=>p.tags))
@@ -453,7 +501,7 @@ function render(page=0,keep=0){
  const description=$('#folderDescription')
  description.textContent=descriptions[cat]||''
  description.hidden=!description.textContent
- $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(extras[cat]??4)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+total+' 篇</span><div id="quickJump" hidden></div>'
+ $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(cat==='全部'?4:cat==='最新'?5:cat==='時間線'?6:cat===cats[2]?2:cat===cats[3]?3:cat===cats[4]?1:7)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+total+' 篇</span><div id="quickJump" hidden></div>'
  if(titlesOnly){
   $('#count').insertAdjacentHTML('beforeend','<button id="saveHabits">下載完整清單 ↓</button>')
   $('#saveHabits').onclick=downloadHabits
