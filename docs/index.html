@@ -72,7 +72,12 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 @keyframes skyIn{from{opacity:.4;transform:translateX(7px)}}
 @media(prefers-reduced-motion:reduce){.skySlide:not([hidden]){animation:none}}
 .introLink,.featureLink{width:100%;text-align:left;line-height:1.55}
-#guide.skyDeck{background:linear-gradient(110deg,#ffffffed,#fff6f9de)}
+#guide.skyDeck{background:transparent;border:0;box-shadow:none}
+#guide .introLink{background:transparent}
+#guide .introLink strong{color:#694669;font-weight:700;font-size:16px}
+#guide .introLink span,#guide .deckBar{color:#294967;font-weight:500}
+#xLinks{display:contents}
+#xLinks a{background:#e6e6fa;color:#443a63;white-space:nowrap}
 .introLink{display:block;padding:12px 16px 34px}
 .introLink strong{display:block;font-size:14px}
 .introLink span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#38516c;height:3.1em;margin-top:3px}
@@ -148,7 +153,7 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=time1"></script>
+<script src="app.js?v=source2"></script>
 </body></html>
 
 
