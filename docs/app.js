@@ -222,11 +222,10 @@ function homeDecks(list){
   intro('收藏勇志的舞台、翻譯和日常 ♡','點標籤找主題，按愛心收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
   ...list.map((f,i)=>intro(f.name,[hints[f.id],f.description].filter(Boolean).join(' '),()=>document.querySelectorAll('nav [data-cat]')[i+3].click())),
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
- ],6000)
+ ],2000,null,true)
 }
 function featureSlides(featured,turn,root=$('#featured'),label=cat){
  const home=label==='全部'
- const autoOnly=root.id==='featured'&&!home&&label===habitsName
  const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(label)+'</b>'
  const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
@@ -236,7 +235,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const cover=media||tileFallback(i)
   return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source,false,p.url)}
  })
- if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),autoOnly?2000:4000,turn?step=>makeSlides(turn(step)):null,autoOnly)
+ if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
 }
 // Only per-post insights are eligible. Pick one qualifying source per archive group.
 function tileFallback(i){
