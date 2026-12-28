@@ -232,7 +232,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':Yushi.preview(p)
-  const cover=media||'<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i]+'"></i></span>'
+  const cover=media||tileFallback(i)
   return {html:'<button class="featureLink" data-entry="'+esc(source.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>',open:()=>detail(source,false,p.url)}
  })
  if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
