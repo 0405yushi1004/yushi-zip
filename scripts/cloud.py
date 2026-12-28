@@ -220,19 +220,47 @@ def make_covers(rows,cfg,hidden,categories,linked):
             node=lookup(post.get('api_id') or root)
             children=node.get('children') or {}
             parts=children.get('data',[]) if isinstance(children,dict) else children
-            part=parts[0] if parts else node
-            mid=numeric(part['id'])
-            if not part.get('media_url') and not part.get('thumbnail_url'):part=lookup(mid)
             with tempfile.TemporaryDirectory() as tmp:
-                dest=Path(tmp)/(mid+'-sm.webp')
                 def convert(source):
-                    raw=get_asset(source,[90000000,end],Path(tmp))
-                    encode(Path(tmp)/Path(raw['src']).name,dest,420)
-                if part.get('thumbnail_url'):
-                    try:convert(dict(id=mid,media_url=part['thumbnail_url']))
-                    except (OSError,RuntimeError,ValueError,KeyError,subprocess.SubprocessError):
-                        convert(part)
-                else:convert(part)
+                    # get_asset caches by ID. A rejected still must not mask the video.
+                    with tempfile.TemporaryDirectory(dir=tmp) as work:
+                        raw=get_asset(source,[90000000,end],Path(work))
+                        src=Path(work)/Path(raw['src']).name
+                        try:
+                            encode(src,dest,420)
+                        except subprocess.CalledProcessError:
+                            args=['ffmpeg','-nostdin','-v','error','-threads','1','-filter_threads','1',
+                                  '-protocol_whitelist','file,pipe','-err_detect','ignore_err','-i',str(src),
+                                  '-map','0:v:0','-an','-sn','-dn','-map_metadata','-1',
+                                  '-vf',"scale='min(420,iw)':'min(420,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2:in_range=auto:out_range=full,format=bgra,setsar=1",
+                                  '-frames:v','1','-c:v','libwebp','-quality','78','-threads','1','-y',str(dest)]
+                            res=subprocess.run(args,timeout=70,stderr=subprocess.PIPE)
+                            if res.returncode:
+                                msg=res.stderr.lower()
+                                reason=next((k for k in ('invalid data','moov atom','decoder','color','unsupported','filter','dimensions','encoder') if k.encode() in msg),'decode')
+                                raise ValueError(reason)
+                        if not dest.exists() or not 0<dest.stat().st_size<=1000000 or dest.read_bytes()[8:12]!=b'WEBP':
+                            raise ValueError('bad still')
+                # Retry only material belonging to this post.
+                for candidate in (parts or [node])[:4]:
+                    try:
+                        mid=numeric(candidate['id'])
+                        dest=Path(tmp)/(mid+'-sm.webp')
+                        if candidate is not node and not candidate.get('thumbnail_url'):
+                            try:candidate=lookup(mid)
+                            except RuntimeError:
+                                if not candidate.get('media_url'):raise
+                        if candidate.get('thumbnail_url'):
+                            try:convert(dict(id=mid,media_url=candidate['thumbnail_url']))
+                            except (OSError,RuntimeError,ValueError,KeyError,subprocess.SubprocessError):
+                                convert(candidate)
+                        else:convert(candidate)
+                        break
+                    except (OSError,RuntimeError,ValueError,KeyError,subprocess.SubprocessError) as exc:
+                        if isinstance(exc,error.HTTPError) and exc.code in (401,429):raise
+                        if isinstance(exc,RuntimeError) and 'HTTP 429' in str(exc):raise
+                        last=exc
+                else:raise last
                 if stop.is_set():return 'later'
                 post['featureThumb']=send(dest,root,root)
                 return 'saved'
@@ -243,6 +271,7 @@ def make_covers(rows,cfg,hidden,categories,linked):
             if 'HTTP 429' in str(exc):stop.set()
             return 'api'+str(exc).split('.')[0][:18]
         except (OSError,ValueError,TypeError,IndexError,KeyError,subprocess.SubprocessError) as exc:
+            if isinstance(exc,ValueError) and str(exc) in ('invalid data','moov atom','decoder','color','unsupported','filter','dimensions','encoder','decode','bad still','file limit'):return str(exc)
             return type(exc).__name__
     counts=Counter()
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -260,6 +289,7 @@ def make_covers(rows,cfg,hidden,categories,linked):
                     if x['id'] in done:x['featureThumb']=done[x['id']]
                 INDEX.write_text(json.dumps(checkpoint,ensure_ascii=False,indent=2)+'\n')
     print('Remaining source thumbnails:',len(queue)-counts['saved'],flush=True)
+    if counts['saved']<len(queue):print('::warning::Some Threads thumbnails are still missing. See thumbnail progress above.')
 
 def config(doc):
     req=request.Request(PROJECT+'/rest/v1/yushi_archive_edits?id=eq.1&select=state',headers={'apikey':doc['comments']['key'],'Cache-Control':'no-cache'})
