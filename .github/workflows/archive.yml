@@ -138,7 +138,7 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Build lightweight covers for featured posts
+      - name: Backfill missing thumbnail images
         if: github.event_name == 'push' && github.event.head_commit.message == 'Build featured previews'
         continue-on-error: true
         env:

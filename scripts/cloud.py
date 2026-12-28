@@ -179,50 +179,87 @@ def backup(rows,settings,seconds=220,owner=""):
     print('Mobile media finished:',done,'deferred:',errors)
 
 def make_covers(rows,cfg,hidden,categories,linked):
-    # Store only first-frame thumbnails here. Do not mark missing originals backed up.
-    path=ROOT/'popular.json'
-    if not path.exists():return
-    hot=set(json.loads(path.read_text())['ids'])
-    skip=cfg.get('skip',{})
-    pick=cfg.get('pick',{})
+    """Generate one small still per missing post. Never save the remote video."""
+    from concurrent.futures import ThreadPoolExecutor
+    from collections import Counter
+    from threading import Event
     initial=os.getenv('COVERS_ONLY')=='true'
-    deadline=time.monotonic()+(155 if initial else 180)
-    done=failed=0
-    def priority(p):
-        return (p['id'] not in hot, bool(p.get('media')), -int(p.get('date','').replace('-','') or 0))
-    for post in sorted(rows,key=priority):
+    end=time.monotonic()+(1850 if initial else 620)
+    hot=set(json.loads((ROOT/'popular.json').read_text())['ids'])
+    unavailable=set(json.loads(Path('scripts/visibility-checks.json').read_text()))
+    skips=set(cfg.get('skip',{}))
+    picks=set(cfg.get('pick',{}))
+    stop=Event()
+    media_types={'VIDEO','CAROUSEL','CAROUSEL_ALBUM','IMAGE'}
+    def wanted(p):
+        root=p['id']
+        if root not in linked or root in hidden or root in unavailable or root in skips:return False
+        if (cfg.get('only') or categories.get(root)=='habits') and root not in picks:return False
+        if p.get('media') or p.get('featureThumb') or p.get('media_type') not in media_types:return False
+        return True
+    queue=sorted(filter(wanted,rows),key=lambda p:p.get('timestamp',''),reverse=True)
+    queue.sort(key=lambda p:p['id'] not in hot)
+    if not queue:return
+    print('Missing thumbnail sources:',len(queue),flush=True)
+    thumbs=True
+    def lookup(key):
+        nonlocal thumbs
+        fields='id,media_type,media_url,children'
+        if thumbs:
+            try:return graph(numeric(key),fields=fields+',thumbnail_url')
+            except RuntimeError as exc:
+                if 'HTTP 400' not in str(exc):raise
+                node=graph(numeric(key),fields=fields)
+                thumbs=False
+                return node
+        return graph(numeric(key),fields=fields)
+    def generate(post):
         root=post['id']
-        if (root not in hot and root not in linked) or root in hidden or root in skip:continue
-        if (cfg.get('only') or categories.get(root)=='habits') and root not in pick:continue
-        if time.monotonic()>deadline or done>=(35 if initial else 65) or failed>=6:break
-        asset=next(iter(post.get('media',[])),None)
-        if asset and (asset.get('thumb') or not asset.get('video')):continue
-        if not asset and (post.get('featureThumb') or not post.get('pending')):continue
+        if stop.is_set() or time.monotonic()>=end:return 'later'
         try:
+            node=lookup(post.get('api_id') or root)
+            children=node.get('children') or {}
+            parts=children.get('data',[]) if isinstance(children,dict) else children
+            part=parts[0] if parts else node
+            mid=numeric(part['id'])
+            if not part.get('media_url') and not part.get('thumbnail_url'):part=lookup(mid)
             with tempfile.TemporaryDirectory() as tmp:
-                if asset:
-                    if not re.fullmatch(r'media/[0-9]+[.](mp4|mov|webm)',asset['src']):continue
-                    src=ROOT/asset['src']
-                    mid=numeric(src.stem)
-                else:
-                    node=graph(numeric(post.get('api_id') or root),fields='id,media_type,media_url,children')
-                    children=node.get('children') or {}
-                    parts=children.get('data',[]) if isinstance(children,dict) else children
-                    part=parts[0] if parts else node
-                    mid=numeric(part['id'])
-                    raw=get_asset(part,[90000000,deadline],Path(tmp))
-                    src=Path(tmp)/Path(raw['src']).name
-                thumb=Path(tmp)/(mid+'-sm.webp')
-                encode(src,thumb,480)
-                url=send(thumb,root,root)
-                if asset:asset['thumb']=url
-                else:post['featureThumb']=url
-                done+=1
+                dest=Path(tmp)/(mid+'-sm.webp')
+                def convert(source):
+                    raw=get_asset(source,[90000000,end],Path(tmp))
+                    encode(Path(tmp)/Path(raw['src']).name,dest,420)
+                if part.get('thumbnail_url'):
+                    try:convert(dict(id=mid,media_url=part['thumbnail_url']))
+                    except (OSError,RuntimeError,ValueError,KeyError,subprocess.SubprocessError):
+                        convert(part)
+                else:convert(part)
+                if stop.is_set():return 'later'
+                post['featureThumb']=send(dest,root,root)
+                return 'saved'
         except error.HTTPError as exc:
-            if exc.code in (401,403,423,507):break
-            failed+=1
-        except (ValueError,RuntimeError,KeyError,OSError,subprocess.SubprocessError):failed+=1
-    print('Featured thumbnails:',done,'deferred:',failed,flush=True)
+            if exc.code in (401,423,507,429):stop.set()
+            return 'http'+str(exc.code)
+        except RuntimeError as exc:
+            if 'HTTP 429' in str(exc):stop.set()
+            return 'api'+str(exc).split('.')[0][:18]
+        except (OSError,ValueError,TypeError,IndexError,KeyError,subprocess.SubprocessError) as exc:
+            return type(exc).__name__
+    counts=Counter()
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for offset in range(0,len(queue),60):
+            if stop.is_set() or time.monotonic()>=end:break
+            batch=Counter(pool.map(generate,queue[offset:offset+60]))
+            counts.update(batch)
+            print('Thumbnail progress',dict(counts),flush=True)
+            if batch['saved']==0 and batch['http403']>=10:break
+            if counts['saved']==0 and offset>=120:break
+            if offset%300==0:
+                checkpoint=json.loads(INDEX.read_text())
+                done={x['id']:x['featureThumb'] for x in queue if x.get('featureThumb')}
+                for x in checkpoint['posts']:
+                    if x['id'] in done:x['featureThumb']=done[x['id']]
+                INDEX.write_text(json.dumps(checkpoint,ensure_ascii=False,indent=2)+'\n')
+    print('Remaining source thumbnails:',len(queue)-counts['saved'],flush=True)
 
 def config(doc):
     req=request.Request(PROJECT+'/rest/v1/yushi_archive_edits?id=eq.1&select=state',headers={'apikey':doc['comments']['key'],'Cache-Control':'no-cache'})
