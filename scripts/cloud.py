@@ -191,11 +191,14 @@ def make_covers(rows,cfg,hidden,categories,linked):
     picks=set(cfg.get('pick',{}))
     stop=Event()
     media_types={'VIDEO','CAROUSEL','CAROUSEL_ALBUM','IMAGE'}
+    blank_ids=set(["18044035880061287","18020905289346208","18054010706350080","18066791809830964","18040827419565034","18149943184399424","17903624838289173","18043825285955857","18066135505762221","18104716123577678","17882583183213758","18087731464735650","17850565488398449","18351332449150817","18177374302349756","18128191483440479","18061153118280653","18055518899142355","17864222850643764","18111892285887871","18061487060193663","17942874750227005","18058108706603454","17850497718355764","18393011626094955","18103133308678805","18068836010112158","18483396214063220","18035819051405126","18026577065441157","18116890337022191","18145966357383142","18010612154722216"])
+    def blank(p):
+        return (p.get('featureThumb') or '').removeprefix(BASE).split('-sm.')[0] in blank_ids
     def wanted(p):
         root=p['id']
         if root not in linked or root in hidden or root in unavailable or root in skips:return False
         if (cfg.get('only') or categories.get(root)=='habits') and root not in picks:return False
-        if p.get('media') or p.get('featureThumb') or p.get('media_type') not in media_types:return False
+        if p.get('media') or (p.get('featureThumb') and not blank(p)) or p.get('media_type') not in media_types:return False
         return True
     queue=sorted(filter(wanted,rows),key=lambda p:p.get('timestamp',''),reverse=True)
     queue.sort(key=lambda p:p['id'] not in hot)
@@ -241,6 +244,15 @@ def make_covers(rows,cfg,hidden,categories,linked):
                                 raise ValueError(reason)
                         if not dest.exists() or not 0<dest.stat().st_size<=1000000 or dest.read_bytes()[8:12]!=b'WEBP':
                             raise ValueError('bad still')
+                        def flat():
+                            frame=subprocess.run(['ffmpeg','-v','error','-nostdin','-threads','1','-filter_threads','1','-i',str(dest),'-vf','scale=36:36','-frames:v','1','-pix_fmt','gray','-f','rawvideo','pipe:1'],capture_output=True,timeout=15).stdout
+                            return len(frame)!=1296 or max(frame)-min(frame)<24
+                        if flat():
+                            if not raw.get('video'):raise ValueError('flat')
+                            for t in ('0.85','2.5','0.25','5'):
+                                res=subprocess.run(['ffmpeg','-nostdin','-v','error','-threads','1','-filter_threads','1','-protocol_whitelist','file,pipe','-ss',t,'-i',str(src),'-map','0:v:0','-an','-sn','-dn','-map_metadata','-1','-vf',"scale='min(420,iw)':'min(420,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2:in_range=auto:out_range=full,format=bgra,setsar=1",'-frames:v','1','-c:v','libwebp','-quality','78','-threads','1','-y',str(dest)],capture_output=True,timeout=40)
+                                if not res.returncode and dest.exists() and 0<dest.stat().st_size<1000000 and not flat():break
+                            else:raise ValueError('flat')
                 # Retry only material belonging to this post.
                 for candidate in (parts or [node])[:4]:
                     try:
@@ -262,6 +274,8 @@ def make_covers(rows,cfg,hidden,categories,linked):
                         last=exc
                 else:raise last
                 if stop.is_set():return 'later'
+                if blank(post):
+                    dest=dest.rename(dest.with_name(root+'0002-sm.webp'))
                 post['featureThumb']=send(dest,root,root)
                 return 'saved'
         except error.HTTPError as exc:
@@ -271,7 +285,7 @@ def make_covers(rows,cfg,hidden,categories,linked):
             if 'HTTP 429' in str(exc):stop.set()
             return 'api'+str(exc).split('.')[0][:18]
         except (OSError,ValueError,TypeError,IndexError,KeyError,subprocess.SubprocessError) as exc:
-            if isinstance(exc,ValueError) and str(exc) in ('invalid data','moov atom','decoder','color','unsupported','filter','dimensions','encoder','decode','bad still','file limit'):return str(exc)
+            if isinstance(exc,ValueError) and str(exc) in ('invalid data','moov atom','decoder','color','unsupported','filter','dimensions','encoder','decode','flat','bad still','file limit'):return str(exc)
             return type(exc).__name__
     counts=Counter()
     with ThreadPoolExecutor(max_workers=6) as pool:
