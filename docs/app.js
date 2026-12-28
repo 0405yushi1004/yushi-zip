@@ -544,6 +544,7 @@ function inlineThread(url){
  return ''
 }
 function openPost(p,url=p.url){
+ if(quickFolders.active())return detail(p,true,url)
  if(p.threadsFirst&&allowed(url)){
   window.open(url,'_blank','noopener,noreferrer')
   return
@@ -551,6 +552,7 @@ function openPost(p,url=p.url){
  detail(p)
 }
 function detail(p,loadFirst=false,url=p?.url){
+ quickFolders.track(p)
  if(!p)return
  if(!p.threadsFirst)return archiveDetail(p,loadFirst)
  const parts=p.parts||[p], roots=new Set(parts.filter(x=>!x.reply).map(x=>x.url)),seen=new Set()
@@ -597,6 +599,7 @@ function detail(p,loadFirst=false,url=p?.url){
  show(i)
 }
 function archiveDetail(p,loadFirst=false){
+ quickFolders.track(p)
  if(p.categoryId==='habits')return openDialog(quickFolders.picker(p)+habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="none" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
@@ -736,7 +739,7 @@ tagWrap.textContent='#list .entry .foot,#list .habitTools{flex-wrap:wrap}#list .
 document.head.append(tagWrap)
 const quickFolders=(()=>{
  const KEY='yushiOwnerSessionV1', DEVICE='yushi-zip.owner.device.v1'
- let record,overrides,hiddenIds,enabled=false,saving=false,timer,invalidated=false
+ let record,overrides,hiddenIds,enabled=false,saving=false,timer,invalidated=false,checking=false,viewed
  const read=(store,key)=>JSON.parse(store.getItem(key)||'null')
  async function authorize(){
   const old=read(sessionStorage,KEY), device=read(localStorage,DEVICE)
@@ -762,7 +765,7 @@ const quickFolders=(()=>{
  }
  function disable(){
   invalidated=true;enabled=false
-  document.querySelectorAll('.quickFolder').forEach(el=>el.remove())
+  document.querySelectorAll('.quickFolder,.ownerOn').forEach(el=>el.remove())
  }
  function notice(message){
   let el=$('#folderSaved')
@@ -790,15 +793,22 @@ const quickFolders=(()=>{
   try{
    const token=await authorize()
    if(!token){notice('請到站主管理重新登入。');disable();return}
-   const next=structuredClone(record.state)
+   const latest=await Yushi.load(archive)
+   if(latest.revision!==record.revision){
+    const target=state=>[state.edits?.[p.id],state.groups?.filter(g=>g.members.includes(p.id)),state.folders,state.trash,state.removed]
+    if(JSON.stringify(target(latest.state))!==JSON.stringify(target(record.state))){
+     notice('這篇或分類設定已變動，請重新整理後再改。');return
+    }
+   }
+   const next=structuredClone(latest.state)
    // Visibility filtering can leave one member of an existing group on screen.
    const group=next.groups?.find(g=>p.groupId?g.id===p.groupId:g.members.includes(p.id))
    if(p.groupId&&!group)throw Error()
    next.edits??={}
    const edit=group?(group.edit??={}):(next.edits[p.id]??={})
    edit.categoryId=id;delete edit.category
-   const rows=await Yushi.request(archive,'/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(record.revision),{
-    method:'PATCH',token,headers:{Prefer:'return=representation'},body:{state:next,revision:Number(record.revision)+1}
+   const rows=await Yushi.request(archive,'/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(latest.revision),{
+    method:'PATCH',token,headers:{Prefer:'return=representation'},body:{state:next,revision:Number(latest.revision)+1}
    })
    if(!Array.isArray(rows)||rows.length!==1){notice('設定已更新，這次未儲存。請重新整理後再改。');return}
    record=rows[0]
@@ -823,18 +833,24 @@ const quickFolders=(()=>{
   try{
    const signed=()=>!!(sessionStorage.getItem(KEY)||localStorage.getItem(DEVICE))
    window.addEventListener('pageshow',e=>{if(e.persisted&&(enabled||signed()))location.reload()})
-   if(!signed())return
+   if(!signed()){
+    window.addEventListener('storage',e=>{if(e.key===DEVICE&&e.newValue&&!enabled&&!checking)location.reload()})
+    return
+   }
+   checking=true
    window.addEventListener('storage',e=>{if(e.key===DEVICE&&!e.newValue)disable()})
-   if(!await authorize())return
+   if(!await authorize()){notice('未取得站主權限，請到頁尾的站主管理重新登入。');return}
    record=saved;overrides=edits;hiddenIds=hidden;enabled=true
    const style=document.createElement('style')
    style.textContent='.quickFolder{display:flex;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
    document.head.append(style)
+   if(viewed&&$('dialog').open&&$('article .originBar,article .detail-board,article .habitRow')&&!$('article .quickFolder'))$('article').insertAdjacentHTML('afterbegin',picker(viewed))
+   $('#brand').insertAdjacentHTML('afterend','<small class="ownerOn" style="color:#395576;font-size:12px">站主編輯中</small>')
    document.addEventListener('change',change)
    render(cap,$('#list').querySelectorAll('.entry,.habitRow').length)
-  }catch{disable()}
+  }catch{disable();notice('站主登入驗證未完成，請到站主管理重新登入。')}finally{checking=false}
  }
- return {picker,init}
+ return {picker,init,active:()=>enabled||checking,track:p=>{viewed=p}}
 })()
 
 function rebuildPosts(edits,state){
