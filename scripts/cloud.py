@@ -197,7 +197,10 @@ def make_covers(rows,cfg,hidden,categories,linked):
     def wanted(p):
         root=p['id']
         if root not in linked or root in hidden or root in unavailable or root in skips:return False
-        if (cfg.get('only') or categories.get(root)=='habits') and root not in picks:return False
+        # Keep trivia title-only in its folder. The home page needs a still
+        # for each individually qualifying source, including inside a group.
+        if cfg.get('only') and root not in picks:return False
+        if categories.get(root)=='habits' and root not in hot and root not in picks:return False
         if p.get('media') or (p.get('featureThumb') and not blank(p)) or p.get('media_type') not in media_types:return False
         return True
     queue=sorted(filter(wanted,rows),key=lambda p:p.get('timestamp',''),reverse=True)
