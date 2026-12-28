@@ -5,7 +5,21 @@
 <meta name="description" content="勇志存檔室 ・ 整理 @yucherieno_ 的翻譯、簽售、直播、物料與飯拍。">
 <title>ꕤꔛ‬꒰猫に関するすべて꒱ꔛ‬ꕤ‬</title>
 
-<link rel="stylesheet" href="title.css?v=desk4"><link rel="stylesheet" href="controls.css?v=desk3"><link rel="stylesheet" href="style.css?v=cloud5"><style id="sky-blush">
+<link rel="preconnect" href="https://celnrhxknhpprixkrztm.supabase.co" crossorigin>
+<link rel="preconnect" href="https://www.threads.com">
+<script>
+window.archiveReady=(async()=>{
+ if('DecompressionStream' in window){
+  try{
+   const res=await fetch('archive.bin',{cache:'no-cache'})
+   if(res.ok)return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
+  }catch{}
+ }
+ return (await fetch('archive.json',{cache:'no-cache'})).json()
+})()
+window.archiveReady.catch(()=>{})
+</script>
+<link rel="stylesheet" href="title.css?v=desk4" media="print" onload="this.media='all'"><link rel="stylesheet" href="controls.css?v=desk3"><link rel="stylesheet" href="style.css?v=cloud5"><style id="sky-blush">
 body{--ink:#263f53;--muted:#385367;--accent:#365775;--line:#d6e2e9;background-attachment:fixed}
 main{max-width:960px}
 header,#tools a,#brand,#tools button,#hero h1,#hero .sub,#count strong,.grid .info h3,.grid .info .excerpt,article p,article h2{color:#263f53}
@@ -91,6 +105,11 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 .originActions{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}
 .entry .originActions .localEntry{margin:0}
 article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max-height:780px;border:0;border-radius:14px;background:white}
+#originView{position:relative}
+.threadWait{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;text-align:center;gap:12px;background:#f5faff;color:#365775;border-radius:14px}
+.threadWait img{max-height:34vh;max-width:100%;width:auto;margin:auto;border-radius:12px}
+#list .entry{content-visibility:auto;contain-intrinsic-block-size:auto 300px}
+@media(max-width:700px){dialog::backdrop,main #desk nav{backdrop-filter:none}}
 </style><body>
 
 <main>
@@ -105,13 +124,14 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 <section id="options" hidden></section>
 <div id="guide" hidden></div><div id="folderDescription" hidden></div><div id="featured" hidden></div><section id="folderRow" hidden aria-label="分類隨機輪播"></section>
 <div id="tagShelf" hidden></div>
-<div id="count" aria-live="polite"></div>
+<div id="count" aria-live="polite">正在打開 Yushi.zip…</div>
 <div id="list"></div><button id="browseAll" hidden></button>
 <button id="morePosts" hidden>繼續看 ↓</button><div id="pager" hidden></div></div>
 </section>
 <footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a></footer>
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
-<script src="controls.js?v=desk3"></script><script src="curation.js?v=retainThumb"></script>
-<script src="app.js?v=visibility1"></script>
+<script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
+<script src="app.js?v=fast2"></script>
 </body></html>
+

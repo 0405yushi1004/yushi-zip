@@ -39,8 +39,8 @@ const Yushi = (() => {
   const m=p.poster||p.media?.find(x=>x.src===p.cover)||p.media?.[0];
   if(!validMedia(m))return '';
   const style=frameStyle(p.frame?.src===m.src?p.frame:null);
-  const small=cached(m.thumb)||isUpload(m.thumb)?m.thumb:null;
-  const img=small?'<img loading="lazy" alt="" src="'+small+'" style="'+style+'">':m.video?'<video muted playsinline preload="metadata" src="'+m.src+'#t=0.1" style="'+style+'"></video>':'<img loading="lazy" alt="" src="'+m.src+'" style="'+style+'">';
+  const small=cached(m.thumb)||isUpload(m.thumb)||/^media\/\d+_tile\.webp$/.test(m.thumb)?m.thumb:null;
+  const img=small?'<img decoding="async" loading="lazy" alt="" src="'+small+'" style="'+style+'">':m.video?'<video muted playsinline preload="metadata" src="'+m.src+'#t=0.1" style="'+style+'"></video>':'<img decoding="async" loading="lazy" alt="" src="'+m.src+'" style="'+style+'">';
   return '<span class="thumb framed'+(m.video?' clip':'')+'">'+img+'</span>';
  }
  const key=x=>String(x).normalize('NFKC').toLowerCase();
@@ -53,8 +53,11 @@ const Yushi = (() => {
   return out;
  }
  const parseTags=value=>tags(value.split(/[\s,，、#＃]+/u));
+ const searchIndex=new WeakMap();
  function match(p,q){
-  const body=key([p.text,...(p.parts||[]).map(x=>x.text),p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
+  if(!q)return true;
+  const body=searchIndex.get(p)??key([p.text,...(p.parts||[]).map(x=>x.text),p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
+  if(Object.isFrozen(p))searchIndex.set(p,body);
   return key(q).trim().split(/\s+/).every(w=>w.startsWith('#')?p.tags.some(t=>key(t)===w.slice(1)):body.includes(w));
  }
  function localTime(p){
@@ -166,3 +169,4 @@ const Yushi = (() => {
 
 
 if(typeof module!=='undefined'&&module.exports)module.exports=Yushi;
+

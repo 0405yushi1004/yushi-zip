@@ -179,6 +179,10 @@ jobs:
           git restore --source=HEAD --staged --worktree -- docs scripts/removed-aliases.json scripts/threads-progress.json
           git clean -fd -- docs/media
           git checkout --detach origin/main
+      - name: Build lightweight browsing files
+        run: |
+          command -v ffmpeg || (sudo apt-get -o Acquire::Retries=2 update -qq && sudo apt-get -y --no-install-recommends install ffmpeg) || echo "Using original covers"
+          python3 scripts/build_previews.py
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs

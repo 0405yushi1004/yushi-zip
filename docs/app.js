@@ -37,7 +37,13 @@ function ui(){
  if(Yushi.fonts[fontIndex])$('#hero h1').style.fontFamily=Yushi.fonts[fontIndex]
  $('.search').innerHTML='<label>'+icon('search')+'<input type="search" placeholder="搜尋貼文、關鍵字、標籤" aria-label="搜尋"></label><button class="filter" aria-label="日期與標籤" aria-expanded="'+!$('#options').hidden+'">'+icon('filter')+'</button>'
  $('input').value=q
- $('input').oninput=e=>{q=e.target.value;render()}
+ let typing
+ $('input').oninput=e=>{
+  clearTimeout(typing)
+  q=e.target.value
+  if(!e.isComposing)typing=setTimeout(()=>render(),100)
+ }
+ $('input').oncompositionend=e=>{clearTimeout(typing);q=e.target.value;typing=setTimeout(()=>render(),100)}
  $('.filter').onclick=()=>{$('#options').hidden=!$('#options').hidden;$('.filter').setAttribute('aria-expanded',!$('#options').hidden)}
  $('nav').innerHTML=cats.map((c,i)=>'<button data-cat="'+esc(c)+'" style="--folder:'+colors[i%6]+'">'+icon('folder')+'<span>'+esc(c)+'</span></button>').join('')
  $('nav').insertAdjacentHTML('beforeend','<button id="wallTab" aria-controls="wall" aria-pressed="false" style="--folder:#d6c7ff">'+icon('folder')+'<span>'+esc(words.boardName)+'</span></button>')
@@ -175,18 +181,9 @@ let coverIndex=new Map()
 function coverErrors(e){
  const thumb=e.target.closest?.('.framed')
  if(!thumb||!thumb.isConnected)return
- if(thumb.closest('#folderRow')){
-  thumb.outerHTML=tileFallback(1)
-  return
- }
- if(deckKey==='全部'){
-  const url=e.target.getAttribute('src')
-  if(url&&!unavailable.has(url)){
-   unavailable.add(url)
-   deckKey=null
-   render()
-  }
- }else if(thumb.closest('#featured'))thumb.outerHTML=tileFallback(1)
+ const url=e.target.getAttribute('src')
+ if(url)unavailable.add(url)
+ thumb.outerHTML=tileFallback(1)
 }
 function singlePin(p){
  for(const part of p.parts||[]){
@@ -307,6 +304,8 @@ function downloadHabits(){
  a.download='Yushi.zip-貓的瑣事.html'
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
+const tagLists=new Map()
+let lastShelf
 function render(page=0){
  observer?.disconnect();observer=null
  const stream=cat==='全部'||cat==='最新'
@@ -334,9 +333,15 @@ function render(page=0){
  // Folder pagination remains stable while its carousel advances.
  const total=result.length
  const shelf=$('#tagShelf')
- const visibleTags=Yushi.tags(posts.filter(x=>stream||x.category===cat).flatMap(x=>x.tags))
+ const group=stream?'':cat
+ if(!tagLists.has(group))tagLists.set(group,Yushi.tags(posts.filter(x=>stream||x.category===cat).flatMap(x=>x.tags)))
+ const visibleTags=tagLists.get(group)
+ const shelfKey=JSON.stringify([group,tag])
+ if(lastShelf!==shelfKey){
+ lastShelf=shelfKey
  shelf.hidden=!visibleTags.length&&!tag
  shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(tagLink).join('')
+ }
  $('#browseAll').textContent='查看最新及全部存檔　↗'
  const heading=compact?'精選貼文':liked?'我的收藏':cat!=='全部'?esc(cat):'篩選結果'
  const description=$('#folderDescription')
@@ -495,7 +500,21 @@ function detail(p,loadFirst=false,url=p?.url){
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox')
   frame.allowFullscreen=true
   frame.src=host.firstElementChild.dataset.embed
-  host.replaceChildren(frame)
+  const wait=document.createElement('div')
+  wait.className='threadWait'
+  wait.setAttribute('role','status')
+  const preview=row.media?.[0]?.thumb||coverIndex.get(String(row.id))
+  if(preview&&Yushi.validMedia({src:preview})){
+   const img=new Image()
+   img.alt=''
+   img.src=preview
+   img.onerror=()=>img.remove()
+   wait.append(img)
+  }
+  wait.append('正在載入 Threads 原文…')
+  const slow=setTimeout(()=>wait.remove(),7000)
+  frame.onload=()=>{clearTimeout(slow);wait.remove()}
+  host.replaceChildren(frame,wait)
  }
  const i=Math.max(0,rows.findIndex(row=>row.url===url))
  if(picker){picker.value=String(i);picker.onchange=()=>show(Number(picker.value))}
@@ -503,7 +522,7 @@ function detail(p,loadFirst=false,url=p?.url){
 }
 function archiveDetail(p,loadFirst=false){
  if(p.categoryId==='habits')return openDialog(habitRow(p))
- const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="metadata" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
+ const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="none" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
  const firstLine=displayText(body[0]||{}).trim().split(/\r?\n/)[0]||''
  const heading=displayText({text:p.title}).trim()
@@ -636,13 +655,23 @@ function applyVisibility(data,state,ids){
  return {...state,groups,edits}
 }
 async function start(){
- archive=await (await fetch('archive.json',{cache:'no-store'})).json()
- const edits=archive.demo?{}:await (await fetch('overrides.json',{cache:'no-store'})).json()
- let state=Yushi.clean; let offline=false; if(!archive.demo&&configured()){try{state=(await Yushi.load(archive)).state}catch{offline=true}}
+ const read=async path=>(await fetch(path,{cache:'no-cache'})).json()
+ const pins=fetch('popular.json',{cache:'no-cache',signal:AbortSignal.timeout(4000)})
+  .then(r=>r.ok?r.json():null).catch(()=>null)
+ const visibility=read('visibility.json')
+ const overrides=read('overrides.json')
+ const [data,edits,hidden]=await Promise.all([window.archiveReady,overrides,visibility])
+ archive=data
+ let state=Yushi.clean,offline=false
+ if(!archive.demo&&configured()){
+  const [config,inbox]=await Promise.allSettled([Yushi.load(archive),Yushi.inbox(archive)])
+  if(config.status==='fulfilled')state=config.value.state
+  else offline=true
+  if(inbox.status==='fulfilled')archive.approvedText=inbox.value.map(x=>x.item)
+ }
  words={...Yushi.prompts,...state.boardWords}
  fontIndex=Number(state.headingFont)||0
- if(!archive.demo&&configured())try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{console.warn('無法載入已公開的文字貼文')}
- if(!archive.demo)state=applyVisibility(archive,state,await (await fetch('visibility.json',{cache:'no-store'})).json())
+ if(!archive.demo)state=applyVisibility(archive,state,hidden)
  const list=Yushi.folders(state)
  habitsName=list.find(f=>f.id==='habits')?.name||''
  if(location.hash==='#habits'&&habitsName)cat=habitsName
@@ -651,10 +680,8 @@ async function start(){
  if(!$('#guide'))$('#folderDescription').insertAdjacentHTML('beforebegin','<div id="guide" hidden></div>')
  if(!$('#morePosts'))$('#pager').insertAdjacentHTML('beforebegin','<button id="morePosts" hidden>繼續看 ↓</button>')
  published=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),Date.parse(p.timestamp)]))
- try{
-  const res=await fetch('popular.json',{cache:'no-store',signal:AbortSignal.timeout(4000)})
-  if(res.ok)popular=new Set((await res.json()).ids.map(String))
- }catch{}
+ const pinData=await pins
+ if(Array.isArray(pinData?.ids))popular=new Set(pinData.ids.map(String))
  descriptions=Object.assign(Object.create(null),Object.fromEntries(list.map(f=>[f.name,f.description])))
  extras=Object.assign(Object.create(null),Object.fromEntries(list.map((f,i)=>[f.name,[4,0,5,2,3,1][i%6]])))
  boardNotice=typeof state.boardNotice==='string'?state.boardNotice:''
@@ -663,6 +690,7 @@ async function start(){
  for(const p of posts){
   p.threadsFirst=Yushi.threadsFirst(p,state.backup)
   if(p.threadsFirst&&!p.poster&&Yushi.validMedia({src:p.featureThumb}))p.poster={src:p.featureThumb,video:false}
+  Object.freeze(p)
  }
  coverIndex=new Map(archive.posts.filter(x=>x.featureThumb).map(x=>[String(x.id),x.featureThumb]))
  pinDates=new Map([...archive.posts,...(archive.approvedText||[])].map(p=>[String(p.id),p.date]))
@@ -778,3 +806,4 @@ function bindShare(){
   finally{locked.forEach(x=>x.disabled=false);if(done){form.reset();switchMode('')}}
  }
 }
+
