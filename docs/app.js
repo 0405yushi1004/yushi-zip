@@ -561,7 +561,7 @@ function detail(p,loadFirst=false,url=p?.url){
   if(!x.reply){n++;r=0}
   return '<option value="'+i+'">'+(x.reply?'第 '+n+' 篇 · 補充 '+(++r):'第 '+n+' 篇')+'</option>'
  }).join('')
- openDialog(quickFolders.picker(p)+'<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button></div><div id="originView"></div>')
+ openDialog(quickFolders.picker(p)+'<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button></div>'+ (p.tags.length?'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>':'')+'<div id="originView"></div>')
  const bar=$('article .originBar'),picker=bar.querySelector('select')
  bar.querySelector('button').onclick=()=>archiveDetail(p)
  function show(i){
@@ -731,6 +731,9 @@ function applyVisibility(data,state,ids){
  return {...state,groups,edits}
 }
 // Front-end category picker. Keep the unfiltered record for revision-guarded writes.
+const tagWrap=document.createElement('style')
+tagWrap.textContent='#list .entry .foot,#list .habitTools{flex-wrap:wrap}#list .entry .foot .tags,#list .habitTags{flex:1 1 100%;flex-wrap:wrap;white-space:normal;overflow:visible;min-width:0}#list .foot .tag-link,#list .habitTags .tag-link{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left;color:#385477}#list .foot .respond{margin-left:auto}'
+document.head.append(tagWrap)
 const quickFolders=(()=>{
  const KEY='yushiOwnerSessionV1', DEVICE='yushi-zip.owner.device.v1'
  let record,overrides,hiddenIds,enabled=false,saving=false,timer,invalidated=false
