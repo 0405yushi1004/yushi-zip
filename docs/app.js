@@ -548,24 +548,6 @@ function openPost(p,url=p.url){
  }
  detail(p)
 }
-function xLinks(p,row){
- const links=new Map()
- function add(raw){
-  const href=Yushi.safeUrl(raw)
-  if(!href)return
-  const u=new URL(href)
-  if(!/^(?:(?:www|mobile)\.)?(?:x|twitter)\.com$/i.test(u.hostname))return
-  const match=u.pathname.match(/^\/(?:([a-z0-9_]{1,15})|i\/web)\/status(?:es)?\/(\d{15,22})(?:\/|$)/i)
-  if(match&&!links.has(match[2]))links.set(match[2],'https://x.com/'+(match[1]||'i/web')+'/status/'+match[2])
- }
- let active=false
- for(const part of p.parts||[p]){
-  if(!part.reply)active=part.id===row.id
-  if(active||part.id===row.id)displayText(part,add)
- }
- if(!p.members||row===p.parts?.[0])for(const c of p.credits||[])add(c.url)
- return [...links.values()].map((href,i)=>external(href,'在 X 看'+(links.size>1?' '+(i+1):'')+' ↗')).join('')
-}
 function detail(p,loadFirst=false,url=p?.url){
  if(!p)return
  if(!p.threadsFirst)return archiveDetail(p,loadFirst)
@@ -577,13 +559,12 @@ function detail(p,loadFirst=false,url=p?.url){
   if(!x.reply){n++;r=0}
   return '<option value="'+i+'">'+(x.reply?'第 '+n+' 篇 · 補充 '+(++r):'第 '+n+' 篇')+'</option>'
  }).join('')
- openDialog('<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button><span id="xLinks"></span></div><div id="originView"></div>')
+ openDialog('<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button></div><div id="originView"></div>')
  const bar=$('article .originBar'),picker=bar.querySelector('select')
  bar.querySelector('button').onclick=()=>archiveDetail(p)
  function show(i){
   const row=rows[i]
   bar.querySelector('a').href=row.url
-  $('#xLinks').innerHTML=xLinks(p,row)
   const host=$('#originView')
   host.innerHTML=inlineThread(row.url)
   const frame=document.createElement('iframe')
