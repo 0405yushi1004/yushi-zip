@@ -55,9 +55,9 @@ body{background:linear-gradient(#bde0fe 0 135px,#fff6f9 390px);background-attach
 .grid .info small b,main #desk nav [aria-pressed=true] span{background:color-mix(in srgb,#bde0fe,white 30%)}
 
 #desk nav button:nth-child(2){--folder:#fff1e6!important}
-#desk nav button:nth-child(3){--folder:#fad2e1!important}
-#desk nav button:nth-child(4){--folder:#c5dedd!important}
-#desk nav button:nth-child(5){--folder:#eddcd2!important}
+#desk nav button:nth-child(4){--folder:#fad2e1!important}
+#desk nav button:nth-child(5){--folder:#c5dedd!important}
+#desk nav button:nth-child(6){--folder:#eddcd2!important}
 #desk nav #wallTab{--folder:#fde2e4!important}
 .skyDeck{touch-action:pan-y pinch-zoom;position:relative;margin:12px 0;border-radius:20px;background:#ffffffd9;border:1px solid white;box-shadow:0 6px 16px #5266830b;color:#263f53;overflow:hidden}
 .skyDeck[hidden],.skySlide[hidden]{display:none!important}
@@ -110,6 +110,22 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 .threadWait img{max-height:34vh;max-width:100%;width:auto;margin:auto;border-radius:12px}
 #list .entry{content-visibility:auto;contain-intrinsic-block-size:auto 300px}
 @media(max-width:700px){dialog::backdrop,main #desk nav{backdrop-filter:none}}
+#desk nav #timeTab{--folder:#e6e6fa!important}
+#timeline{margin:12px 0 16px;padding:16px;border-radius:20px;background:linear-gradient(125deg,#edf7ff,#fff6fa);border:1px solid #d5e8f8;color:#2e4a66}
+.timeTop,.timeFields,.timeJump{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.timeFields,.timeJump{margin-top:10px}
+#timeline select,#timeline input{background:white;min-width:0;border:1px solid #caddf0;border-radius:12px;height:40px;padding:0 8px;color:#2e4a66;flex:1 1 0;width:0}
+#timeline #yearPick{flex-grow:1.18}
+#timeline button{padding:8px 14px;border-radius:12px;color:#274968;background:#cfe8ff;flex:none}
+#timeline #clearTime{font-size:13px;background:transparent;padding:4px 0}
+#dateHint:not(:empty){color:#8b435c;display:block;margin-top:8px}
+#timeline input::placeholder{font-size:13px;color:#59738a}
+#list .timeDay{grid-column:1/-1;font-size:15px;color:#385775;margin:8px 0 0;display:flex;align-items:center;gap:9px}
+.timeDay:before{content:'';width:9px;height:9px;background:#91c1ef;border-radius:50%;box-shadow:0 0 0 4px #e7f4ff;margin-left:4px}
+.timeDay:after{content:'';flex:1;border-top:1px dashed #bfd6eb}
+#list .timeDay~.habitRow{grid-column:1/-1}
+@media(min-width:740px){#timeline:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.timeTop,.scope,#dateHint{grid-column:1/-1}}
+@media(max-width:420px){#timeline{padding:12px}.timeFields{gap:5px}#timeline select{font-size:13px;padding:0 4px}}
 </style><body>
 
 <main>
@@ -121,7 +137,7 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 <nav aria-label="分類"></nav>
 <section id="wall" hidden></section>
 <div id="archiveView">
-<section id="options" hidden></section>
+<section id="options" hidden></section><section id="timeline" hidden aria-label="時間線搜尋"></section>
 <div id="guide" hidden></div><div id="folderDescription" hidden></div><div id="featured" hidden></div><section id="folderRow" hidden aria-label="分類隨機輪播"></section>
 <div id="tagShelf" hidden></div>
 <div id="count" aria-live="polite">正在打開 Yushi.zip…</div>
@@ -132,6 +148,7 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=fast2"></script>
+<script src="app.js?v=time1"></script>
 </body></html>
+
 
