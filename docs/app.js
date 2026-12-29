@@ -30,7 +30,7 @@ const snackArt={
  <path fill="#ff9f9d" d="M5 19q19 10 38 0l-4 22q-.5 3-4 3H13q-3.5 0-4-3Z"/><path stroke="#ffefe2" d="M10 25l2 10"/>`],
  pudding:['小布丁',`<ellipse cx="24" cy="39" rx="21" ry="6" fill="#ffeaf4"/><path fill="#ffe392" d="M7 36l5-20h24l5 20q-1 5-17 5T7 36Z"/>
  <path fill="#d38b5e" d="M11 19q1-8 13-8t13 8q0 3-5 2t-6 2q-4 2-6-2t-9-2Z"/><path d="M24 9q0-5 6-7"/><circle cx="23" cy="10" r="5" fill="#ff8396"/>`],
- pearls:['珍珠',`<g fill="#45291f" stroke="#321c16"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g>
+ pearls:['珍珠',`<g fill="#a5745e" stroke="#f4dac6"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g>
  <path stroke="#f9d6b7" stroke-width="3" d="M17 14q1-4 5-5M7 29q1-4 4-5m16 5q1-4 4-5"/>`],
  cheese:['起司球',`<g fill="#ffd682"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g><path stroke="white" d="M17 14q1-4 5-5M7 29q1-4 4-5m16 5q1-4 4-5"/><path stroke="#e8ae7f" d="M17 33h1m19 0h1m-10-19h1"/>`]
 }
