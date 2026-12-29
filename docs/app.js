@@ -6,7 +6,7 @@ const snackArt={
  <path fill="#f6ce9f" stroke="none" d="M10 19q6 2 14 0t14 0l-3 22-2 1H15l-2-2z"/>
  <rect x="6" y="11" width="36" height="6" rx="3" fill="#ffe1ec"/>
  <path stroke="#fff" d="M14 20l1 7"/>
- <g stroke="none" fill="#45291f">${[[17,37],[23,39],[29,34],[33,39],[20,32]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.65"/>').join('')}</g></g>`],
+ <g stroke="none" fill="#906963">${[[17,37],[23,39],[29,34],[33,39],[20,32]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.65"/>').join('')}</g></g>`],
  hot:['火雞麵',`<path fill="#ff8970" d="M15 20Q9 13 17 7q0 5 4 4l4-10q8 5 6 12l5-5q4 6-1 13Z"/><path fill="#ffe296" stroke="none" d="M20 18q-2-4 5-9l4 9"/>
  <path fill="#37343e" stroke="#a39aa7" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
  <path stroke="#fff0c5" stroke-width="3" d="M12 26h24M15 39h18"/>
@@ -30,6 +30,8 @@ const snackArt={
  <path fill="#ff9f9d" d="M5 19q19 10 38 0l-4 22q-.5 3-4 3H13q-3.5 0-4-3Z"/><path stroke="#ffefe2" d="M10 25l2 10"/>`],
  pudding:['小布丁',`<ellipse cx="24" cy="39" rx="21" ry="6" fill="#ffeaf4"/><path fill="#ffe392" d="M7 36l5-20h24l5 20q-1 5-17 5T7 36Z"/>
  <path fill="#d38b5e" d="M11 19q1-8 13-8t13 8q0 3-5 2t-6 2q-4 2-6-2t-9-2Z"/><path d="M24 9q0-5 6-7"/><circle cx="23" cy="10" r="5" fill="#ff8396"/>`],
+ pearls:['珍珠',`<g fill="#45291f" stroke="#321c16"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g>
+ <path stroke="#f9d6b7" stroke-width="3" d="M17 14q1-4 5-5M7 29q1-4 4-5m16 5q1-4 4-5"/>`],
  cheese:['起司球',`<g fill="#ffd682"><circle cx="24" cy="16" r="12"/><circle cx="14" cy="30" r="12"/><circle cx="34" cy="30" r="12"/></g><path stroke="white" d="M17 14q1-4 5-5M7 29q1-4 4-5m16 5q1-4 4-5"/><path stroke="#e8ae7f" d="M17 33h1m19 0h1m-10-19h1"/>`]
 }
 const menuSnacks=['boba','hot','tea','ramen','fries']
@@ -288,7 +290,7 @@ function softenTitle(heading){
  }))
 }
 function ui(){
- $('#brand').innerHTML=snack('cheese')+' yushi.zip'
+ $('#brand').innerHTML=snack('pearls')+' yushi.zip'
  const profile=archive.account?external('https://www.threads.com/@'+encodeURIComponent(archive.account),icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')):'<button id="example">'+icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')+'</button>'
  $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('heart')+'</button>'+profile
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
