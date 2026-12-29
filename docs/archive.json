@@ -16,7 +16,24 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhiK927I_sP",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18219736360369285",
+          "date": "2026-12-29",
+          "timestamp": "2026-12-29T21:24:23+08:00",
+          "title": "是261023開售的 1101在oy上架 非常新😙",
+          "text": "是261023開售的 1101在oy上架 非常新😙",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhiLYwto9Ka",
+          "media": [],
+          "pending": false,
+          "media_type": "TEXT_POST",
+          "directAuthor": true
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17945473716126278-sm.webp"
     },
     {
       "id": "18477975106189866",
