@@ -8,7 +8,7 @@ const snackArt={
  <path stroke="#fff" d="M14 20l1 7"/>
  <g stroke="none" fill="#906963">${[[17,37],[23,39],[29,34],[33,39],[20,32]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.65"/>').join('')}</g></g>`],
  hot:['火雞麵',`<path fill="#ff8970" d="M15 20Q9 13 17 7q0 5 4 4l4-10q8 5 6 12l5-5q4 6-1 13Z"/><path fill="#ffe296" stroke="none" d="M20 18q-2-4 5-9l4 9"/>
- <path fill="#ef7774" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
+ <path fill="#37343e" stroke="#a39aa7" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
  <path stroke="#fff0c5" stroke-width="3" d="M12 26h24M15 39h18"/>
  <rect x="4" y="16" width="40" height="6" rx="3" fill="#ffca8f"/>
  <path stroke="#fff9e7" stroke-width="2.8" d="M13 32q3-5 6 0t6 0t6 0t5 0"/>`],
@@ -222,7 +222,7 @@ let habitsName='',observer=null
 let popular=new Set(),published=new Map()
 const isPinned=p=>(p.members||[p.id]).some(id=>popular.has(String(id)))
 const publishedAt=p=>Math.max(...(p.members||[p.id]).map(id=>published.get(String(id))||Date.parse(p.timestamp)||0))
-const pinIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3l-1.5 1v5l3.5 3v1H5v-1l3.5-3V7L7 6z" fill="#ffccd9"/><path d="M12 16v6"/></svg>'
+const starIcon='<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:none"><path d="M10.9 3.1Q12 .9 13.1 3.1l2.6 5.1 5.6.9q2.3.3.6 2l-4 4 .9 5.5q.4 2.3-1.7 1.2L12 19.2l-5.1 2.6q-2.1 1.1-1.7-1.2l.9-5.5-4-4q-1.7-1.7.6-2l5.6-.9Z" fill="#ffe597" stroke="#dda765" stroke-width="1.45"/></svg>'
 // Monday at 00:00 in Taipei, independent of the visitor's time zone.
 function weeklySet(pool, now=Date.now()){
  const size=Math.min(5,pool.length)
@@ -309,7 +309,7 @@ function homeDecks(list){
 }
 function featureSlides(featured,turn,root=$('#featured'),label=cat){
  const home=label==='全部'
- const badge=home?'<span class="pinned" aria-label="置頂">'+pinIcon+'</span>':'<b>'+esc(label)+'</b>'
+ const badge=home?'<span class="pinned" aria-label="置頂">'+starIcon+'</span>':'<b>'+esc(label)+'</b>'
  const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
