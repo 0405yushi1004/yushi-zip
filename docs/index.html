@@ -129,7 +129,51 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 #list .timeDay~.habitRow{grid-column:1/-1}
 @media(min-width:740px){#timeline:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.timeTop,.scope,#dateHint{grid-column:1/-1}}
 @media(max-width:420px){#timeline{padding:12px}.timeFields{gap:5px}#timeline select{font-size:13px;padding:0 4px}}
-</style><body>
+</style>
+<style id="pastel-archive">
+body{
+ --ink:#55637b;--muted:#666e82;--accent:#586b88;--rose:#885f76;
+ --line:#bbc2d74f;--mist:#dfecfa94;--blush:#f6dee88c;--lilac:#ede7f5ae;
+ --paper:#fffbfd;
+ background:radial-gradient(ellipse 68% 290px at 94% 0%,#fff8fc70,transparent),
+ linear-gradient(180deg,#dbedfc 0,#e4f2fd 145px,#f4f3fc 326px,#fff7fa 570px,#fff9fb 100%);
+ background-attachment:fixed;color:var(--ink)
+}
+header,#brand,#tools a,#tools button,#hero .sub,main #desk nav button span,#count strong,.search button,.search svg,.search input{color:var(--accent)}
+body #hero h1.cloudTitle{color:#5c7190;text-shadow:0 1px 2px #fff9}
+body #hero .cloudTitle .flourish,#hero em,#hero:before,#hero:after{color:#bd93a9}
+#hero .sub{letter-spacing:2.8px}
+#brand{font-weight:600}
+.search label,.search button{background:#fffdff85;border:1px solid #ffffff96;box-shadow:none}
+.search input::placeholder,#timeline input::placeholder,#shareForm :is(textarea,input)::placeholder{color:var(--muted);opacity:1}
+main #desk nav [aria-pressed=true] span{color:#586581;background:#d6e5f6ad;box-shadow:inset 0 0 0 1px #cad8ec94}
+#guide .introLink strong,.intro summary:before,.habitRow a:visited,#dateHint:not(:empty){color:var(--rose)}
+#guide .introLink strong,.featureText strong,.entry h3,#count strong{font-weight:600}
+#guide .introLink span,#guide .deckBar,.deckBar,.intro,.intro b,.intro summary span,.featureText small,.featureText small b,.featureText>span,footer,footer a,.empty,#count span,.grid .info small,small,.moment time,#shareForm small{color:var(--muted)}
+/* The page gradient shows through each post, including the carousel captions. */
+#list .entry,#list:not(.habits) .habitRow,.skyDeck,.moment,.note{
+ background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--ink)
+}
+#list .entry .info,#list .foot,.featureLink,.featureText,.skySlide{background:transparent}
+#list.grid .entry .thumb{border-radius:16px}
+#list .entry h3,#list .entry .excerpt,.habitRow,.habitRow span,article p,article h2,.moment p,#wall,#list .timeDay,.skyDeck .featureText strong{color:var(--ink)}
+#list .entry h3,.skyDeck .featureText strong{letter-spacing:.018em}
+#list .entry .excerpt,.skyDeck .featureText>span{line-height:1.65}
+#list .entry .info small b,.note b,small b{color:var(--rose);background:var(--blush)}
+#folderDescription,.board-notice,.intro,#timeline,#shareForm{background:linear-gradient(115deg,#e4f0fc80,#f9ebf375);border-color:var(--line);color:var(--ink);box-shadow:none}
+#timeline :is(select,input),#shareForm :is(textarea,input),#compose :is(textarea,input[name=nickname]),.jump input,#options :is(input,select),body .quickFolder select{background:#ffffff8c;border-color:#cbd7e799;color:var(--ink)}
+#tagShelf button,.tag-link,#list .foot .tag-link,#list .habitTags .tag-link,article .detail-tags .tag-link{background:var(--lilac);color:#716181}
+#browseAll,.entry .localEntry,.originActions a,.originBar :is(a,button,select),.habitTools .localEntry,.habitRow .habitMore,#saveHabits,.board,.detail-board,#morePosts:not([hidden]),#timeline button,.jump button,#pager .jump button,.modes,.clipLink,.attachRow button,#reloadShares,body .quickFolder{background:var(--mist);color:#536580}
+#tagShelf button[aria-pressed=true],.modes [aria-pressed=true],#list .tag-link[aria-pressed=true],article .tag-link[aria-pressed=true],.attachRow button[aria-pressed=true],.kinds input:checked+span,.send,.jump button.go,#pager .jump button.go{
+ background:#eddae8;color:#73516c;box-shadow:inset 0 0 0 1px #debcd680
+}
+#timeline #clearTime{background:transparent}
+.jump,.jump label,#board .subject,.respond,.notice,#feedback,.kinds span,.note .reply,.credits h3,.firstShare,#shareStatus:not(:empty),.threadWait{color:var(--accent)}
+dialog{background:linear-gradient(155deg,#f3f9ff,#fff9fc);border-color:#fafbff}
+dialog::backdrop{background:#68799750}
+body :focus-visible{outline:2px solid #9d7291;outline-offset:2px}
+</style>
+<body>
 
 <main>
 <header><div id="brand"></div><div id="tools"></div></header>
@@ -151,7 +195,7 @@ article iframe.originFrame{display:block;width:100%;height:67vh;height:67dvh;max
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=owner-voice2"></script>
+<script src="app.js?v=pastel29"></script>
 </body></html>
 
 
