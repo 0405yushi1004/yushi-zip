@@ -212,6 +212,35 @@ article h2, article .postPart p{
  -webkit-text-stroke:.32px rgba(112,119,132,.66);
  paint-order:stroke fill
 }
+/* Use the complete still as a soft fill when a wide crop would lose faces. */
+#desk :is(#featured,#folderRow,#list) .thumb.smart img{
+ object-fit:contain;transform-origin:center;position:absolute;inset:0;margin:0
+}
+#desk .smart.fullView:before{
+ content:"";position:absolute;inset:-12%;background:var(--preview-fill) center/cover;
+ filter:blur(12px);opacity:.52;pointer-events:none
+}
+#desk .smart.fullView{background:#e9eaf3;isolation:isolate}
+.quickFolder .editCopy{padding:6px 10px;border-radius:10px;color:#75465f;background:#f8e3ed;min-height:34px;flex:none;font:700 13px YushiRound,var(--native)}
+#quickText{padding-top:4px}
+#quickText h2{font-size:21px;margin:0 0 2px}
+#quickText small{font-size:12px}
+.copyFields label{display:block;font:700 15px/1.6 YushiRound,var(--native);margin-top:17px}
+.copyFields textarea{width:100%;display:block;margin:7px 0 0;resize:vertical;color:#3d506b;line-height:1.7;font-size:16px;font-family:var(--native);padding:10px 12px;background:#ffffffad;border:1px solid #c7d8e9;border-radius:13px}
+.copyFields .copyTitle{font-family:YushiRound,var(--native);font-weight:700}
+.copyFields label img{display:block;width:84px;height:62px;margin:6px 0;border-radius:9px;background:#e6eef8;object-fit:contain}
+.copyActions{position:sticky;bottom:-30px;margin:10px -5px -18px;display:flex;gap:6px;align-items:center;padding:13px 5px 17px;background:#fff7fbf7;border-top:1px solid #e4e8f1}
+.copyActions span{flex:1;font-size:12px;color:#885674}
+.copyActions button{padding:9px 12px;border-radius:16px;font-size:14px;color:#4e5c79;background:#edf1f8;white-space:nowrap}
+.copyActions [type=submit]{background:#cce5fd;color:#304b68;font-weight:700}
+.copyActions button:disabled{opacity:.58}
+#list.grid .quickFolder{flex-wrap:wrap;white-space:normal}
+#list.grid .quickFolder select{min-width:72px}
+#list.grid .editCopy{flex:1 0 auto}
+@media(max-width:480px){article .quickFolder{flex-wrap:wrap;margin:9px 0}article .quickFolder select{min-width:80px}#list.grid .quickFolder{margin:5px;padding:6px}}
+
+.quickFolder>label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+#list.grid .quickFolder>label{flex:1 0 100%}
 </style>
 <body>
 
@@ -235,7 +264,7 @@ article h2, article .postPart p{
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=el1"></script>
+<script src="app.js?v=portrait1"></script>
 </body></html>
 
 
