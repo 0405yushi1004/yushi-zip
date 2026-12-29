@@ -9,7 +9,7 @@ from sync import graph,fetch,numeric,get_asset,ROOT
 
 def prepare(work):
     requirements=Path(work,'requirements.txt')
-    requirements.write_text('''numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249 --hash=sha256:ba10f8411898fc418a521833e014a77d3ca01c15b0c6cdcce6a0d2897e6dbbdf --hash=sha256:1bc23a79bfabc5d056d106f9befb8d50c31ced2fbc70eedb8155aec74a45798f
+    requirements.write_text('''numpy==2.3.5 --hash=sha256:8cba086a43d54ca804ce711b2a940b16e452807acebe7852ff327f1ecd49b0d4 --hash=sha256:0d8163f43acde9a73c2a33605353a4f1bc4798745a8b1d73183b28e5b435ae28 --hash=sha256:11e06aa0af8c0f05104d56450d6093ee639e15f24ecf62d417329d06e522e017 --hash=sha256:fffe29a1ef00883599d1dc2c51aa2e5d80afe49523c261a74933df395c15c520
 opencv-python-headless==4.11.0.86 --hash=sha256:0e0a27c19dd1f40ddff94976cfe43066fbbe9dfbb2ec1907d66c19caef42a57b
 ''')
     subprocess.run([sys.executable,'-m','pip','install','--target',work,'--only-binary=:all:','--disable-pip-version-check','--require-hashes','--no-deps','-q','-r',str(requirements)],env={'PATH':os.environ['PATH'],'HOME':work},check=True,timeout=100)

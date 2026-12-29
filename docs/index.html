@@ -206,6 +206,12 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 #list.grid .foot{margin-top:auto}
 /* Keep the play marker off the face. */
 #desk .framed.clip:after{top:auto;left:auto;right:7px;bottom:7px;display:grid;place-items:center;width:23px;height:23px;font-size:11px;border-radius:50%;background:#34435a78;color:white;pointer-events:none}
+/* A hairline outline on archive lettering, independent of the card border. */
+#list .info :is(h3,.excerpt), .featureText :is(strong,span:not(.pinned)), .habitRow>div:first-child>a,
+article h2, article .postPart p{
+ -webkit-text-stroke:.32px rgba(112,119,132,.66);
+ paint-order:stroke fill
+}
 </style>
 <body>
 
