@@ -206,11 +206,23 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 #list.grid .foot{margin-top:auto}
 /* Keep the play marker off the face. */
 #desk .framed.clip:after{top:auto;left:auto;right:7px;bottom:7px;display:grid;place-items:center;width:23px;height:23px;font-size:11px;border-radius:50%;background:#34435a78;color:white;pointer-events:none}
-/* A hairline outline on archive lettering, independent of the card border. */
-#list .info :is(h3,.excerpt), .featureText :is(strong,span:not(.pinned)), .habitRow>div:first-child>a,
-article h2, article .postPart p{
- -webkit-text-stroke:.32px rgba(112,119,132,.66);
+/* Paint the gray edge behind each glyph so small counters stay open. */
+#list .info h3, .featureText strong, .habitRow>div:first-child, article h2{
+ --post-edge:2.2px
+}
+#list .info .excerpt, .featureText>span, article .postPart p{
+ --post-edge:1.55px
+}
+#list .entry .info :is(h3,.excerpt), #desk .skyDeck .featureText :is(strong,span:not(.pinned)),
+.habitRow>div:first-child, .habitRow>div:first-child>a, article h2, article .postPart p{
+ color:#44546d;
+ -webkit-text-stroke:var(--post-edge,1.55px) #b7bbc2;
  paint-order:stroke fill
+}
+.habitRow>div:first-child details{color:var(--muted);-webkit-text-stroke:0}
+@media (forced-colors:active){
+ #list .info :is(h3,.excerpt), .featureText :is(strong,span), .habitRow>div:first-child,
+ .habitRow>div:first-child>a, article h2, article .postPart p{-webkit-text-stroke:0!important}
 }
 /* Use the complete still as a soft fill when a wide crop would lose faces. */
 #desk :is(#featured,#folderRow,#list) .thumb.smart img{
