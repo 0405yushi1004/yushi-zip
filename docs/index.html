@@ -169,6 +169,10 @@ main #desk nav [aria-pressed=true] span{color:#586581;background:#d6e5f6ad;box-s
  background:#eddae8;color:#73516c;box-shadow:inset 0 0 0 1px #debcd680
 }
 #timeline #clearTime{background:transparent}
+#timeline #sortPick{display:flex;gap:4px;padding:3px;border-radius:15px;background:#ffffff80;flex:1.35;min-width:0}
+#timeline #sortPick button{flex:1;white-space:nowrap;padding:6px 4px;min-height:36px;color:#526783;background:transparent;font:700 14px YushiRound,var(--native);box-shadow:none}
+#timeline #sortPick button[aria-pressed=true]{background:#f1dce8;color:#704d68;box-shadow:inset 0 0 0 1px #e6c8d9}
+@media(max-width:600px){#timeline .scope{flex-direction:column;align-items:stretch}#timeline #folderPick{flex:none;width:100%}}
 .jump,.jump label,#board .subject,.respond,.notice,#feedback,.kinds span,.note .reply,.credits h3,.firstShare,#shareStatus:not(:empty),.threadWait{color:var(--accent)}
 dialog{background:linear-gradient(155deg,#f3f9ff,#fff9fc);border-color:#fafbff}
 dialog::backdrop{background:#68799750}
@@ -263,7 +267,7 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=portrait2"></script>
+<script src="app.js?v=timeline3"></script>
 </body></html>
 
 

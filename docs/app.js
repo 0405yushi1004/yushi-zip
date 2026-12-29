@@ -153,23 +153,32 @@ function timelineUI(){
  const dates=[...new Set(posts.map(p=>p.date).filter(Boolean))].sort().reverse()
  const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>'
  const choose=(id,label)=>'<select id="'+id+'" aria-label="'+label+'"></select>'
- panel.innerHTML='<div class="timeTop"><strong>依存檔日期找貼文</strong><button type="button" id="clearTime">清除日期</button></div>'+
+ panel.innerHTML='<div class="timeTop"><strong>從哪一天開始看？</strong><button type="button" id="clearTime">清除日期</button></div>'+
  '<div class="timeFields">'+choose('yearPick','年份')+choose('monthPick','月份')+choose('dayPick','日期')+'</div>'+
  '<form class="timeJump"><input id="jumpDate" type="text" inputmode="numeric" placeholder="輸入日期，例如 260405 或 20260405" aria-label="快速輸入日期" autocomplete="off"><button>前往</button></form>'+
- '<div class="timeFields scope">'+choose('folderPick','時間線分類')+choose('sortPick','排列順序')+'</div>'+
+ '<div class="timeFields scope">'+choose('folderPick','時間線分類')+
+ '<div id="sortPick" role="group" aria-label="瀏覽方向"><button type="button" data-order="desc" aria-pressed="true">新到舊</button><button type="button" data-order="asc" aria-pressed="false">舊到新</button><button type="button" data-order="day" aria-pressed="false" hidden>只看當天</button></div></div>'+
  '<small role="status" id="dateHint"></small>'
  const year=$('#yearPick'),month=$('#monthPick'),day=$('#dayPick'),jump=$('#jumpDate'),hint=$('#dateHint')
  year.innerHTML=option('','全部年份')+[...new Set(dates.map(x=>x.slice(0,4)))].map(v=>option(v,v+' 年')).join('')
  $('#folderPick').innerHTML=option('','全部分類')+Yushi.folders(stateForTimeline).map(f=>option(f.id,f.name)).join('')+option('uncategorized','未分類')
- $('#sortPick').innerHTML=option('desc','新到舊')+option('asc','舊到新')
+ const order=$('#sortPick')
+ order.onclick=e=>{
+  const button=e.target.closest('[data-order]')
+  if(!button)return
+  order.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===button))
+  render()
+ }
+ const numbers=n=>Array.from({length:n},(_,i)=>String(i+1).padStart(2,'0'))
  function fill(select,values,label,unit){
   select.innerHTML=option('','全部'+label)+[...new Set(values)].sort().map(v=>option(v,Number(v)+unit)).join('')
  }
  function months(){
-  fill(month,dates.filter(d=>d.startsWith(year.value)).map(d=>d.slice(5,7)),'月份',' 月')
+  fill(month,numbers(12),'月份',' 月')
  }
  function days(){
-  fill(day,dates.filter(d=>d.startsWith(year.value)&&(!month.value||d.slice(5,7)===month.value)).map(d=>d.slice(8,10)),'日期',' 日')
+  const last=month.value?new Date(Date.UTC(Number(year.value||2000),Number(month.value),0)).getUTCDate():0
+  fill(day,numbers(last),'日期',' 日')
   day.disabled=!month.value
  }
  months();days()
@@ -207,9 +216,41 @@ function timelineUI(){
    if(!select.value)select.add(new Option(Number(v)+unit,v,false,true))
   }
   set(month,date.slice(5,7),' 月');days();set(day,date.slice(8),' 日')
-  hint.textContent=dates.includes(date)?'':date+' 沒有公開存檔。'
+  jump.value=''
   render()
  }
+}
+function timelinePosts(items){
+ const y=$('#yearPick').value,m=$('#monthPick').value,d=$('#dayPick').value,f=$('#folderPick').value
+ const anchor=y&&m&&d?[y,m,d].join('-'):''
+ const dayOnly=$('#sortPick [data-order="day"]')
+ dayOnly.hidden=!anchor
+ if(!anchor&&dayOnly.getAttribute('aria-pressed')==='true'){
+  dayOnly.setAttribute('aria-pressed','false')
+  $('#sortPick [data-order="desc"]').setAttribute('aria-pressed','true')
+ }
+ const mode=$('#sortPick [aria-pressed="true"]').dataset.order
+ const forward=mode==='asc'
+ const result=items.filter(p=>{
+  if(f&&p.categoryId!==f)return false
+  if(!anchor)return (!y||p.date.startsWith(y))&&(!m||p.date.slice(5,7)===m)&&(!d||p.date.slice(8,10)===d)
+  if(mode==='day')return p.date===anchor
+  return forward?p.date>=anchor:p.date<=anchor
+ })
+ // Keep the archive's within-day order, even when edited dates differ from publication dates.
+ result.sort((a,b)=>b.date.localeCompare(a.date))
+ if(forward)result.reverse()
+ const hint=$('#dateHint')
+ if(!anchor)hint.textContent=''
+ else{
+  const label=anchor.replaceAll('-','.')
+  const direction=forward?'往後':'往前'
+  if(mode==='day')hint.textContent=label+(result.length?' 當天的貼文':' 當天沒有符合條件的貼文。')
+  else if(!result.length)hint.textContent='從 '+label+' '+direction+'沒有符合條件的貼文，試試另一個方向。'
+  else if(result[0].date!==anchor)hint.textContent=label+' 當天沒有符合條件的貼文，從 '+result[0].date.replaceAll('-','.')+' 開始。'
+  else hint.textContent='從 '+label+' 開始，'+(forward?'往更新的日期看。':'往更早的日期看。')
+ }
+ return result
 }
 let stateForTimeline
 const titleStyle=document.createElement('style')
@@ -546,11 +587,7 @@ function render(page=0,keep=0){
   if(left<nav.scrollLeft||right>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=left-(nav.clientWidth-current.offsetWidth)/2
  }
  let result=posts.filter(p=>(!liked||favorites.has(p.id))&&(stream||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&(!from||p.date>=from)&&(!to||p.date<=to)&&Yushi.match(p,q))
- if(timeline){
-  const y=$('#yearPick').value,m=$('#monthPick').value,d=$('#dayPick').value,f=$('#folderPick').value
-  result=result.filter(p=>(!f||p.categoryId===f)&&(!y||p.date.startsWith(y))&&(!m||p.date.slice(5,7)===m)&&(!d||p.date.slice(8,10)===d))
-  if($('#sortPick').value==='asc')result.reverse()
- }
+ if(timeline)result=timelinePosts(result)
  if(cat==='最新')result.sort((a,b)=>publishedAt(b)-publishedAt(a))
  const clean=!(q||tag||liked||from||to)
  renderHighlights(result,!timeline&&clean&&cat!=='最新')
