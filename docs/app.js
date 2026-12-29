@@ -236,8 +236,8 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
  root.setAttribute('role','region')
  root.setAttribute('aria-label',label)
  root.setAttribute('aria-roledescription','輪播')
- root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div><div class="deckBar">'+
- (slides.length>1&&!autoOnly?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>'
+ root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div>'+ (autoOnly?'':'<div class="deckBar">'+
+ (slides.length>1&&!autoOnly?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>')
  root.dispose=()=>{
   clearTimeout(timeout)
   root.removeEventListener('click',suppress,true)
@@ -268,7 +268,7 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
   }
   current=(current+step+cards.length)%cards.length
   cards.forEach((card,i)=>card.hidden=i!==current)
-  root.querySelector('.fraction').textContent='（'+(current+1)+'/'+cards.length+'）'
+  if(!autoOnly)root.querySelector('.fraction').textContent='（'+(current+1)+'/'+cards.length+'）'
   schedule()
  }
  cards.forEach((card,i)=>{if(slides[i].open)card.querySelector('button').onclick=slides[i].open})
@@ -298,7 +298,7 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
 function homeDecks(list){
  const hints={voice:'泡泡、訪談、簽售問答和勇志說過的話。',photos:'演唱會、機場、飯拍、官拍和 Reels。',habits:'小習慣、TMI 和跨日合集，點標題回 Threads 看原文。'}
  const intro=(name,desc,open)=>({
-  html:'<button class="introLink"><strong>'+esc(name)+' ↗</strong><span>'+esc(desc)+'</span></button>',open
+  html:'<button class="introLink"><strong>'+esc(name)+' ↗</strong><span>'+esc(visibleText(desc))+'</span></button>',open
  })
  const about='「全部」顯示本週輪播及精選，搜尋可查全部存檔，「最新」依原文發佈時間排列。點子標籤找同一個主題，按愛心就能收藏在這台裝置上。'
  carousel($('#guide'),'網站與分類介紹',[
@@ -501,7 +501,7 @@ function render(page=0,keep=0){
  $('#browseAll').textContent='查看最新及全部存檔　↗'
  const heading=compact?'精選貼文':liked?'我的收藏':cat!=='全部'?esc(cat):'篩選結果'
  const description=$('#folderDescription')
- description.textContent=descriptions[cat]||''
+ description.textContent=visibleText(descriptions[cat])
  description.hidden=!description.textContent
  $('#count').innerHTML='<strong>'+heading+'<i class="tile t'+(cat==='全部'?4:cat==='最新'?5:cat==='時間線'?6:cat===cats[2]?2:cat===cats[3]?3:cat===cats[4]?1:7)+'"></i></strong><span>'+(archive.demo?'示範 ・ ':'')+total+' 篇</span><div id="quickJump" hidden></div>'
  if(titlesOnly){
@@ -523,7 +523,7 @@ function render(page=0,keep=0){
  const divider=timeline&&p.date!==result[i-1]?.date?'<h3 class="timeDay">'+esc(p.date.replaceAll('-','.'))+'</h3>':''
  if(!compact&&p.categoryId==='habits')return divider+habitRow(p,'preview',i)
  const preview=compact&&p.categoryId==='habits'?'':(compact&&p.members?[p]:p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
- const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===p.title
+ const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===visibleText(p.title)
  const body=autoTitle || displayText({text:p.title}).trim()===preview
  const title=body?'':displayText({text:p.title})
  const shortText=(displayText({text:p.preview})||(title && preview.startsWith(title)?preview.slice(title.length).trim():preview)).replace(/\s+/g,' ')
@@ -568,8 +568,12 @@ function publicPart(x){
  if(/[\p{L}\p{N}]/u.test(text.replace(/[0-9#*]\uFE0F?\u20E3/gu,'')))return x
  return x.pending||x.media?.length?{...x,text:''}:null
 }
+// Suppress Threads attachment placeholders in the public view only.
+function visibleText(value){
+ return String(value??'').replace(/\u2068[\uFFFC\uFFFD\u2593]+\u2069|[\uFFFC\uFFFD\u2593]/gu,'')
+}
 function displayText(part,collect){
- const text=part.text||''
+ const text=visibleText(part.text)
  // Strip only URLs that can be recovered as safe source links.
  let found=false
  const result=text.replace(/(?:https?:\/\/|www\.|(?=\b(?:x\.com|twitter\.com|threads\.(?:com|net)|instagram\.com|youtu\.be|youtube\.com|xhslink\.com)\/))[\w.~-]+(?::\d+)?(?:[/?#](?:(?!https?:\/\/)[A-Za-z0-9_~.\-:/?#@!$&'()*+,;=%])*)?/gi,raw=>{
@@ -615,7 +619,7 @@ function sourceLinks(p){
  const seen=new Set([...(p.credits||[]),...originals].map(c=>Yushi.safeUrl(c.url)).filter(Boolean))
  const refs=replyCredits(p,seen)
  return (credits.length||refs?'<div class="source-links credits"><h3>來源</h3>'+[...new Set(credits)].join('')+refs+'</div>':'')+
- (originals.length?'<div class="source-links">'+(p.sources?'<h3>收錄的原文</h3>':'')+originals.map((x,i)=>external(x.url,p.sources?esc((i+1)+'. '+(x.title||'Threads 原文'))+' ↗':'前往 Threads 原文 ↗')).join('')+'</div>':'')
+ (originals.length?'<div class="source-links">'+(p.sources?'<h3>收錄的原文</h3>':'')+originals.map((x,i)=>external(x.url,p.sources?esc((i+1)+'. '+(visibleText(x.title)||'Threads 原文'))+' ↗':'前往 Threads 原文 ↗')).join('')+'</div>':'')
 }
 function inlineThread(url){
  try{
@@ -732,7 +736,7 @@ function board(p=null){
    live?'<div class="notice">暱稱可留空。留言經站主確認後公開，請勿填寫個人聯絡資料。</div>':
    '<div class="notice">站內留言尚未開通。可以先到 Threads 原文留言。</div>'
  const compose='<form id="compose"><div class="write-head"><div class="kinds"><label><input type="radio" name="kind" value="更正" checked><span>更正</span></label><label><input type="radio" name="kind" value="補充"><span>補充</span></label></div><input name="nickname" maxlength="24" placeholder="暱稱（選填）" aria-label="暱稱"></div><textarea name="message" maxlength="500" rows="3" required aria-label="留言內容" placeholder="哪裡需要修改？可以附上原句或影片時間。"></textarea><div class="sendrow"><small id="length">0 / 500</small><button class="send" type="submit">'+(demo?'試留一則':'送出留言')+'</button></div></form>'
- const subject=p?'<button class="subject" id="source">‹　'+esc(p.title)+'</button>':'<label class="choose">關聯貼文<select id="subject"><option value="">一般留言</option>'+posts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' ・ '+esc(x.title)+'</option>').join('')+'</select></label>'
+ const subject=p?'<button class="subject" id="source">‹　'+esc(visibleText(p.title))+'</button>':'<label class="choose">關聯貼文<select id="subject"><option value="">一般留言</option>'+posts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' ・ '+esc(visibleText(x.title))+'</option>').join('')+'</select></label>'
  openDialog('<section id="board"><h2>'+icon('chat')+'更正與補充'+'</h2>'+(boardNotice?'<p class="board-notice">'+esc(boardNotice)+'</p>':'')+subject+local+(demo||live?compose:'<div id="fallback"></div>')+'<div role="status" id="feedback"></div><div class="notes"></div></section>')
  if(p)$('#source').onclick=()=>detail(p)
  const root=$('#board'),form=$('#compose'),status=$('#feedback'),list=$('.notes')
@@ -753,7 +757,7 @@ function board(p=null){
    if(seq!==request||!root.isConnected)return
    list.innerHTML='<h3>'+(id?'這篇的留言':'近期留言')+'</h3>'+ (notes.map((n,i)=>{
     const target=posts.find(x=>x.id===n.post_id||x.members?.includes(n.post_id))
-    return '<section class="note"><div><b>'+esc(n.kind)+'</b> '+esc(n.nickname||'匿名')+'<small>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</small></div>'+(!id&&target?'<button class="ref" data-ref="'+i+'">'+esc(target.title)+' ↗</button>':'')+'<p>'+esc(n.message)+'</p>'+(n.reply?'<p class="reply">站主回覆　'+esc(n.reply)+'</p>':'')+'</section>'
+    return '<section class="note"><div><b>'+esc(n.kind)+'</b> '+esc(n.nickname||'匿名')+'<small>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</small></div>'+(!id&&target?'<button class="ref" data-ref="'+i+'">'+esc(visibleText(target.title))+' ↗</button>':'')+'<p>'+esc(visibleText(n.message))+'</p>'+(n.reply?'<p class="reply">站主回覆　'+esc(visibleText(n.reply))+'</p>':'')+'</section>'
    }).join('')||'<small>還沒有留言。</small>')
    list.querySelectorAll('.ref').forEach(b=>b.onclick=()=>detail(posts.find(x=>x.id===notes[b.dataset.ref].post_id||x.members?.includes(notes[b.dataset.ref].post_id))))
   }catch{if(seq===request)list.innerHTML='<small>留言讀取失敗，請稍後再試。</small>'}
@@ -1016,7 +1020,7 @@ async function showShares(page=1,scroll=false){
   if(ticket!==boardRequest)return
   const max=Math.max(1,Math.ceil(total/10))
   $('#shareTotal').textContent=total+' 則'
-  list.innerHTML=items.map((n,i)=>'<div class="moment"><div class="momentHead"><i class="tile t'+[0,4,2,5,3,1][i%6]+'"></i><strong>'+esc(n.nickname||'匿名')+'</strong><time>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</time></div><p>'+esc(n.message)+'</p>'+Moments.media(n)+(n.reply?'<div class="ownerReply"><strong>站主回覆</strong><p>'+esc(n.reply)+'</p></div>':'')+'</div>').join('')||'<div class="firstShare"><div class="tile t1"></div>還沒有公開留言，來分享第一個可愛瞬間吧 ♡</div>'
+  list.innerHTML=items.map((n,i)=>'<div class="moment"><div class="momentHead"><i class="tile t'+[0,4,2,5,3,1][i%6]+'"></i><strong>'+esc(n.nickname||'匿名')+'</strong><time>'+esc(new Date(n.created_at).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}))+'</time></div><p>'+esc(visibleText(n.message))+'</p>'+Moments.media(n)+(n.reply?'<div class="ownerReply"><strong>站主回覆</strong><p>'+esc(visibleText(n.reply))+'</p></div>':'')+'</div>').join('')||'<div class="firstShare"><div class="tile t1"></div>還沒有公開留言，來分享第一個可愛瞬間吧 ♡</div>'
   pagePicker(picker,Math.min(page,max),max,n=>showShares(n,true))
   if(scroll)$('#shareTitle').scrollIntoView()
  }catch{

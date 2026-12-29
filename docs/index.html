@@ -19,6 +19,7 @@ window.archiveReady=(async()=>{
 })()
 window.archiveReady.catch(()=>{})
 </script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/round-el1.woff2" crossorigin>
 <link rel="stylesheet" href="title.css?v=desk4" media="print" onload="this.media='all'"><link rel="stylesheet" href="controls.css?v=desk3"><link rel="stylesheet" href="style.css?v=cloud5"><style id="sky-blush">
 body{--ink:#263f53;--muted:#385367;--accent:#365775;--line:#d6e2e9;background-attachment:fixed}
 main{max-width:960px}
@@ -173,6 +174,37 @@ dialog{background:linear-gradient(155deg,#f3f9ff,#fff9fc);border-color:#fafbff}
 dialog::backdrop{background:#68799750}
 body :focus-visible{outline:2px solid #9d7291;outline-offset:2px}
 </style>
+<style id="archive-type">
+/* Script-only web fonts. Keep emoji, symbols and variation sequences on the original system stack. */
+@font-face{
+ font-family:YushiRound;src:url("fonts/round-el1.woff2") format("woff2");
+ font-weight:700;font-display:swap;
+ unicode-range:U+0041-005A,U+0061-007A,U+3000-301F,U+3041-318F,U+3400-9FFF,U+AC00-D7AF,U+FF01-FF60
+}
+@font-face{
+ font-family:YushiText;src:url("fonts/text-el1.woff2") format("woff2");
+ font-weight:700;font-display:swap;
+ unicode-range:U+0041-005A,U+0061-007A,U+3000-301F,U+3041-318F,U+3400-9FFF,U+AC00-D7AF,U+FF01-FF60
+}
+body{--native:system-ui,"PingFang TC","Noto Sans CJK TC",sans-serif}
+main #desk nav button span, main #desk nav [aria-pressed=true] span,
+#guide .introLink strong, #count strong, #folderPick, .quickFolder select,
+#desk .featureText strong, #desk .featureText small b, #list .entry h3,
+#list .entry .info small b, .habitRow>div:first-child, .habitRow>div:first-child>a,
+article h2, article>small, #wall h2, .subject, .note .ref{
+ font-family:YushiRound,var(--native);font-weight:700
+}
+#guide .introLink span, #folderDescription, .featureText>span,
+#list .entry .excerpt, article .postPart p, article>p, .moment p, .note p{
+ font-family:YushiText,var(--native);font-weight:700
+}
+#guide .introLink{padding:12px 16px}
+#guide .introLink span{height:auto;min-height:1.55em}
+/* Reserve space after the post for the links and tag rows. */
+#list.grid .entry{display:flex;flex-direction:column}
+#list.grid .post{height:auto;flex:1 0 auto}
+#list.grid .foot{margin-top:auto}
+</style>
 <body>
 
 <main>
@@ -195,7 +227,7 @@ body :focus-visible{outline:2px solid #9d7291;outline-offset:2px}
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=pastel29"></script>
+<script src="app.js?v=el1"></script>
 </body></html>
 
 
