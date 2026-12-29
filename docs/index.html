@@ -208,15 +208,15 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 #desk .framed.clip:after{top:auto;left:auto;right:7px;bottom:7px;display:grid;place-items:center;width:23px;height:23px;font-size:11px;border-radius:50%;background:#34435a78;color:white;pointer-events:none}
 /* Paint the gray edge behind each glyph so small counters stay open. */
 #list .info h3, .featureText strong, .habitRow>div:first-child, article h2{
- --post-edge:2.2px
+ --post-edge:2.8px
 }
 #list .info .excerpt, .featureText>span, article .postPart p{
- --post-edge:1.55px
+ --post-edge:2px
 }
 #list .entry .info :is(h3,.excerpt), #desk .skyDeck .featureText :is(strong,span:not(.pinned)),
 .habitRow>div:first-child, .habitRow>div:first-child>a, article h2, article .postPart p{
  color:#44546d;
- -webkit-text-stroke:var(--post-edge,1.55px) #b7bbc2;
+ -webkit-text-stroke:var(--post-edge,2px) #b7bbc2;
  paint-order:stroke fill
 }
 .habitRow>div:first-child details{color:var(--muted);-webkit-text-stroke:0}
