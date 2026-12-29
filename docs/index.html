@@ -204,6 +204,8 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 #list.grid .entry{display:flex;flex-direction:column}
 #list.grid .post{height:auto;flex:1 0 auto}
 #list.grid .foot{margin-top:auto}
+/* Keep the play marker off the face. */
+#desk .framed.clip:after{top:auto;left:auto;right:7px;bottom:7px;display:grid;place-items:center;width:23px;height:23px;font-size:11px;border-radius:50%;background:#34435a78;color:white;pointer-events:none}
 </style>
 <body>
 

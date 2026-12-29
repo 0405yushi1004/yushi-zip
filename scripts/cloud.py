@@ -71,6 +71,14 @@ def backup(rows,settings,seconds=220,owner=""):
         if not group:return
         rows=[p for p in rows if p['id'] in group['members']]
     if not focus and owner:
+        if os.getenv('COVERS_ONLY')=='true' and Path('scripts/recheck.json').exists():
+            from refine import refine
+            reserved={k for k,v in settings.get('edits',{}).items() if any(v.get(field) for field in ['frame','cover','poster'])}
+            reserved.update(i for g in settings.get('groups',[]) for i in g['members'])
+            reserved.update(json.loads((ROOT/'visibility.json').read_text()))
+            keys=linked-hidden-reserved-set(skip)
+            refine(rows,keys & set(pick) if cfg.get('only') else keys,send)
+            return
         make_covers(rows,cfg,hidden,categories,linked)
         if os.getenv('COVERS_ONLY')=='true':return
     todo=[]
