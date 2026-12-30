@@ -371,7 +371,19 @@ function ui(){
 function reset(){if(['#habits','#latest','#timeline'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);tag=q=from=to='';cat='全部';liked=false;$('#options').hidden=true;ui();$('#tagShelf').scrollLeft=0}
 let layout='grid'
 try{if(localStorage.yushiLayout==='rows')layout='rows'}catch{}
-function tagLink(x){return '<button class="tag-link" data-tag="'+esc(x)+'" aria-pressed="'+(Yushi.key(tag)===Yushi.key(x))+'">#'+esc(x)+'</button>'}
+function tagLink(x,style=''){
+ return '<button class="tag-link"'+style+' data-tag="'+esc(x)+'" aria-pressed="'+(Yushi.key(tag)===Yushi.key(x))+'">#'+esc(x)+'</button>'
+}
+// Start each post at a stable shade and alternate lighter and deeper blues.
+const tagBlues=['#e4f3ff','#bddfff','#d3ebff','#accff4','#c7e4fa']
+function postTags(p,download=false){
+ const start=Array.from(String(p.id)).reduce((n,c)=>(n*31+c.codePointAt(0))%tagBlues.length,0)
+ return p.tags.map((t,i)=>{
+  const color=tagBlues[(start+i)%tagBlues.length]
+  const style=' style="--tag-blue:'+color+'"'
+  return download?'<span'+style+'>#'+esc(t)+'</span>':tagLink(t,style)
+ }).join('')
+}
 function chooseTag(x){
  searchDates.forget()
  if($('dialog').open)$('dialog').close()
@@ -596,7 +608,7 @@ function habitRow(p,mode="detail",index){
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
  const main=links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title
- const labels=mode==='download'?p.tags.map(t=>'<span>#'+esc(t)+'</span>').join(' '):p.tags.map(tagLink).join('')
+ const labels=postTags(p,mode==='download')
  const chips=labels?'<div class="habitTags">'+labels+'</div>':''
  if(mode==='preview'){
   const extra=links.length>1||p.credits?.length||p.parts?.some(part=>part.reply||/https?:|www[.]|x[.]com\//i.test(part.text||''))
@@ -610,7 +622,7 @@ function habitRow(p,mode="detail",index){
 function downloadHabits(){
  const title=esc(habitsName)
  const rows=posts.filter(p=>p.categoryId==='habits').map(p=>habitRow(p,'download')).join('')
- const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}.habitTags span{white-space:normal;overflow-wrap:anywhere}</style><h1>'+title+'</h1>'+rows+'</html>'
+ const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}.habitTags{display:flex;gap:6px;flex-wrap:wrap}.habitTags span{white-space:normal;overflow-wrap:anywhere;color:#244b74;background:var(--tag-blue);border-radius:20px;padding:3px 9px}</style><h1>'+title+'</h1>'+rows+'</html>'
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
  a.download='Yushi.zip-貓的瑣事.html'
@@ -656,7 +668,7 @@ function render(page=0,keep=0){
  if(lastShelf!==shelfKey){
  lastShelf=shelfKey
  shelf.hidden=!visibleTags.length&&!tag
- shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(tagLink).join('')
+ shelf.innerHTML=(tag?'<button class="tag-link" data-tag="">清除篩選 ×</button>':'')+Yushi.tags([...(tag?[tag]:[]),...visibleTags]).map(t=>tagLink(t)).join('')
  }
  $('#browseAll').textContent='查看最新及全部存檔　↗'
  const heading=compact?'精選貼文':liked?'我的收藏':cat!=='全部'?esc(cat):'篩選結果'
@@ -691,7 +703,7 @@ function render(page=0,keep=0){
  const jump=p.threadsFirst
  const local=jump?'<div class="originActions"><button class="localEntry" data-n="'+i+'">在網頁裡看</button>'+external(p.url,'回脆看 ↗')+'</div>':''
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+p.tags.map(tagLink).join('')+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
+ return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
  const initial=stream&&!compact?Math.max(size,Math.ceil(keep/size)*size):size
  $('#list').innerHTML=(!result.length&&!$('#featured').hidden)?'':batch(initial)||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{
@@ -813,7 +825,7 @@ function detail(p,loadFirst=false,url=p?.url){
   if(!x.reply){n++;r=0}
   return '<option value="'+i+'">'+(x.reply?'第 '+n+' 篇 · 補充 '+(++r):'第 '+n+' 篇')+'</option>'
  }).join('')
- openDialog(quickFolders.picker(p)+'<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button></div>'+ (p.tags.length?'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>':'')+'<div id="originView"></div>')
+ openDialog(quickFolders.picker(p)+'<div class="originBar">'+(rows.length>1?'<select aria-label="切換原文與補充">'+options+'</select>':'')+external(rows[0].url,'回脆看 ↗')+'<button type="button">查看存檔</button></div>'+ (p.tags.length?'<div class="detail-tags">'+postTags(p)+'</div>':'')+'<div id="originView"></div>')
  const bar=$('article .originBar'),picker=bar.querySelector('select')
  bar.querySelector('button').onclick=()=>archiveDetail(p)
  function show(i){
@@ -866,7 +878,7 @@ function archiveDetail(p,loadFirst=false){
   if(!media&&!link&&!caption)return ''
   return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
  }).join('')
- openDialog(quickFolders.picker(p)+'<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+p.tags.map(tagLink).join('')+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending&&!p.threadsFirst?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
+ openDialog(quickFolders.picker(p)+'<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+postTags(p)+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending&&!p.threadsFirst?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
   const frame=document.createElement('iframe')
   frame.title='Threads 原文媒體'
@@ -985,7 +997,7 @@ function applyVisibility(data,state,ids){
 }
 // Front-end category picker. Keep the unfiltered record for revision-guarded writes.
 const tagWrap=document.createElement('style')
-tagWrap.textContent='#list .entry .foot,#list .habitTools{flex-wrap:wrap}#list .entry .foot .tags,#list .habitTags{flex:1 1 100%;flex-wrap:wrap;white-space:normal;overflow:visible;min-width:0}#list .foot .tag-link,#list .habitTags .tag-link{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left;color:#385477}#list .foot .respond{margin-left:auto}'
+tagWrap.textContent='#list .entry .foot,#list .habitTools{flex-wrap:wrap}#list .entry .foot .tags,#list .habitTags{flex:1 1 100%;flex-wrap:wrap;white-space:normal;overflow:visible;min-width:0}#list .foot .tag-link,#list .habitTags .tag-link{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left}#list .foot .respond{margin-left:auto}'
 document.head.append(tagWrap)
 const quickFolders=(()=>{
  const KEY='yushiOwnerSessionV1', DEVICE='yushi-zip.owner.device.v1'

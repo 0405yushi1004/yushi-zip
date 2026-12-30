@@ -171,9 +171,11 @@ main #desk nav [aria-pressed=true] span{color:#586581;background:#d6e5f6ad;box-s
 #list .entry .info small b,.note b,small b{color:var(--rose);background:var(--blush)}
 #folderDescription,.board-notice,.intro,#timeline,#shareForm{background:linear-gradient(115deg,#e4f0fc80,#f9ebf375);border-color:var(--line);color:var(--ink);box-shadow:none}
 #timeline :is(select,input),#shareForm :is(textarea,input),#compose :is(textarea,input[name=nickname]),.jump input,#options :is(input,select),body .quickFolder select{background:#ffffff8c;border-color:#cbd7e799;color:var(--ink)}
-#tagShelf button,.tag-link,#list .foot .tag-link,#list .habitTags .tag-link,article .detail-tags .tag-link{background:var(--lilac);color:#716181}
+#tagShelf button{background:var(--lilac);color:#716181}
+#list .tag-link,article .tag-link{background:var(--tag-blue,#d3ebff);color:#244b74}
+#list .tag-link[aria-pressed=true],article .tag-link[aria-pressed=true]{background:#416b98;color:#fff}
 #browseAll,.entry .localEntry,.originActions a,.originBar :is(a,button,select),.habitTools .localEntry,.habitRow .habitMore,#saveHabits,.board,.detail-board,#morePosts:not([hidden]),#timeline button,.jump button,#pager .jump button,.modes,.clipLink,.attachRow button,#reloadShares,body .quickFolder{background:var(--mist);color:#536580}
-#tagShelf button[aria-pressed=true],.modes [aria-pressed=true],#list .tag-link[aria-pressed=true],article .tag-link[aria-pressed=true],.attachRow button[aria-pressed=true],.kinds input:checked+span,.send,.jump button.go,#pager .jump button.go{
+#tagShelf button[aria-pressed=true],.modes [aria-pressed=true],.attachRow button[aria-pressed=true],.kinds input:checked+span,.send,.jump button.go,#pager .jump button.go{
  background:#eddae8;color:#73516c;box-shadow:inset 0 0 0 1px #debcd680
 }
 #timeline #clearTime{background:transparent}
@@ -275,7 +277,7 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
 <script src="controls.js?v=desk3"></script><script src="curation.js?v=fast2"></script>
-<script src="app.js?v=latte1"></script>
+<script src="app.js?v=blueTags1"></script>
 </body></html>
 
 
