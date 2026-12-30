@@ -63,6 +63,32 @@ async function enter(){
  try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{archive.approvedText=[]}
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
+ if(location.hash.startsWith('#edit=')){
+  try{openRequestedPost()}catch{status('無法開啟這篇貼文，請重新整理再試。')}
+ }
+}
+// Resolve the original against current membership only after owner verification.
+function openRequestedPost(){
+ const id=decodeURIComponent(location.hash.slice(6))
+ const target=posts.find(p=>String(p.id)===id||p.members?.some(member=>String(member)===id))
+ if(!target){status('找不到這篇貼文，可能已移到回收桶或尚未同步。');return}
+ $('#search').value='';$('#category').value='';$('#visibility').value='all'
+ page=Math.floor(posts.indexOf(target)/PAGE)
+ render(false)
+ const button=Array.from($('#postList').querySelectorAll('[data-edit]')).find(el=>el.dataset.edit===String(target.id))
+ button?.closest('article')?.scrollIntoView({block:'center'})
+ editDialog(target)
+ if(target.members){
+  const index=target.members.findIndex(member=>String(member)===id)
+  const part=document.querySelectorAll('#storyBlocks .storyBlock')[index]
+  if(part){
+   part.style.outline='2px solid #99c1de'
+   part.style.borderRadius='10px'
+   $('#dialogTitle').textContent='編輯合併貼文 · 第 '+(index+1)+' 篇'
+   part.scrollIntoView({block:'center'})
+  }
+ }
+ history.replaceState(null,'',location.pathname+location.search)
 }
 function leave(forget=true){Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession(forget);$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
 $('#loginForm').onsubmit=async e=>{
@@ -258,8 +284,8 @@ $('#editNotice').onclick=()=>settingsForm('編輯留言板文字與公告',
  '<small>一般留言板和單篇留言區都會顯示。清空後儲存即可撤下公告。留言仍須經你核准才會公開。</small>',
  '儲存文字與公告',(next,f)=>{next.boardWords=Object.fromEntries(Object.entries(Yushi.prompts).map(([k,v])=>[k,f[k].value.trim()||v]));next.boardNotice=f.announcement.value.trim()});
 
-function render(){
- posts=Yushi.build(archive,overrides,state,{includeHidden:true});
+function render(rebuild=true){
+ if(rebuild)posts=Yushi.build(archive,overrides,state,{includeHidden:true});
  renderFolders();showBin();
  const available=new Set(posts.map(p=>String(p.id)));selected=new Set([...selected].filter(id=>available.has(id)));
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
@@ -297,7 +323,12 @@ let posting=false;
 function open(title,content){$('#editor').scrollTop=0;$('#dialogTitle').textContent=title;$('#dialogContent').innerHTML=content;dstatus();$('#editor').showModal()}
 $('#closeDialog').onclick=()=>{if(!busy&&!posting)$('#editor').close()};
 $('#editor').addEventListener('cancel',e=>{if(busy||posting)e.preventDefault()});
-function originals(ids){const all=Yushi.build(archive,overrides,{...state,groups:[]},{includeHidden:true});return ids.map(id=>all.find(p=>String(p.id)===String(id))).filter(Boolean)}
+function originals(ids){
+ const wanted=new Set(ids.map(String)),keep=p=>wanted.has(String(p.id))
+ const subset={posts:archive.posts.filter(keep),approvedText:(archive.approvedText||[]).filter(keep)}
+ const all=Yushi.build(subset,overrides,{...state,groups:[]},{includeHidden:true})
+ return ids.map(id=>all.find(p=>String(p.id)===String(id))).filter(Boolean)
+}
 $('#newPost').onclick=()=>{
  const id='8'+Date.now()+Array.from(crypto.getRandomValues(new Uint8Array(15)),n=>n%10).join('');
  const clock=Yushi.localTime({timestamp:new Date().toISOString()});
