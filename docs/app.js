@@ -8,9 +8,9 @@ const snackArt={
  <path stroke="#fff" d="M14 20l1 7"/>
  <g stroke="none" fill="#906963">${[[17,37],[23,39],[29,34],[33,39],[20,32]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.65"/>').join('')}</g></g>`],
  hot:['火雞麵',`<path fill="#ff8970" d="M15 20Q9 13 17 7q0 5 4 4l4-10q8 5 6 12l5-5q4 6-1 13Z"/><path fill="#ffe296" stroke="none" d="M20 18q-2-4 5-9l4 9"/>
- <path fill="#37343e" stroke="#a39aa7" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
+ <path fill="#a4c6ea" stroke="#92b2d2" d="M6 19h36l-5 22q-1 3-5 3H16q-4 0-5-3Z"/>
  <path stroke="#fff0c5" stroke-width="3" d="M12 26h24M15 39h18"/>
- <rect x="4" y="16" width="40" height="6" rx="3" fill="#ffca8f"/>
+ <rect x="4" y="16" width="40" height="6" rx="3" fill="#ffd3d9"/>
  <path stroke="#fff9e7" stroke-width="2.8" d="M13 32q3-5 6 0t6 0t6 0t5 0"/>`],
  choco:['巧克力',`<g transform="rotate(18 24 24)"><rect x="10" y="4" width="28" height="37" rx="4" fill="#bb795f"/>
  <path d="M24 5v20M11 15h26"/><path stroke="#f5b398" d="M14 11V8h5m9 3V8h5"/>
@@ -37,7 +37,7 @@ const snackArt={
 const menuSnacks=['boba','hot','tea','ramen','fries']
 function snack(key){
  const [name,art]=snackArt[key]||snackArt.cheese
- const outline=({boba:'#dcc0b9',hot:'#e4aaa0',choco:'#d7a9a3',tea:'#dfbda7',ramen:'#b1c6db',fries:'#e9b3a4',pudding:'#dfb797',cheese:'#e3b98e'})[key]||'#dcc0b9'
+ const outline=({boba:'#dcc0b9',hot:'#ddb5b9',choco:'#d7a9a3',tea:'#dfbda7',ramen:'#b1c6db',fries:'#e9b3a4',pudding:'#dfb797',cheese:'#e3b98e'})[key]||'#dcc0b9'
  return '<svg class="snack" aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><title>'+name+'</title><g stroke="'+outline+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art+'</g></svg>'
 }
 const snackStyles=document.createElement('style')

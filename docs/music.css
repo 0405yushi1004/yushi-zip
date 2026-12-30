@@ -1,0 +1,57 @@
+#bubbleMusic{font:700 14px/1.45 YushiRound,var(--native);color:#3e5b7b;--mpLine:#b2cce373;--mpShade:0 12px 34px #506ca52b,0 4px 10px #55709210,inset 0 0 0 1px #faffff}
+#bubbleMusic{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));z-index:20}
+#bubbleMusic svg{display:block;stroke-width:2}
+.mpCard{border:1px solid #c5def4;border-radius:26px;background:radial-gradient(ellipse at 5% 98%,#fff3fad9,transparent 54%),linear-gradient(140deg,#eaf7ff 5%,#d9ecff 62%,#ecf3ff);box-shadow:var(--mpShade)}
+.mpCard{width:min(302px,calc(100vw - 32px));padding:11px 14px 15px;display:flex;flex-direction:column;max-height:calc(100dvh - 52px - env(safe-area-inset-bottom));backdrop-filter:blur(14px);animation:mpAppear .23s ease-out;transform-origin:bottom right}
+@keyframes mpAppear{from{opacity:0;transform:scale(.92) translateY(5px)}}
+.mpHead,.mpRecord,.mpActions{display:flex;align-items:center}
+.mpHead{gap:6px;padding-left:5px;color:#577799}
+.mpHead strong{font-size:15px;letter-spacing:.04em}
+#mpList{margin-right:auto;font-size:12px;padding:6px 12px;border-radius:30px;background:#ffffffae;color:#4b6a89}
+.mpMini{display:grid;place-items:center;min-width:34px;min-height:34px;border-radius:50%;font:20px system-ui}
+.mpMini svg{width:18px;height:18px}
+.mpMini:hover:not(:disabled),.mpMini:focus-visible{background:#ffffffbf}
+#mpScroll{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.mpRecord{gap:13px;padding:8px 2px 12px;min-height:114px}
+#bubbleMusic .mpArt{width:96px;height:auto;stroke:none;filter:drop-shadow(0 4px 6px #7197bd32)}
+.mpTitle{min-width:0}
+.mpTitle b{display:block;font-size:21px;line-height:1.35;letter-spacing:.04em;color:#395575;overflow-wrap:anywhere}
+.mpTitle span{display:block;margin-top:4px;font:600 12px/1.5 var(--native);color:#576e8c;overflow-wrap:anywhere}
+.mpActions{gap:6px;justify-content:center}
+#mpQueue:not(:empty){display:grid;gap:3px;margin-top:12px;border-top:1px solid var(--mpLine);padding-top:9px}
+#mpQueue button{text-align:left;padding:9px;border-radius:14px;overflow-wrap:anywhere}
+#mpQueue button[aria-current=true]{background:#ffffffa6;color:#335879}
+#mpBubble{display:block;position:relative;width:58px;height:58px;box-shadow:0 6px 18px #5776b533,inset -5px -6px 9px #a9bff040,inset 2px 3px 5px #fff;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 38% 33%,#ffffffec,#c5e9ff 46%,#b8daf8 62%,#f9e2fa 83%,#fff)}
+#mpBubble svg{width:100%;height:100%;stroke:none}
+#mpBubble:before,#mpBubble:after{content:"";position:absolute;border-radius:50%;background:radial-gradient(circle at 28% 25%,white 14%,#c8e5ff 47%,#d2caf6 82%);border:1px solid white;width:14px;height:14px;right:-3px;top:-7px;box-shadow:0 2px 3px #7a9ac033}
+#mpBubble:after{top:-12px;right:14px;width:7px;height:7px}
+@media (prefers-reduced-motion:no-preference){#mpBubble{transition:transform .2s ease}#mpBubble:hover{transform:translateY(-3px) rotate(-7deg)}}
+@media (prefers-reduced-motion:reduce){.mpCard{animation:none}}
+@media(max-width:520px){#bubbleMusic{right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}#mpBubble{width:52px;height:52px}.mpCard{width:min(284px,calc(100vw - 28px))}}
+#mpPlay{background:#fff;box-shadow:0 3px 8px #6c99c52b;color:#517eac;border-radius:50%;display:grid;place-items:center;width:48px;height:48px}
+#mpPlay svg{width:22px;height:22px}
+#mpList{font-size:13px;min-height:34px}
+#mpList[aria-expanded=true]{background:#55779e;color:white}
+.mpActions{gap:17px}
+#bubbleMusic .mpMini{width:42px;height:42px}
+#mpQueue{max-height:166px;overflow:auto}
+#mpQueue[hidden],#bubbleMusic [hidden]{display:none!important}
+.mpLine{display:flex;align-items:center;gap:9px;padding:0 6px 8px;color:#536b86;font:600 12px system-ui;font-variant-numeric:tabular-nums}
+#mpSeek{width:0;flex:1;min-width:0;cursor:pointer;accent-color:#729ccc;height:26px;margin:0}
+.mpRecord{padding:3px 4px 0;min-height:100px}
+#bubbleMusic .mpArt{width:88px}
+#bubbleMusic .mpTitle b{font-size:19px}
+#bubbleMusic button:focus-visible{outline-offset:-2px}
+#bubbleMusic.playing #mpBubble{box-shadow:0 0 0 5px #b1d8ff52,0 5px 17px #4069a746,inset 0 2px 6px white}
+@media(prefers-reduced-motion:no-preference){
+ .mpDisc{transform-origin:49px 51px;animation:discSpin 8s linear infinite paused}
+ .playing .mpDisc{animation-play-state:running}
+ .playing #mpBubble svg{animation:musicSway 2.6s ease-in-out infinite}
+}
+@keyframes discSpin{to{transform:rotate(1turn)}}
+@keyframes musicSway{50%{transform:rotate(10deg) translateY(-2px)}}
+@media(max-width:600px){body:has(.search input:focus) #bubbleMusic{display:none}footer{padding-bottom:92px}}
+@media print{#bubbleMusic{display:none}}
+#mpSeek{appearance:none;-webkit-appearance:none;border:0;border-radius:8px;background:linear-gradient(to right,#7a9ecb var(--pct,0%),#c1d7ec var(--pct,0%)) center / 100% 4px no-repeat}
+#mpSeek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;background:#769dca;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #6381a550}
+#mpSeek::-moz-range-thumb{width:11px;height:11px;background:#769dca;border:2px solid #fff;border-radius:50%}
