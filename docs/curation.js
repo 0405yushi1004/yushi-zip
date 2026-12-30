@@ -132,7 +132,7 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
+   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
    const manualBody=g.edit?.text;
    const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
    const paragraphs=manualBody?.split(/\n\n+/)||[];

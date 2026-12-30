@@ -64,13 +64,14 @@ async function enter(){
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
  if(location.hash==='#inbox')$('[data-tab="inbox"]').click();
- if(location.hash.startsWith('#edit=')){
+ if(location.hash.startsWith('#edit=')||location.hash.startsWith('#thumb=')){
   try{openRequestedPost()}catch{status('無法開啟這篇貼文，請重新整理再試。')}
  }
 }
 // Resolve the original against current membership only after owner verification.
 function openRequestedPost(){
- const id=decodeURIComponent(location.hash.slice(6))
+ const params=new URLSearchParams(location.hash.slice(1))
+ const solo=params.has('thumb'),id=params.get(solo?'thumb':'edit')
  const target=posts.find(p=>String(p.id)===id||p.members?.some(member=>String(member)===id))
  if(!target){status('找不到這篇貼文，可能已移到回收桶或尚未同步。');return}
  $('#search').value='';$('#category').value='';$('#visibility').value='all'
@@ -78,6 +79,11 @@ function openRequestedPost(){
  render(false)
  const button=Array.from($('#postList').querySelectorAll('[data-edit]')).find(el=>el.dataset.edit===String(target.id))
  button?.closest('article')?.scrollIntoView({block:'center'})
+ if(solo){
+  editOriginalThumbnail(target,id,Number(params.get('slot')))
+  history.replaceState(null,'',location.pathname+location.search)
+  return
+ }
  editDialog(target)
  if(target.members){
   const index=target.members.findIndex(member=>String(member)===id)
@@ -510,6 +516,36 @@ function removeMembers(next,p,marked,trash,originalMap){
  if(e.credits)merged.credits=[...e.credits,...(own.credits||[])];
  next.edits[id]=merged;
  next.groups=next.groups.filter(x=>x!==g);
+}
+// Use the unmerged post for the home card. Do not pass a group to editFor.
+function editOriginalThumbnail(target,id,slot){
+ const p=originals([id])[0]
+ if(!p||p.hidden||target.hidden){status('這篇原文目前未公開。');return}
+ const existing=state.edits?.[id]||{}
+ if(!p.frame&&!p.cover&&!p.poster){
+  if(target.poster?.still&&target.poster.src===p.featureThumb)p.frame=target.frame
+  else if(Number.isInteger(slot)&&p.media[slot])p.cover=p.media[slot].src
+ }
+ open('編輯單篇縮圖','<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'首頁精選')+'</small>'+
+  (target.groupId?'<small>只調整這一篇，合併組的封面不變。</small>':'')+
+  Composer.formMarkup+'<div class="dialog-actions"><button type="submit" class="primary">儲存縮圖</button></div></form>')
+ const f=$('#editorForm')
+ const write=Composer.attach(f,p,existing,false,true)
+ f.onsubmit=async event=>{
+  event.preventDefault()
+  if(busy||posting)return
+  posting=true;f.inert=true;$('#closeDialog').disabled=true;dstatus('儲存中…')
+  try{
+   const next=clone(state),edit=next.edits[id]??={}
+   await write(edit)
+   if(JSON.stringify(edit)===JSON.stringify(existing)){$('#editor').close();return}
+   // A merged archive may inherit the first member's original default cover.
+   if(target.groupId&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
+   await save(next)
+   $('#editor').close();status('單篇縮圖已儲存，下次抽到這篇就會顯示。')
+  }catch(e){dstatus(e.message||'無法儲存，請再試一次。')}
+  finally{posting=false;f.inert=false;$('#closeDialog').disabled=false}
+ }
 }
 function editDialog(p,newGroup=false,order=[],creating=false){
  const merged=newGroup||!!p.groupId;

@@ -508,7 +508,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':previewHTML(p)
   const cover=media||tileFallback(i)
-  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id),open:()=>detail(p,false,p.url)}
+  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id,home||cat==='全部'&&!source.members),open:()=>detail(p,false,p.url)}
  })
  if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
 }
@@ -527,9 +527,10 @@ function coverErrors(e){
 }
 // A featured original keeps its own media, author replies and URL. The archive
 // group remains the unit for favorites and editing, even when two members qualify.
-let pinsByPost=new Map(),deckKey=null,homeCards=[]
+let pinsByPost=new Map(),pinLookup=new Map(),deckKey=null,homeCards=[]
 function indexPins(edits,state){
  pinsByPost=new Map()
+ pinLookup=new Map()
  const eligible=p=>popular.has(String(p.id))
  const singles=Yushi.build({posts:archive.posts.filter(eligible),approvedText:(archive.approvedText||[]).filter(eligible)},edits,{...state,groups:[]})
  const byId=new Map(singles.map(x=>[String(x.id),x]))
@@ -541,7 +542,7 @@ function indexPins(edits,state){
    const original=byId.get(key)
    if(!original)continue
    // A group crop only follows a standalone highlight when it uses that original's still.
-   const shared=source.groupId&&source.poster?.still&&source.poster.src===original.featureThumb
+   const shared=source.groupId&&!original.frame&&!original.poster&&!original.cover&&source.poster?.still&&source.poster.src===original.featureThumb
    const p=shared?{...original,poster:source.poster,frame:source.frame}:source.groupId?original:source
    const manual=!!(p.frame||p.poster||p.cover)
    const frame=p.media.find(m=>m.src===(p.frame?.src||p.cover))
@@ -555,6 +556,7 @@ function indexPins(edits,state){
     tags:source.tags,threadsFirst:Yushi.threadsFirst(p,state.backup)})
   }
   pinsByPost.set(source.id,entries)
+  for(const entry of entries)pinLookup.set(String(entry.id),entry)
  }
 }
 // Draw without replacement until the folder has been shown. Keep a short back history.
@@ -1191,14 +1193,21 @@ const quickFolders=(()=>{
   editText(p)
  }
 
- function link(id){
-  return enabled?'<a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
+ function thumbLink(id){
+  if(!enabled)return ''
+  const p=pinLookup.get(String(id))||posts.find(row=>!row.members&&String(row.id)===String(id))
+  if(!p)return ''
+  const slot=p.media.findIndex(m=>m.src===p.poster?.src)
+  return '<a class="adminEdit soloEdit" href="admin.html#thumb='+encodeURIComponent(id)+'&amp;slot='+slot+'">編輯縮圖</a>'
+ }
+ function link(id,home=false){
+  return enabled?(home?thumbLink(id):'')+'<a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
  }
  function picker(p){
   if(!enabled)return ''
   const folders=[{...Yushi.blank,name:'未分類'},...Yushi.folders(record.state)]
   const label=p.groupId?'整組分類':'改分類',id=p.archiveId??p.id
-  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id)+'</div>'
+  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id,p.archiveId!=null)+'</div>'
  }
  async function change(e){
   const el=e.target.closest('select[data-folder-post]')
@@ -1263,8 +1272,9 @@ const quickFolders=(()=>{
    record=saved;overrides=edits;hiddenIds=hidden;enabled=true
    const style=document.createElement('style')
    style.textContent='.adminEdit{font:700 13px YushiRound,var(--native);color:#355475;background:#dceeff;padding:7px 9px;border-radius:10px;text-decoration:none;white-space:nowrap}.skySlide .adminEdit{position:absolute;bottom:4px;left:6px;z-index:1}.quickFolder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
+   style.textContent+='.skySlide .soloEdit{top:6px;bottom:auto}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
    document.head.append(style)
-   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry))
+   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry,cat==='全部'&&(button.closest('#featured')||posts.some(x=>!x.members&&String(x.id)===button.dataset.entry))))
    if(viewed&&$('dialog').open&&$('article .originBar,article .detail-board,article .habitRow')&&!$('article .quickFolder'))$('article').insertAdjacentHTML('afterbegin',picker(viewed))
    $('#brand').insertAdjacentHTML('afterend','<small class="ownerOn" style="color:#395576;font-size:12px">站主編輯中</small>')
    document.addEventListener('change',change)

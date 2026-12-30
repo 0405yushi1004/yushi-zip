@@ -291,7 +291,7 @@ const Composer=(()=>{
    }catch{if(token===stamp)note.textContent='無法取得影片，請改用「從手機或電腦取幀」。'}
   }};
  }
- function attach(form,p,edit,creating){
+ function attach(form,p,edit,creating,coverOnly=false){
   const urls=[],own=(edit.uploads||[]).filter(m=>Yushi.isUpload(m.src)).map(m=>({...m}));
   const base=p.media.filter(m=>!own.some(x=>x.src===m.src));
   const stills=Yushi.coverThumbs(p).filter(m=>!p.media.some(x=>x.src===m.src));
@@ -323,6 +323,7 @@ const Composer=(()=>{
    if(dirty)changed=true;
   }
   function visual(m){
+   if(coverOnly&&Yushi.validMedia({src:m.thumb}))return '<img alt="" draggable="false" src="'+esc(m.thumb)+'">';
    return m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img alt="" draggable="false" src="'+esc(m.src)+'">';
   }
   const picker=framePicker(form,blob=>{
@@ -340,7 +341,7 @@ const Composer=(()=>{
     const label=m.still?(p.sources?'第 '+m.number+' 篇縮圖':'存檔縮圖'):m.video?'影片':i+1;
     return '<div class="asset"><button class="assetPick" type="button" data-choice="'+i+'" aria-pressed="'+(chosen===m)+'" aria-label="使用第 '+(i+1)+' 個媒體當封面">'+visual(m)+'<span>'+((chosen===m?'✓ ':'')+label)+'</span></button>'+
       (m.video?'<button type="button" data-grab="'+i+'" style="width:100%;margin-top:5px;padding:7px 2px">逐幀選封面</button>':'')+
-      (j<0?'': '<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
+      (j<0||coverOnly?'': '<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
    }).join('');
    $('#assets').hidden=!all().length;
    $('#posterRow').hidden=!poster;
@@ -404,6 +405,11 @@ const Composer=(()=>{
    row.innerHTML='<label>來源名稱或帳號<input class="creditName" maxlength="120" placeholder="@帳號或出處" value="'+esc(c.name)+'"></label><label>原文網址<input class="creditUrl" inputmode="url" type="url" maxlength="2048" placeholder="https://…" value="'+esc(c.url)+'"></label><button type="button">移除來源</button>';
    row.querySelector('button').onclick=()=>row.remove();$('#creditList').append(row);
   }
+  if(coverOnly){
+   form.querySelector('.compose-source').hidden=true;
+   $('#pickFiles').parentElement.hidden=true;
+   $('#chooseFiles').nextElementSibling.hidden=true;
+  }
   if(edit.credits?.length)edit.credits.forEach(creditRow);else creditRow();
   $('#addCredit').onclick=()=>{creditRow();$('#creditList').lastElementChild.querySelector('input').focus()};
   paint();
@@ -416,7 +422,7 @@ const Composer=(()=>{
     if(value&&!url)throw Error('來源網址需以 https:// 或 http:// 開頭，且不可含登入資料。');
     if(name||url)credits.push({name,url});
    }
-   if(credits.length)target.credits=credits;else delete target.credits;
+   if(!coverOnly){if(credits.length)target.credits=credits;else delete target.credits}
    if(!changed&&!creating)return;
    const tasks=[...own,poster].filter(m=>m?.file&&!m.saved);
    for(const [i,m] of tasks.entries()){
@@ -427,7 +433,7 @@ const Composer=(()=>{
     if(m.small)m.thumb=m.small.saved;
     update(0);await upload(m,update);
    }
-   if(own.length)target.uploads=own.map(m=>({src:m.saved||m.src,video:!!m.video,thumb:m.thumb}));else delete target.uploads;
+   if(!coverOnly){if(own.length)target.uploads=own.map(m=>({src:m.saved||m.src,video:!!m.video,thumb:m.thumb}));else delete target.uploads}
    if(poster?.thumb)target.posterThumb=poster.thumb;else delete target.posterThumb;
    if(poster)target.poster=poster.saved||poster.src;else delete target.poster;
    if(chosen){
