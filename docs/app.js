@@ -411,8 +411,8 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
  root.setAttribute('role','region')
  root.setAttribute('aria-label',label)
  root.setAttribute('aria-roledescription','輪播')
- root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div>'+ (autoOnly?'':'<div class="deckBar">'+
- (slides.length>1&&!autoOnly?'<button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button>':'')+'<span class="fraction"></span></div>')
+ const controls=slides.length>1&&!autoOnly?'<div class="deckBar"><button class="back" aria-label="上一張">‹</button><button class="play"></button><button class="next" aria-label="下一張">›</button></div>':''
+ root.innerHTML='<div class="slides">'+slides.map(s=>'<div class="skySlide" hidden>'+s.html+'</div>').join('')+'</div>'+controls
  root.dispose=()=>{
   clearTimeout(timeout)
   root.removeEventListener('click',suppress,true)
@@ -443,7 +443,6 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
   }
   current=(current+step+cards.length)%cards.length
   cards.forEach((card,i)=>card.hidden=i!==current)
-  if(!autoOnly)root.querySelector('.fraction').textContent='（'+(current+1)+'/'+cards.length+'）'
   schedule()
  }
  cards.forEach((card,i)=>{if(slides[i].open)card.querySelector('button').onclick=slides[i].open})
