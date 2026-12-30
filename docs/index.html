@@ -219,10 +219,19 @@ article h2, article>small, #wall h2, .subject, .note .ref{
 #list.grid .foot{margin-top:auto}
 /* Keep the play marker off the face. */
 #desk .framed.clip:after{top:auto;left:auto;right:7px;bottom:7px;display:grid;place-items:center;width:23px;height:23px;font-size:11px;border-radius:50%;background:#34435a78;color:white;pointer-events:none}
-#list .entry .info :is(h3,.excerpt), #desk .skyDeck .featureText :is(strong,span:not(.pinned)),
-.habitRow>div:first-child, .habitRow>div:first-child>a, article h2, article .postPart p{
- color:#44546d;
+#list .entry .info h3,#desk .skyDeck .featureText strong,
+.habitRow>div:first-child,.habitRow>div:first-child>a,article h2{color:#40516c}
+#list .entry .info h3,.habitRow>div:first-child{font-size:clamp(16px,2.3vw,18px)}
+#list .entry .info h3{line-height:1.45;margin:6px 0 5px;-webkit-line-clamp:2;text-wrap:balance}
+/* A post without a separate heading uses the same size as other excerpts. */
+#list .entry .info .excerpt,#desk .skyDeck .featureText>span{
+ font-size:clamp(13px,1.8vw,14px);line-height:1.65;color:#596b82
 }
+@media(min-width:451px){#featured .featureLink{min-height:180px}}
+#featured .featureText strong{font-size:clamp(17px,2.6vw,20px);line-height:1.36}
+#folderRow .featureText strong{font-size:16px;line-height:1.31;margin-top:4px}
+article>h2{font-size:clamp(21px,3vw,22px);line-height:1.45;margin:10px 0}
+article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627a}
 .habitRow>div:first-child details{color:var(--muted)}
 /* Use the complete still as a soft fill when a wide crop would lose faces. */
 #desk :is(#featured,#folderRow,#list) .thumb.smart img{
