@@ -16,7 +16,38 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhkzMtdI2tl",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18662616055015117",
+          "date": "2026-12-30",
+          "timestamp": "2026-12-30T21:54:41+08:00",
+          "title": "（推上說應該是複製粉絲的訊息ㅋㅋㅋ）",
+          "text": "（推上說應該是複製粉絲的訊息ㅋㅋㅋ）",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhkzppQI5kq",
+          "media": [],
+          "pending": false,
+          "media_type": "TEXT_POST",
+          "directAuthor": true
+        },
+        {
+          "id": "17919325641287766",
+          "date": "2026-12-30",
+          "timestamp": "2026-12-30T21:56:17+08:00",
+          "title": "完全引導對話！",
+          "text": "完全引導對話！",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/Dhkz1T6I6AL",
+          "media": [],
+          "pending": false,
+          "media_type": "TEXT_POST",
+          "directAuthor": false
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18588341227077035-sm.webp"
     },
     {
       "id": "18422996104089208",
