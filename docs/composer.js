@@ -8,8 +8,9 @@ const Composer=(()=>{
    <input hidden type="file" id="chooseFiles" multiple accept="${Object.keys(formats).join(',')}">
    <small>可多選，每個檔案最多 50 MB。照片轉 WebP，GIF 保留動畫。大影片會嘗試壓縮，請留在此頁。儲存後，知道檔案網址的人都能查看。</small>
    <div id="fileIssue" role="alert"></div>
+   <div id="coverTools" class="row split"><strong>編輯縮圖與封面</strong><button type="button" id="pickPoster">另選封面圖</button></div>
    <div id="assets"></div>
-   <div class="row split"><strong>預覽封面</strong><button type="button" id="pickPoster">另選封面圖</button></div>
+   <small id="stillHint" hidden>可直接調整已存的縮圖，不用重傳。逐幀選圖需要原影片。</small>
    <input hidden type="file" id="choosePoster" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
    <div id="posterRow" hidden><small>這張圖片只作封面。</small><button type="button" id="removePoster">移除封面圖</button></div>
    <button id="localFrame" type="button">從手機或電腦取幀</button>
@@ -27,7 +28,7 @@ const Composer=(()=>{
     <small>用手指拖曳取景，讓人物對準十字。只調整預覽，原圖保持完整。</small>
     <div class="zoom-bar"><label for="zoom">縮放</label><input type="range" min="1" max="4" step=".01" id="zoom"><output id="scale"></output><button type="button" id="resetCrop">重設</button></div>
    </div>
-   <small id="emptyCover">加入媒體後，點縮圖就能選擇封面。</small>
+   <small id="emptyCover">這篇還沒有可用的縮圖。可另選封面圖，或從手機、電腦的影片取幀。</small>
   </section>
   <section class="compose-source">
    <div class="row split"><strong>來源（選填）</strong><button id="addCredit" type="button">＋ 其他來源</button></div>
@@ -293,9 +294,11 @@ const Composer=(()=>{
  function attach(form,p,edit,creating){
   const urls=[],own=(edit.uploads||[]).filter(m=>Yushi.isUpload(m.src)).map(m=>({...m}));
   const base=p.media.filter(m=>!own.some(x=>x.src===m.src));
-  const all=()=>[...base,...own];
+  const stills=Yushi.coverThumbs(p).filter(m=>!p.media.some(x=>x.src===m.src));
+  const all=()=>[...stills,...base,...own];
+  $('#stillHint').hidden=!stills.length;
   let poster=Yushi.isUpload(edit.poster)?{src:edit.poster,thumb:edit.posterThumb,video:false}:null;
-  let chosen=poster||all().find(x=>x.src===p.cover)||all()[0];
+  let chosen=poster||all().find(x=>x.src===(p.frame?.src||p.cover))||all()[0];
   const positions=new Map();
   if(chosen&&chosen.src===p.frame?.src)positions.set(chosen.src,Yushi.framing(p.frame));
   const viewport=$('#cropView'), issue=$('#fileIssue');
@@ -334,7 +337,8 @@ const Composer=(()=>{
    if(!chosen)chosen=all()[0];
    $('#assets').innerHTML=all().map((m,i)=>{
     const j=own.indexOf(m);
-    return '<div class="asset"><button class="assetPick" type="button" data-choice="'+i+'" aria-pressed="'+(chosen===m)+'" aria-label="使用第 '+(i+1)+' 個媒體當封面">'+visual(m)+'<span>'+(chosen===m?'封面':m.video?'影片':i+1)+'</span></button>'+
+    const label=m.still?(p.sources?'第 '+m.number+' 篇縮圖':'存檔縮圖'):m.video?'影片':i+1;
+    return '<div class="asset"><button class="assetPick" type="button" data-choice="'+i+'" aria-pressed="'+(chosen===m)+'" aria-label="使用第 '+(i+1)+' 個媒體當封面">'+visual(m)+'<span>'+((chosen===m?'✓ ':'')+label)+'</span></button>'+
       (m.video?'<button type="button" data-grab="'+i+'" style="width:100%;margin-top:5px;padding:7px 2px">逐幀選封面</button>':'')+
       (j<0?'': '<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
    }).join('');
@@ -343,7 +347,7 @@ const Composer=(()=>{
    $('#cropArea').hidden=!chosen;$('#emptyCover').hidden=!!chosen;
    viewport.innerHTML=chosen?visual(chosen):'';
    if(chosen){
-    viewport.firstElementChild.onerror=()=>{issue.textContent='這個媒體無法在此瀏覽器預覽。可另選封面圖，或改用支援的格式。'};
+    viewport.firstElementChild.onerror=()=>{issue.textContent='這個媒體暫時無法預覽。請選其他縮圖、另選封面圖或從本機影片取幀。'};
     apply(pos(),false);
    }
   }

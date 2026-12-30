@@ -35,6 +35,16 @@ const Yushi = (() => {
   const {x,y,zoom}=framing(input);
   return 'object-position:'+x+'% '+y+'%;transform-origin:'+x+'% '+y+'%;transform:scale('+zoom+')';
  }
+ // Cached stills are cover candidates only. Never insert them into the story.
+ function coverThumbs(p){
+  const seen=new Set(),out=[];
+  for(const [i,item] of (p.sources||[p]).entries()){
+   const src=item.featureThumb;
+   if(!src||seen.has(src)||!validMedia({src})||!/[.](webp|jpg|jpeg|png|gif|avif)$/i.test(src))continue;
+   seen.add(src);out.push({src,video:false,still:true,number:i+1});
+  }
+  return out;
+ }
  function preview(p){
   const m=p.poster||p.media?.find(x=>x.src===p.cover)||p.media?.[0];
   if(!validMedia(m))return '';
@@ -88,7 +98,11 @@ const Yushi = (() => {
   if(typeof edit.archiveTime==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(edit.archiveTime)&&Number.isFinite(Date.parse(edit.archiveTime+':00+08:00'))){
    p.timestamp=edit.archiveTime+':00+08:00';p.date=edit.archiveTime.slice(0,10);
   }
-  if(typeof edit.cover==='string'){p.cover=p.media.find(m=>m.src===edit.cover)?.src||null}
+  if(typeof edit.cover==='string'){
+   const still=edit.cover&&coverThumbs(p).find(m=>m.src===edit.cover);
+   p.cover=still?.src||p.media.find(m=>m.src===edit.cover)?.src||null;
+   if(still&&!p.poster)p.poster=still;
+  }
   if(!post.groupId){
    p.parts=[{id:p.id,text:p.text,media:p.media,url:p.url,pending:p.pending},...(post.replies||[]).filter(r=>r.directAuthor===true).map(r=>({id:r.id,originalText:r.text||'',text:edit.replyText?.[r.id]??r.text,media:(r.media||[]).filter(validMedia),reply:true,url:r.url,pending:r.pending}))];
    p.media=p.parts.flatMap(x=>x.media);
@@ -118,7 +132,7 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
+   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
    const manualBody=g.edit?.text;
    const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
    const paragraphs=manualBody?.split(/\n\n+/)||[];
@@ -164,7 +178,7 @@ const Yushi = (() => {
  function threadsFirst(p){
   return !p.manual && /^https:\/\/(www\.)?threads\.(net|com)\/@[\w.]+\/post\/[\w-]+\/?(?:[?#].*)?$/i.test(p.url||'');
  }
- return {threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

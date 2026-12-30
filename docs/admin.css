@@ -103,3 +103,11 @@
 .ordered .row.partMarked,.storyBlock.partMarked{background:#fff4f8;box-shadow:inset 0 0 0 1px #efcbda}
 #partial:not([hidden]){display:grid;gap:8px;margin:10px 0;padding:12px;background:#fff4f8;border-radius:12px;color:#924463;font-size:14px}
 #partAction{min-width:0;width:100%;font-size:14px}
+
+.post .editThumb{position:relative;width:100%;min-width:0;padding:0;border:0;background:#eef6fc;overflow:hidden;border-radius:12px}
+.editThumb>span:last-child{position:absolute;right:6px;bottom:6px;padding:5px 9px;border-radius:12px;color:#304f70;background:#eff8fff2;font-size:12px;font-weight:600}
+#coverTools{scroll-margin-top:12px}
+#jumpCover{background:#e6f2ff;color:#305275}
+#editorForm .dialog-actions button{padding:6px;white-space:normal;line-height:1.35}
+#cropView:focus-visible{outline:2px solid #568fb9;outline-offset:2px}
+.zoom-bar #zoom{min-width:0;width:0}

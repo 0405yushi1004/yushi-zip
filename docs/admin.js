@@ -117,7 +117,9 @@ async function save(next){
   const previous=state;state=updated[0].state;Composer.tidy(previous,state);revision=updated[0].revision;status('已儲存，公開網站重新整理後即可看到。');render();
  }finally{busy=false}
 }
-function media(p){return Yushi.preview(p)||'<div class="thumb placeholder" aria-hidden="true">☁</div>'}
+function media(p){
+ const still=!p.poster&&!p.cover&&Yushi.coverThumbs(p)[0];
+ return Yushi.preview(still?{...p,poster:still}:p)||'<div class="thumb placeholder" aria-hidden="true">☁</div>'}
 function matches(){
  const q=$('#search').value.trim().toLowerCase(),cat=$('#category').value,v=$('#visibility').value;
  return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
@@ -291,7 +293,7 @@ function render(rebuild=true){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'">'+media(p)+'<div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'"><button type="button" class="editThumb" data-thumb="'+esc(p.id)+'">'+media(p)+'<span>編輯縮圖</span></button><div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -307,12 +309,13 @@ function groupFor(next,p){return next.groups.find(g=>String(g.id)===String(p.gro
 function editFor(next,p){if(p.groupId){const g=groupFor(next,p);g.edit??={};return g.edit}next.edits[p.id]??={};return next.edits[p.id]}
 $('#postList').onclick=async e=>{
  const b=e.target.closest('button');if(!b||busy)return;
- const id=b.dataset.body||b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
+ const id=b.dataset.thumb||b.dataset.body||b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
  if(archive.approvedText?.some(t=>t.id===p.id)&&!p.groupId&&(b.dataset.trash||b.dataset.hide)){
   $('#reviewState').value='visible';$('#reviewQuery').value=p.date;$('[data-tab=inbox]').click();status('請在純文字待審區選擇隱藏或刪除。');return
  }
  if(b.dataset.trash){binAction([p],"trash");return}
  if(b.dataset.body){editBody(p);return}
+ if(b.dataset.thumb){editDialog(p);$('#jumpCover').click();return}
  if(b.dataset.edit){editDialog(p);return}
  const next=clone(state);
  if(b.dataset.hide){editFor(next,p).hidden=!p.hidden}
@@ -488,6 +491,7 @@ function removeMembers(next,p,marked,trash,originalMap){
  }
  if(!Object.keys(e.captions||{}).length)delete e.captions;
  const media=new Set([...keep.flatMap(id=>originalMap.get(id).media),...(e.uploads||[])].map(m=>m.src));
+ for(const id of keep)for(const m of Yushi.coverThumbs(originalMap.get(id)))media.add(m.src);
  if(e.cover&&!media.has(e.cover))delete e.cover;
  if(e.frame&&e.frame.src!==e.poster&&!media.has(e.frame.src))delete e.frame;
  g.members=keep;
@@ -514,10 +518,14 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  open(creating?'新增貼文':newGroup?(p.priorGroups.length?'繼續合併':'合併貼文'):merged?'編輯合併貼文':'編輯貼文',
   '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label>'+(newGroup&&p.priorGroups.length?'<p class="mergeHint">合併後共 '+ids.length+' 篇原文。沿用第一組的標題、日期、分類和封面，可在下方調整。</p>':'')+'<div class="ordered" id="ordered"></div>'+ (newGroup?'':'<small>勾選想刪除或移出的原文，儲存時才會生效。</small><div id="partial" hidden><strong id="partCount" aria-live="polite"></strong><select id="partAction" aria-label="處理勾選的原文"><option value="trash">移入垃圾桶（保留 30 天）</option><option value="release">移出合併，保留為獨立貼文</option></select></div>')+'</div>':'')+
   '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+bodyFields(merged)+Composer.formMarkup+dateForm(p)+tagForm(p.tags)+
-  '<div class="dialog-actions"><button type="submit" class="primary">'+(creating?'發布到網站':newGroup?'儲存合併':'儲存修改')+'</button>'+((creating||newGroup||p.manual&&!merged)?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
+  '<div class="dialog-actions"><button type="button" id="jumpCover">編輯縮圖</button><button type="submit" class="primary">'+(creating?'發布到網站':newGroup?'儲存合併':'儲存修改')+'</button>'+((creating||newGroup||p.manual&&!merged)?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
  const f=$('#editorForm');
  bindBody(f,p,ids);
  const writeMedia=Composer.attach(f,p,before,creating);
+ $('#jumpCover').onclick=()=>{
+  $('#coverTools').scrollIntoView({block:'start'});
+  ($('#cropArea').hidden?$('#pickPoster'):$('#cropView')).focus({preventScroll:true});
+ };
  const firstTime=Yushi.localTime(p);
  let restored=false;
  $('#originalDate').onclick=()=>{
@@ -613,7 +621,8 @@ $('#mergeSelected').onclick=()=>{
  if(groups.length)draft.tags=tags;
  const media=unique(ordered.flatMap(x=>x.media));
  if(groups.length&&!draft.cover&&!draft.poster&&lead.media[0])draft.cover=lead.media[0].src;
- const p={...lead,media,tags,parts:ordered.flatMap(x=>x.groupId?x.parts.filter(part=>part.id!=null):[]),
+ const sources=ordered.flatMap(x=>x.sources||[x]);
+ const p={...lead,media,tags,sources,parts:ordered.flatMap(x=>x.groupId?x.parts.filter(part=>part.id!=null):[]),
   mergeDraft:draft,priorGroups:groups.map(x=>String(x.groupId))};
  // Suggest the earliest post only for an unambiguous shared concert tag.
  const stage=lead.tags.find(t=>/(?:首場|中場|末場|演唱會D[1-9])$/i.test(t)&&t.length>2);

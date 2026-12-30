@@ -540,7 +540,9 @@ function indexPins(edits,state){
    const key=String(part.id)
    const original=byId.get(key)
    if(!original)continue
-   const p=source.groupId?original:source
+   // A group crop only follows a standalone highlight when it uses that original's still.
+   const shared=source.groupId&&source.poster?.still&&source.poster.src===original.featureThumb
+   const p=shared?{...original,poster:source.poster,frame:source.frame}:source.groupId?original:source
    const manual=!!(p.frame||p.poster||p.cover)
    const frame=p.media.find(m=>m.src===(p.frame?.src||p.cover))
    const id=p.media[0]?.src?.match(/^media\/(\d+)[.]mp4$/)?.[1]
