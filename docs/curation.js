@@ -169,9 +169,15 @@ const Yushi = (() => {
  async function inbox(a,token,filter='status=eq.visible'){
   const rows=[];
   for(let i=0;;i+=500){
-   const more=await request(a,'/rest/v1/yushi_inbox?select=id,item,status&'+filter+'&order=id.desc&limit=500&offset='+i,{token});
+   const more=await request(a,'/rest/v1/yushi_inbox?select=id,item,status,site_title,site_text,site_preview,copy_version&'+filter+'&order=id.desc&limit=500&offset='+i,{token});
    if(!Array.isArray(more))break;
    rows.push(...more);if(more.length<500)break;
+  }
+  for(const r of rows){
+   if(!r.item)continue;
+   const item={...r.item};
+   for(const k of ['title','text','preview'])if(typeof r['site_'+k]==='string')item[k]=r['site_'+k];
+   r.item=item;
   }
   return rows.filter(r=>r.item).sort((a,b)=>b.item.timestamp.localeCompare(a.item.timestamp));
  }

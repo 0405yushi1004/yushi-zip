@@ -63,6 +63,7 @@ async function enter(){
  try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{archive.approvedText=[]}
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
+ if(location.hash==='#inbox')$('[data-tab="inbox"]').click();
  if(location.hash.startsWith('#edit=')){
   try{openRequestedPost()}catch{status('無法開啟這篇貼文，請重新整理再試。')}
  }
@@ -659,14 +660,61 @@ async function loadInbox(){
  try{const data=await Yushi.inbox(archive,await authToken(),'status=neq.deleted');if(!session)return;inboxRows=data;reviewPage=1;drawInbox()}
  catch(e){$('#reviewCount').textContent='讀取失敗，請重試。'}
 }
+const reviewLabels={pending:'待審',hidden:'已隱藏',visible:'已公開'};
+function inboxCopy(row){
+ const e=state.edits?.[row.id]||{},post={...row.item};
+ for(const key of ['title','text','preview'])if(typeof e[key]==='string')post[key]=e[key];
+ return post;
+}
+function refreshApproved(){
+ archive.approvedText=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status==='visible').map(r=>r.item);
+ drawInbox();render();
+}
+function editInboxCopy(row){
+ const group=posts.find(p=>p.members?.some(id=>String(id)===row.id));
+ if(group){editDialog(group);$('#editor').addEventListener('close',drawInbox,{once:true});return}
+ const x=inboxCopy(row),before=revision;
+ open('編輯純文字貼文','<form id="editorForm" class="editor-form">'+
+  '<small>'+esc(x.date)+' · '+esc(reviewLabels[row.status])+'　儲存會保留公開狀態，Threads 原文不變。</small>'+
+  '<label>標題<input name="title" maxlength="150" required></label>'+
+  '<label>內文<textarea name="text" rows="10" maxlength="30000" required></textarea></label>'+
+  '<label>預覽文字（留空自動擷取）<textarea name="preview" rows="3" maxlength="300"></textarea></label>'+
+  '<div class="dialog-actions"><button type="submit" class="primary">儲存修改</button></div></form>');
+ const f=$('#editorForm');
+ for(const key of ['title','text','preview'])f.elements[key].value=x[key]??'';
+ f.onsubmit=async event=>{
+  event.preventDefault();if(busy||posting)return;
+  const title=f.elements.title.value.trim(),text=f.elements.text.value,preview=f.elements.preview.value.trim();
+  if(!title||!text.trim()){dstatus('請填寫標題與內文。');return}
+  if(title===x.title&&text===x.text&&preview===(x.preview||'')){$('#editor').close();return}
+  busy=posting=true;f.inert=true;$('#closeDialog').disabled=true;dstatus('儲存中…');
+  try{
+   const result=await ownerRequest('/rest/v1/rpc/yushi_save_inbox_copy',{method:'POST',body:{
+    post_id:row.id,expected_version:row.copy_version,expected_revision:before,
+    new_title:title,new_text:text,new_preview:preview
+   }});
+   if(result?.copy_version==null||result.revision==null)throw Error('無法確認儲存結果，請保留草稿並重新讀取。');
+   if(!session)return;
+   revision=result.revision;row.copy_version=result.copy_version;
+   const edit=state.edits?.[row.id];
+   if(edit)for(const k of ['title','text','preview'])delete edit[k];
+   row.item={...row.item,title,text,preview};
+   $('#editor').close();refreshApproved();status('已儲存文字，狀態仍為「'+reviewLabels[row.status]+'」。');
+  }catch(err){dstatus(err.message||'未能儲存，請保留草稿。')}
+  finally{busy=posting=false;f.inert=false;$('#closeDialog').disabled=false}
+ };
+}
 function drawInbox(){
  const q=Yushi.key($('#reviewQuery').value.trim());
- const rows=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status===$('#reviewState').value&&Yushi.key(r.item.date+' '+r.item.text).includes(q));
+ const rows=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&($('#reviewState').value==='all'||r.status===$('#reviewState').value)&&
+  (!q||['date','title','text','preview'].some(k=>Yushi.key(inboxCopy(r)[k]||'').includes(q))));
  const pages=Math.max(1,Math.ceil(rows.length/12));
  reviewPage=Math.min(pages,reviewPage);
  $('#reviewCount').textContent=rows.length+' 篇';
  pagePicker($('#reviewPages'),reviewPage,pages,n=>{reviewPage=n;drawInbox()});
- $('#reviewItems').innerHTML=rows.slice((reviewPage-1)*12,reviewPage*12).map(({item:x,id,status:s})=>'<div class="panel"><small>'+esc(x.date)+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.text)+'</p>'+(x.replies||[]).map(r=>'<p>作者補充 ・ '+esc(r.text||'附有媒體')+'</p>').join('')+'<div class="row" data-review="'+esc(id)+'">'+(s==='visible'?'':'<button class="primary" data-choice="visible">公開</button>')+(s==='hidden'?'':'<button data-choice="hidden">隱藏</button>')+'<button class="danger" data-choice="deleted">刪除</button></div></div>').join('')||'<p>這個狀態下沒有符合的貼文。</p>';
+ $('#reviewItems').innerHTML=rows.slice((reviewPage-1)*12,reviewPage*12).map(row=>{
+  const {id,status:s}=row,x=inboxCopy(row);
+  return '<div class="panel"><small>'+esc(x.date)+' · '+esc(reviewLabels[s])+'</small><h3 style="overflow-wrap:anywhere">'+esc(x.title)+'</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.text)+'</p>'+(x.replies||[]).map(r=>'<p>作者補充 ・ '+esc(r.text||'附有媒體')+'</p>').join('')+'<div class="row" data-review="'+esc(id)+'"><button data-choice="edit">編輯文字</button>'+(s==='visible'?'':'<button class="primary" data-choice="visible">公開</button>')+(s==='hidden'?'':'<button data-choice="hidden">隱藏</button>')+'<button class="danger" data-choice="deleted">刪除</button></div></div>'}).join('')||'<p>這個狀態下沒有符合的貼文。</p>';
 }
 $('#reviewQuery').oninput=$('#reviewState').onchange=()=>{reviewPage=1;drawInbox()};
 $('#reloadInbox').onclick=loadInbox;
@@ -674,15 +722,16 @@ $('#reviewItems').onclick=async e=>{
  const b=e.target.closest('[data-choice]');if(!b||busy)return;
  const id=b.parentElement.dataset.review,choice=b.dataset.choice,row=inboxRows.find(r=>r.id===id);
  if(state.trash?.[id]||state.removed?.[id]){drawInbox();return}
+ if(!row)return;
+ if(choice==='edit'){editInboxCopy(row);return}
  if(state.groups.some(g=>g.members.includes(id))){status('請先在貼文整理拆開合併貼文。');return}
  if(choice==='deleted'&&!confirm('永久刪除這篇文字存檔並停止再次匯入？Threads 原文會保留。'))return;
  b.parentElement.inert=true;
  try{
- const result=await ownerRequest('/rest/v1/yushi_inbox?id=eq.'+id+'&status=eq.'+row.status,{method:'PATCH',headers:{Prefer:'return=representation'},body:{status:choice}});
+ const result=await ownerRequest('/rest/v1/yushi_inbox?id=eq.'+encodeURIComponent(id)+'&status=eq.'+row.status+'&copy_version=eq.'+row.copy_version,{method:'PATCH',headers:{Prefer:'return=representation'},body:{status:choice}});
  if(result?.length!==1)throw Error('請重新讀取後再試');
- row.status=choice;if(choice==='deleted')inboxRows=inboxRows.filter(x=>x.id!==id);
- archive.approvedText=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status==='visible').map(r=>r.item);
- drawInbox();render();status('已儲存審核結果。')
+ row.copy_version=result[0].copy_version;row.status=choice;if(choice==='deleted')inboxRows=inboxRows.filter(x=>x.id!==id);
+ refreshApproved();status('已儲存審核結果。')
  }catch(err){status(err.message);b.parentElement.inert=false}
 };
 

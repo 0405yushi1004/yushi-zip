@@ -857,7 +857,7 @@ function openPost(p,url=p.url){
 function detail(p,loadFirst=false,url=p?.url){
  quickFolders.track(p)
  if(!p)return
- if(!p.threadsFirst)return archiveDetail(p,loadFirst)
+ if(!p.threadsFirst||(!p.groupId&&p.media_type==='TEXT_POST'))return archiveDetail(p,loadFirst)
  const parts=p.parts||[p], roots=new Set(parts.filter(x=>!x.reply).map(x=>x.url)),seen=new Set()
  const rows=parts.filter(x=>allowed(x.url)&&inlineThread(x.url)&&(!x.reply||!roots.has(x.url))&&!seen.has(x.url)&&seen.add(x.url))
  if(!rows.length)return archiveDetail(p)
@@ -912,7 +912,7 @@ function archiveDetail(p,loadFirst=false){
   (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
  const parts=body.map(x=>{
   const media=renderMedia(x.media)
-  const link=allowed(x.url)&&(x.pending||p.threadsFirst&&!x.reply&&!media)?
+  const link=allowed(x.url)&&(x.pending||p.threadsFirst&&!x.reply&&!media&&(p.groupId||p.media_type!=='TEXT_POST'))?
    '<div class="missingMedia">'+inlineThread(x.url)+external(x.url,x.reply?'在 Threads 看補充 ↗':'在 Threads 開啟 ↗')+'</div>':''
   const text=displayText(x)
   const caption=text?'<p>'+esc(text)+'</p>':''
