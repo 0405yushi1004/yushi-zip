@@ -443,7 +443,7 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
   clearTimeout(timeout)
   root.removeEventListener('click',suppress,true)
   root.onpointerdown=root.onpointercancel=root.onpointerup=root.onpointerleave=root.onkeydown=null
-  root.dispose=null
+  root.refreshCovers=null;root.dispose=null
  }
  function suppress(e){if(swiped&&e.detail){e.stopPropagation();e.preventDefault();swiped=false}}
  const cards=Array.from(root.querySelectorAll('.skySlide'))
@@ -455,7 +455,7 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
   if(play)play.textContent=paused?'▶':'Ⅱ'
   play?.setAttribute('aria-label',paused?'自動播放':'暫停輪播')
   if(!paused)timeout=setTimeout(()=>{
-   if(document.hidden||!root.getClientRects().length||$('dialog').open||down||!autoOnly&&root.matches(':hover')&&matchMedia('(hover:hover)').matches||root.querySelector('.skySlide :focus-visible'))schedule()
+   if(document.hidden||!root.getClientRects().length||$('dialog').open||quickFolders.editingThumb()||down||!autoOnly&&root.matches(':hover')&&matchMedia('(hover:hover)').matches||root.querySelector('.skySlide :focus-visible'))schedule()
    else move(1)
   },delay)
  }
@@ -510,15 +510,29 @@ function homeDecks(list){
 function featureSlides(featured,turn,root=$('#featured'),label=cat){
  const home=label==='全部'
  const badge=home?'':'<b>'+esc(label)+'</b>'
- const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
+ const updated=new Map()
+ const currentEntry=id=>updated.get(String(id))
+ const makeSlides=rows=>rows.map(({entry},i)=>{
+  const p=currentEntry(entry.id)||entry
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':previewHTML(p)
   const cover=media||tileFallback(i)
-  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id,home||cat==='全部'&&!source.members),open:()=>detail(p,false,p.url)}
+  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id,home),open:()=>detail(currentEntry(p.id)||p,false,p.url)}
  })
- if(featured.length)carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
+ if(!featured.length)return
+ carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
+ root.refreshCovers=(id,pin)=>{
+  const p=home?pinLookup.get(id):posts.find(x=>String(x.id)===id)
+  if(!p||home!==pin&&p.groupId)return
+  updated.set(id,p)
+  for(const button of root.querySelectorAll('.featureLink[data-entry]')){
+   if(button.dataset.entry!==id||root.id==='featured'&&!home&&p.categoryId==='habits')continue
+   const cover=previewHTML(p)
+   button.firstElementChild.outerHTML=cover||tileFallback(0)
+  }
+ }
 }
 function tileFallback(i){
  return '<span class="cloudCover"><i class="tile t'+[0,1,3,4,2][i%5]+'"></i></span>'
@@ -1078,7 +1092,7 @@ const quickFolders=(()=>{
   if(token&&!invalidated&&await Yushi.request(archive,'/rest/v1/rpc/yushi_owner_access',{method:'POST',body:{},token})===true&&!invalidated)return token
  }
  function disable(){
-  invalidated=true;enabled=false
+  invalidated=true;enabled=false;thumbDialog?.close()
   document.querySelectorAll('.quickFolder,.ownerOn,#quickText,.adminEdit').forEach(el=>el.remove())
  }
  function notice(message){
@@ -1192,6 +1206,8 @@ const quickFolders=(()=>{
  }
  function editClick(e){
   if(!enabled||saving)return
+  const thumb=e.target.closest('[data-thumb-id]')
+  if(thumb){e.preventDefault();editThumbnail(thumb.dataset.thumbId,thumb.hasAttribute('data-pin'));return}
   const button=e.target.closest('[data-edit-post]')
   const link=e.target.closest('#list .habitRow>div:first-child>a')
   if(!button&&!link)return
@@ -1202,15 +1218,118 @@ const quickFolders=(()=>{
   editText(p)
  }
 
- function thumbLink(id){
-  if(!enabled)return ''
-  const p=pinLookup.get(String(id))||posts.find(row=>!row.members&&String(row.id)===String(id))
-  if(!p)return ''
-  const slot=p.media.findIndex(m=>m.src===p.poster?.src)
-  return '<a class="adminEdit soloEdit" href="admin.html#thumb='+encodeURIComponent(id)+'&amp;slot='+slot+'">編輯縮圖</a>'
+ // The same media UI runs in a separate dialog so a post can stay open underneath.
+ let thumbDialog,loadingThumb=false,mediaScript
+ function loadComposer(){
+  if(!mediaScript)mediaScript=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='composer.js?v=homecover1'
+   script.onload=()=>typeof createMediaComposer==='function'?resolve(createMediaComposer):script.onerror()
+   script.onerror=()=>{mediaScript=null;script.remove();reject(Error('縮圖工具載入失敗，請再試一次。'))}
+   document.head.append(script)
+  })
+  return mediaScript
  }
- function link(id,home=false){
-  return enabled?(home?thumbLink(id):'')+'<a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
+ async function editThumbnail(id,pin){
+  if(!enabled||saving||loadingThumb||thumbDialog)return
+  const p=pin?pinLookup.get(id):posts.find(x=>String(x.id)===id)
+  if(!p){notice('找不到這篇貼文，請重新整理。');return}
+  const start=record,groupId=pin?null:p.groupId
+  const group=s=>s.groups?.find(g=>g.members.some(k=>String(k)===id))
+  const originalGroup=group(start.state)
+  if(groupId&&(!originalGroup||originalGroup.id!==groupId||originalGroup.members.length!==p.members.length)){
+   notice('合併成員有變動，請到後台確認。');return
+  }
+  const existing=(groupId?originalGroup.edit:start.state.edits?.[id])||{}
+  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+  const find=s=>root.querySelector(s)
+  loadingThumb=true
+  try{
+   const css=document.createElement('link')
+   css.rel='stylesheet';css.href='admin.css?v=video2'
+   const loaded=new Promise((resolve,reject)=>{
+    css.onload=resolve;css.onerror=()=>reject(Error('縮圖樣式載入失敗，請再試一次。'))
+   })
+   root.append(css)
+   document.body.append(host)
+   const [create]=await Promise.all([loadComposer(),loaded])
+   if(!enabled||saving||record!==start){host.remove();return}
+   const style=document.createElement('style')
+   style.textContent=':host{--ink:#405d78;--muted:#74899c;--line:#deebf6;--sky:#89bde0;--tint:#f0f7fc;--paper:#fff;font:15px/1.5 var(--native,system-ui)}dialog{overscroll-behavior:contain;padding:14px;max-width:540px}h2{font-size:18px}#editorForm .dialog-actions{bottom:-14px;padding:10px 0 max(10px,env(safe-area-inset-bottom))}#dialogStatus:not(:empty){position:static;flex:1 0 100%}small{overflow-wrap:anywhere}#coverTools{display:none}'
+   const dialog=document.createElement('dialog')
+   dialog.id='editor';dialog.setAttribute('aria-labelledby','thumbTitle')
+   root.append(style,dialog)
+   const dstatus=s=>find('#dialogStatus').textContent=s
+   let token
+   const authToken=async()=>{
+    if(!token||!enabled||invalidated)throw Error('請重新登入站主管理。')
+    return token
+   }
+   const ownerRequest=async(path,options)=>Yushi.request(archive,path,{...options,token:await authToken()})
+   const media=create({$:find,authToken,ownerRequest,dstatus,status:notice})
+   dialog.innerHTML='<div class="dialog-head"><h2 id="thumbTitle">'+(groupId?'編輯合併貼文縮圖':'編輯縮圖')+'</h2><button type="button" aria-label="關閉">×</button></div>'+
+    '<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+(pin&&originalGroup?'（只調整這一篇，合併封面不變）':'')+'</small>'+
+    media.formMarkup+'<div class="dialog-actions"><div role="status" id="dialogStatus"></div><button type="button" id="cancelThumb">取消</button><button type="submit" class="primary">儲存縮圖</button></div></form>'
+   const form=find('form'),close=find('.dialog-head button')
+   const model={...p}
+   if(!p.frame&&!p.cover&&p.poster&&p.media.some(m=>m.src===p.poster.src))model.cover=p.poster.src
+   const write=media.attach(form,model,existing,false,true)
+   dialog.oncancel=e=>{if(saving)e.preventDefault()}
+   close.onclick=find('#cancelThumb').onclick=()=>{if(!saving)dialog.close()}
+   dialog.addEventListener('close',()=>{host.remove();thumbDialog=null},{once:true})
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    if(!enabled||saving)return
+    saving=true;form.inert=true;close.disabled=true;dstatus('儲存中…')
+    let committed=false
+    try{
+     token=await authorize()
+     await authToken()
+     const latest=await Yushi.load(archive)
+     const snapshot=s=>{
+      const g=group(s)
+      return JSON.stringify([g,(g?.members||[id]).map(k=>[s.edits?.[k],s.trash?.[k],s.removed?.[k]])])
+     }
+     if(snapshot(start.state)!==snapshot(latest.state))throw Error('這篇貼文已在別處更新，請重新整理後再編輯。')
+     const next=structuredClone(latest.state)
+     next.edits??={}
+     const edit=groupId?(group(next).edit??={}):(next.edits[id]??={})
+     await write(edit)
+     if(JSON.stringify(edit)===JSON.stringify(existing)){dialog.close();return}
+     if(!groupId&&originalGroup&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
+     const rows=await ownerRequest('/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(latest.revision),{
+      method:'PATCH',headers:{Prefer:'return=representation'},body:{state:next,revision:Number(latest.revision)+1}
+     })
+     if(!Array.isArray(rows)||rows.length!==1)throw Error('資料有更新，未覆蓋。請重新整理後再試。')
+     committed=true
+     record=rows[0]
+     media.tidy(latest.state,record.state)
+     stateForTimeline=applyVisibility(archive,record.state,hiddenIds)
+     rebuildPosts(overrides,stateForTimeline)
+     const count=$('#list').querySelectorAll('.entry,.habitRow').length,y=scrollY
+     // Keep the current draw, carousel positions and open detail while refreshing covers.
+     homeCards=homeCards.map(row=>({...row,entry:pinLookup.get(String(row.entry.id))})).filter(row=>row.entry)
+     document.querySelectorAll('.skyDeck').forEach(deck=>deck.refreshCovers?.(id,pin))
+     tagLists.clear();lastShelf=null;saving=false
+     render(cap,count)
+     dialog.close()
+     window.scrollTo({top:y,behavior:'instant'})
+     notice('縮圖已更新')
+    }catch(err){
+     if(committed){dialog.close();notice('縮圖已儲存，請重新整理查看。')}
+     else dstatus(err.message||'未能儲存縮圖，請再試一次。')
+    }finally{saving=false;form.inert=false;close.disabled=false}
+   }
+   dialog.showModal()
+   thumbDialog=dialog
+  }catch(err){host.remove();notice(err.message||'無法開啟縮圖編輯。')}
+  finally{loadingThumb=false}
+ }
+ function thumbLink(id,pin){
+  return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">編輯縮圖</button>'
+ }
+ function link(id,pin=false){
+  return enabled?thumbLink(id,pin)+'<a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
  }
  function picker(p){
   if(!enabled)return ''
@@ -1281,9 +1400,9 @@ const quickFolders=(()=>{
    record=saved;overrides=edits;hiddenIds=hidden;enabled=true
    const style=document.createElement('style')
    style.textContent='.adminEdit{font:700 13px YushiRound,var(--native);color:#355475;background:#dceeff;padding:7px 9px;border-radius:10px;text-decoration:none;white-space:nowrap}.skySlide .adminEdit{position:absolute;bottom:4px;left:6px;z-index:1}.quickFolder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
-   style.textContent+='.skySlide .soloEdit{top:6px;bottom:auto}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
+   style.textContent+='.adminEdit.soloEdit{border:1px solid #c4dff4;cursor:pointer;min-height:34px;line-height:1.3}.skySlide .soloEdit{top:6px;bottom:auto}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
    document.head.append(style)
-   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry,cat==='全部'&&(button.closest('#featured')||posts.some(x=>!x.members&&String(x.id)===button.dataset.entry))))
+   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry,cat==='全部'&&!!button.closest('#featured')))
    if(viewed&&$('dialog').open&&$('article .originBar,article .detail-board,article .habitRow')&&!$('article .quickFolder'))$('article').insertAdjacentHTML('afterbegin',picker(viewed))
    $('#brand').insertAdjacentHTML('afterend','<small class="ownerOn" style="color:#395576;font-size:12px">站主編輯中</small>')
    document.addEventListener('change',change)
@@ -1291,7 +1410,7 @@ const quickFolders=(()=>{
    render(cap,$('#list').querySelectorAll('.entry,.habitRow').length)
   }catch{disable();notice('站主登入驗證未完成，請到站主管理重新登入。')}finally{checking=false}
  }
- return {picker,link,init,active:()=>enabled||checking,track:p=>{viewed=p}}
+ return {picker,link,init,editingThumb:()=>loadingThumb||!!thumbDialog,active:()=>enabled||checking,track:p=>{viewed=p}}
 })()
 
 function rebuildPosts(edits,state){

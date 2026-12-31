@@ -1,5 +1,5 @@
 /* Owner media editor. Files stay in memory until the owner publishes. */
-const Composer=(()=>{
+function createMediaComposer({$,authToken,ownerRequest,dstatus,status}){
  const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
  const MAX=50000000,BUCKET='/storage/v1/object/yushi-posts';
  const formMarkup=`
@@ -53,7 +53,7 @@ const Composer=(()=>{
  }
  async function usage(sweep=false){
   try{
-   const used=await ownerRequest('/rest/v1/rpc/yushi_space_owner',{method:'POST',body:{}});if(Number.isFinite(used))$('#storageUsed').textContent='共用空間剩餘 '+(Math.max(0,1e9-used)/1e6).toFixed(1)+' MB';
+   const used=await ownerRequest('/rest/v1/rpc/yushi_space_owner',{method:'POST',body:{}});if(Number.isFinite(used)&&$('#storageUsed'))$('#storageUsed').textContent='共用空間剩餘 '+(Math.max(0,1e9-used)/1e6).toFixed(1)+' MB';
    const info=await ownerRequest('/rest/v1/rpc/yushi_media_info',{method:'POST',body:{}});
    if(!info||!Number.isFinite(info.bytes))return;
 
@@ -511,4 +511,9 @@ const Composer=(()=>{
   };
  }
  return {formMarkup,attach,usage,tidy};
-})();
+}
+// The full admin page loads its session helpers after this script.
+const Composer=createMediaComposer({
+ $:s=>$(s),authToken:()=>authToken(),ownerRequest:(...args)=>ownerRequest(...args),
+ dstatus:s=>dstatus(s),status:s=>status(s)
+});
