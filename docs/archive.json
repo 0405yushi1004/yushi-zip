@@ -7300,7 +7300,23 @@
         }
       ],
       "pending": false,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18693227659012838",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T10:15:25+08:00",
+          "title": "新合照😙😙",
+          "text": "新合照😙😙",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhmIa8XkdB6",
+          "media": [],
+          "pending": true,
+          "media_type": "IMAGE",
+          "directAuthor": true
+        }
+      ]
     },
     {
       "id": "18116568557233917",
