@@ -8,27 +8,33 @@ const Composer=(()=>{
    <input hidden type="file" id="chooseFiles" multiple accept="${Object.keys(formats).join(',')}">
    <small>可多選，每個檔案最多 50 MB。照片轉 WebP，GIF 保留動畫。大影片會嘗試壓縮，請留在此頁。儲存後，知道檔案網址的人都能查看。</small>
    <div id="fileIssue" role="alert"></div>
-   <div id="coverTools" class="row split"><strong>編輯縮圖與封面</strong><button type="button" id="pickPoster">另選封面圖</button></div>
-   <div id="assets"></div>
-   <small id="stillHint" hidden>可直接調整已存的縮圖，不用重傳。逐幀選圖需要原影片。</small>
-   <input hidden type="file" id="choosePoster" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
-   <div id="posterRow" hidden><small>這張圖片只作封面。</small><button type="button" id="removePoster">移除封面圖</button></div>
-   <button id="localFrame" type="button">從手機或電腦取幀</button>
-   <input type="file" id="frameFile" accept="video/*" hidden>
-   <small>只擷取封面，不上傳這支本機影片。另選封面仍可拖曳、縮放。</small>
-   <div id="framePanel" hidden style="background:#eff6fd;border-radius:16px;padding:12px;margin:10px 0">
-    <video muted playsinline preload="auto" style="display:block;width:100%;height:32vh;object-fit:contain;background:#162431;border-radius:10px"></video>
-    <output style="display:block;text-align:center;margin-top:8px"></output>
-    <input type="range" min="0" step="1" aria-label="選擇影片畫面" style="width:100%;padding:0;min-height:36px">
-    <div class="row" style="justify-content:center"><button type="button">‹ 上一幀</button><button type="button">下一幀 ›</button></div>
-    <div class="row" style="justify-content:center;margin-top:9px"><button type="button" class="primary">用這幀當封面</button><button type="button">取消</button></div>
+   <div id="coverTools"><strong>編輯縮圖與封面</strong></div>
+   <div class="coverActions">
+    <button type="button" id="pickVideo" class="primary">
+     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 8.5V15.5L16 12Z" fill="currentColor" stroke-linejoin="round"/></svg>
+     從影片選縮圖</button>
+    <button type="button" id="pickPoster">另選封面圖</button>
    </div>
+   <small id="stillHint"></small>
+   <input hidden type="file" id="choosePoster" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+   <input type="file" id="frameFile" accept="video/*,.mp4,.mov,.webm" hidden>
+   <div id="framePanel" hidden>
+    <select id="videoSource" aria-label="選擇貼文影片" hidden></select>
+    <video muted playsinline preload="auto" aria-label="影片畫面預覽"></video>
+    <output for="frameRange" aria-live="off"></output>
+    <input id="frameRange" type="range" min="0" step="1" aria-label="選擇影片畫面">
+    <div class="frameSteps"><button type="button" id="prevFrame">‹ 上一幀</button><button type="button" id="playFrame">播放</button><button type="button" id="nextFrame">下一幀 ›</button></div>
+    <div class="coverActions"><button type="button" id="takeFrame" class="primary">用這幀當縮圖</button><button type="button" id="cancelFrame">取消</button></div>
+   </div>
+   <div id="assets"></div>
+   <button id="localFrame" type="button">從手機或電腦另選影片</button>
+   <div id="posterRow" hidden><small>已選封面圖，可拖曳、縮放後儲存。</small><button type="button" id="removePoster">移除封面圖</button></div>
    <div id="cropArea" hidden>
     <div id="cropView" aria-label="拖曳調整封面位置" tabindex="0"></div>
     <small>用手指拖曳取景，讓人物對準十字。只調整預覽，原圖保持完整。</small>
     <div class="zoom-bar"><label for="zoom">縮放</label><input type="range" min="1" max="4" step=".01" id="zoom"><output id="scale"></output><button type="button" id="resetCrop">重設</button></div>
    </div>
-   <small id="emptyCover">這篇還沒有可用的縮圖。可另選封面圖，或從手機、電腦的影片取幀。</small>
+   <small id="emptyCover">這篇還沒有可用的縮圖。可從影片選畫面或另選封面圖。</small>
   </section>
   <section class="compose-source">
    <div class="row split"><strong>來源（選填）</strong><button id="addCredit" type="button">＋ 其他來源</button></div>
@@ -70,16 +76,27 @@ const Composer=(()=>{
    c.width=Math.max(2,2*Math.round(w*k/2));c.height=Math.max(2,2*Math.round(h*k/2));
    c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c;
   };
-  const webp=async size=>new Promise((ok,fail)=>canvas(size).toBlob(b=>b?.type==='image/webp'?ok(b):fail(Error('瀏覽器無法轉 WebP')),'image/webp',.8));
+  const imageBlob=async size=>{
+   const c=canvas(size);
+   const encode=type=>new Promise(ok=>c.toBlob(ok,type,.8));
+   const b=await encode('image/webp');
+   if(b?.type==='image/webp')return b;
+   // Some mobile browsers decode WebP but only export PNG or JPEG.
+   if(entry.captured){
+    const jpg=await encode('image/jpeg');
+    if(jpg?.type==='image/jpeg')return jpg;
+   }
+   throw Error('瀏覽器無法轉 WebP');
+  };
   try{
    await new Promise((ok,fail)=>{
     const t=setTimeout(()=>fail(Error('媒體讀取逾時')),18000);
     el[entry.video?'onloadeddata':'onload']=()=>{clearTimeout(t);ok()};
     el.onerror=()=>{clearTimeout(t);fail(Error('瀏覽器無法解碼這個檔案'))};el.src=url;
    });
-   entry.small={file:await webp(420)};
+   entry.small={file:await imageBlob(420)};
    if(!entry.video){
-    if(file.type!=='image/gif')entry.file=await webp(1800);
+    if(file.type!=='image/gif')entry.file=await imageBlob(1800);
    }else if(Math.max(el.videoWidth,el.videoHeight)>1280||file.size>3000000){
     if(!el.captureStream||!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('此瀏覽器不支援影片壓縮');
     const c=canvas(1280),stream=c.captureStream(30),tracks=el.captureStream().getAudioTracks();
@@ -226,24 +243,50 @@ const Composer=(()=>{
  }
  function framePicker(form,onPick){
   const panel=form.querySelector('#framePanel'),player=panel.querySelector('video'),range=panel.querySelector('input');
-  const [prev,next,take,close]=panel.querySelectorAll('button'),note=panel.querySelector('output');
+  const prev=panel.querySelector('#prevFrame'),next=panel.querySelector('#nextFrame');
+  const play=panel.querySelector('#playFrame'),take=panel.querySelector('#takeFrame'),note=panel.querySelector('output');
   let controller,stamp=0,url,times=[],approx=false;
   function stop(){
-   stamp++;controller?.abort();player.pause();player.removeAttribute('src');player.load();
+   stamp++;controller?.abort();player.onloadedmetadata=null;player.pause();play.textContent='播放';
+   player.removeAttribute('src');player.load();
    if(url)URL.revokeObjectURL(url);url=null;panel.hidden=true;times=[];
   }
-  const lock=()=>{prev.disabled=next.disabled=take.disabled=range.disabled=true};
+  const lock=()=>{prev.disabled=next.disabled=take.disabled=range.disabled=play.disabled=true};
   function ready(){
    if(!times.length||player.seeking||player.readyState<2)return;
-   range.disabled=take.disabled=false;
+   range.disabled=take.disabled=play.disabled=false;
    prev.disabled=+range.value===0;next.disabled=+range.value===times.length-1;
   }
+  function show(i){
+   range.value=i;prev.disabled=i===0;next.disabled=i===times.length-1;
+   note.textContent=(approx?'時間微調':'第 '+(i+1)+' / '+times.length+' 幀')+'　'+times[i].toFixed(3)+' 秒';
+   range.setAttribute('aria-valuetext',note.textContent);
+  }
+  function follow(){
+   if(!times.length||player.seeking)return;
+   let low=0,high=times.length;
+   while(low+1<high){
+    const mid=(low+high)>>1;
+    if(times[mid]<=player.currentTime)low=mid;else high=mid;
+   }
+   show(low);
+  }
+  player.ontimeupdate=follow;
+  player.onplay=()=>{play.textContent='暫停'};
+  player.onpause=()=>{play.textContent='播放';follow()};
+  play.onclick=async()=>{
+   if(!player.paused){player.pause();return}
+   const token=stamp;
+   try{
+    if(player.ended||+range.value===times.length-1)player.currentTime=0;
+    await player.play();
+   }catch(e){if(token===stamp&&e.name!=='AbortError')note.textContent='請拖曳時間軸選擇畫面。'}
+  };
   function seek(index){
    if(!times.length)return;
    const i=Math.max(0,Math.min(times.length-1,index));
-   range.value=i;take.disabled=true;prev.disabled=i===0;next.disabled=i===times.length-1;
+   player.pause();show(i);take.disabled=true;
    const end=times[i+1]??player.duration;
-   note.textContent=(approx?'時間微調（約 1/30 秒）':'第 '+(i+1)+' / '+times.length+' 幀')+'　'+times[i].toFixed(3)+' 秒';
    player.currentTime=times[i]+(end-times[i])*.5;
    ready();
   }
@@ -251,10 +294,10 @@ const Composer=(()=>{
   player.onerror=()=>{if(player.hasAttribute('src')){lock();times=[];note.textContent='影片無法解碼，請改用可播放的 MP4 或另選封面。'}};
   range.oninput=()=>seek(+range.value);
   prev.onclick=()=>seek(+range.value-1);next.onclick=()=>seek(+range.value+1);
-  close.onclick=stop;
+  panel.querySelector('#cancelFrame').onclick=()=>{stop();form.querySelector('#pickVideo').focus()};
   take.onclick=async()=>{
    if(!times.length||player.seeking||player.readyState<2)return;
-   const token=stamp;lock();
+   player.pause();const token=stamp;lock();
    try{
     const canvas=document.createElement('canvas'),k=Math.min(1,1800/Math.max(player.videoWidth,player.videoHeight));
     canvas.width=Math.round(player.videoWidth*k);canvas.height=Math.round(player.videoHeight*k);
@@ -262,12 +305,13 @@ const Composer=(()=>{
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92));
     if(token!==stamp)return;
     if(!blob)throw Error();
-    stop();onPick(blob);
-   }catch{if(token===stamp){note.textContent='取圖失敗，請改選本機影片。';ready()}}
+    onPick(blob);
+   }catch{if(token===stamp){note.textContent='取圖失敗，請改選其他畫面或本機影片。';ready()}}
   };
   return {stop,open:async media=>{
    stop();const token=stamp;controller=new AbortController();
-   panel.hidden=false;lock();note.textContent='正在讀取影片…';panel.scrollIntoView({block:'nearest'});
+   panel.hidden=false;lock();range.value=0;range.removeAttribute('aria-valuetext');
+   note.textContent='正在讀取影片…';panel.scrollIntoView({block:'center'});
    try{
     let file=media.file;
     if(!file){
@@ -288,7 +332,7 @@ const Composer=(()=>{
      range.max=times.length-1;range.disabled=false;seek(0);
     };
     player.src=url=URL.createObjectURL(file);player.load();
-   }catch{if(token===stamp)note.textContent='無法取得影片，請改用「從手機或電腦取幀」。'}
+   }catch{if(token===stamp)note.textContent='無法讀取這支影片，請從手機或電腦另選影片。'}
   }};
  }
  function attach(form,p,edit,creating,coverOnly=false){
@@ -296,7 +340,25 @@ const Composer=(()=>{
   const base=p.media.filter(m=>!own.some(x=>x.src===m.src));
   const stills=Yushi.coverThumbs(p).filter(m=>!p.media.some(x=>x.src===m.src));
   const all=()=>[...stills,...base,...own];
-  $('#stillHint').hidden=!stills.length;
+  const isVideo=m=>m.video||/\.(mp4|mov|webm)$/i.test(m.src);
+  const videos=()=>all().filter(isVideo);
+  const source=form.querySelector('#videoSource');
+  let lastVideo;
+  function openVideo(media){
+   issue.textContent='';
+   const clips=videos();
+   if(clips.includes(media))lastVideo=media;
+   source.hidden=clips.length<2||!clips.includes(media);
+   source.replaceChildren(...clips.map((m,i)=>new Option('影片 '+(i+1)+' ／ '+clips.length+'　·　第 '+(all().indexOf(m)+1)+' 個媒體',i)));
+   source.selectedIndex=clips.indexOf(media);
+   picker.open(media);
+  }
+  source.onchange=()=>openVideo(videos()[source.selectedIndex]);
+  $('#pickVideo').onclick=()=>{
+   const clips=videos();
+   if(!clips.length){$('#frameFile').click();return}
+   openVideo(clips.includes(lastVideo)?lastVideo:clips.includes(chosen)?chosen:clips[0]);
+  };
   let poster=Yushi.isUpload(edit.poster)?{src:edit.poster,thumb:edit.posterThumb,video:false}:null;
   let chosen=poster||all().find(x=>x.src===(p.frame?.src||p.cover))||all()[0];
   const positions=new Map();
@@ -324,23 +386,29 @@ const Composer=(()=>{
   }
   function visual(m){
    if(coverOnly&&Yushi.validMedia({src:m.thumb}))return '<img alt="" draggable="false" src="'+esc(m.thumb)+'">';
-   return m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img alt="" draggable="false" src="'+esc(m.src)+'">';
+   return isVideo(m)?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'#t=0.1"></video>':'<img alt="" draggable="false" src="'+esc(m.src)+'">';
   }
   const picker=framePicker(form,blob=>{
-   addFile(blob,true);paint();$('#cropArea').scrollIntoView({block:'nearest'});
+   addFile(blob,true);poster.captured=true;paint();$('#cropArea').scrollIntoView({block:'nearest'});
   });
   $('#localFrame').onclick=()=>$('#frameFile').click();
   $('#frameFile').onchange=e=>{
-   const file=e.target.files[0];if(file)picker.open({file});e.target.value='';
+   const file=e.target.files[0];if(file)openVideo({file});e.target.value='';
   };
   function paint(){
    picker.stop();
    if(!chosen)chosen=all()[0];
+   const clips=videos();
+   $('#localFrame').hidden=!clips.length;
+   $('#stillHint').textContent=clips.length?
+    (clips.length>1?'可切換這篇的 '+clips.length+' 支影片。':'')+'播放或拖曳時間軸選畫面，再調整取景。另選的本機影片不會上傳。':
+    (p.media_type==='VIDEO'||p.pending?'尚無可用影片，可到「媒體備份」指定備份，完成後再回來選。':'')+'從手機或電腦選影片時，只會儲存選取的畫面。';
    $('#assets').innerHTML=all().map((m,i)=>{
     const j=own.indexOf(m);
-    const label=m.still?(p.sources?'第 '+m.number+' 篇縮圖':'存檔縮圖'):m.video?'影片':i+1;
+    const videoIndex=clips.indexOf(m);
+    const label=m.still?(p.sources?'第 '+m.number+' 篇縮圖':'存檔縮圖'):videoIndex>=0?'影片 '+(videoIndex+1):i+1;
     return '<div class="asset"><button class="assetPick" type="button" data-choice="'+i+'" aria-pressed="'+(chosen===m)+'" aria-label="使用第 '+(i+1)+' 個媒體當封面">'+visual(m)+'<span>'+((chosen===m?'✓ ':'')+label)+'</span></button>'+
-      (m.video?'<button type="button" data-grab="'+i+'" style="width:100%;margin-top:5px;padding:7px 2px">逐幀選封面</button>':'')+
+      (videoIndex>=0?'<button type="button" data-grab="'+i+'" aria-label="從影片 '+(videoIndex+1)+' 選縮圖">選這支影片</button>':'')+
       (j<0||coverOnly?'': '<div class="assetTools">'+(own.length>1?'<button type="button" aria-label="向前移" data-shift="-1" data-own="'+j+'" '+(!j?'disabled':'')+'>‹</button><button type="button" aria-label="向後移" data-shift="1" data-own="'+j+'" '+(j===own.length-1?'disabled':'')+'>›</button>':'')+'<button type="button" class="danger" data-remove="'+j+'">移除</button></div>')+'</div>';
    }).join('');
    $('#assets').hidden=!all().length;
@@ -372,8 +440,8 @@ const Composer=(()=>{
   $('#assets').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const d=b.dataset;issue.textContent='';
-   if(d.grab!==undefined){picker.open(all()[Number(d.grab)]);return}
-   if(d.choice!==undefined){poster=null;chosen=all()[Number(d.choice)]}
+   if(d.grab!==undefined){openVideo(all()[Number(d.grab)]);return}
+   if(d.choice!==undefined){poster=null;lastVideo=null;chosen=all()[Number(d.choice)]}
    if(d.remove!==undefined){const [removed]=own.splice(Number(d.remove),1);if(removed===chosen)chosen=null}
    if(d.shift){const i=Number(d.own),j=i+Number(d.shift);[own[i],own[j]]=[own[j],own[i]]}
    changed=true;paint();
@@ -415,7 +483,7 @@ const Composer=(()=>{
   paint();
   $('#editor').addEventListener('close',()=>{picker.stop();for(const url of urls)URL.revokeObjectURL(url);form.remove()},{once:true});
   return async target=>{
-   if(!form.querySelector('#framePanel').hidden)throw Error('請先使用選取的畫面或取消取幀。');
+   if(!form.querySelector('#framePanel').hidden)throw Error('請先按「用這幀當縮圖」或「取消」。');
    const credits=[];
    for(const row of form.querySelectorAll('.creditRow')){
     const name=row.querySelector('.creditName').value.trim(),value=row.querySelector('.creditUrl').value.trim(),url=Yushi.safeUrl(value);
