@@ -16,7 +16,38 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhnL7kDkcFr",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18125431297996401",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T20:09:07+08:00",
+          "title": "有一張截到兩次了..;;",
+          "text": "有一張截到兩次了..;;",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhnMXSdEZSs",
+          "media": [],
+          "pending": true,
+          "media_type": "IMAGE",
+          "directAuthor": true
+        },
+        {
+          "id": "18486152053188353",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T20:23:30+08:00",
+          "title": "今天仍然otl+ i spy..",
+          "text": "今天仍然otl+ i spy..",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhnOApQEUcC",
+          "media": [],
+          "pending": true,
+          "media_type": "IMAGE",
+          "directAuthor": true
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18127420241002679-sm.webp"
     },
     {
       "id": "18185697031450003",
