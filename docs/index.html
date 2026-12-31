@@ -338,6 +338,12 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
 </aside>
 <script src="app.js?v=star2"></script>
 <script src="music.js?v=1"></script>
+<style id="native-emoji">.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui!important;font-weight:400!important;font-style:normal!important}</style>
+<script>
+(()=>{if(!Intl.Segmenter)return;const seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});const isEmoji=/\p{Emoji_Presentation}|\p{Regional_Indicator}|\uFE0F|\u20E3|\p{Emoji_Modifier}/u;
+function fix(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){if(!n.parentElement||n.parentElement.closest(".nativeEmoji,script,style,textarea,input,select,option,svg,[contenteditable]"))continue;if(!isEmoji.test(n.data))continue;const f=document.createDocumentFragment();for(const {segment} of seg.segment(n.data)){if(isEmoji.test(segment)){const e=document.createElement("span");e.className="nativeEmoji";e.textContent=segment;f.append(e)}else f.append(document.createTextNode(segment))}n.replaceWith(f)}}
+function start(){fix(document.body);new MutationObserver(rs=>{for(const r of rs){if(r.type==="characterData"){if(r.target.parentElement)fix(r.target.parentElement)}else for(const n of r.addedNodes){if(n.nodeType===1)fix(n);else if(n.nodeType===3&&n.parentElement)fix(n.parentElement)}}}).observe(document.body,{subtree:true,childList:true,characterData:true})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start()})();
+</script>
 </body></html>
 
 
