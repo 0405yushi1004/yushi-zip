@@ -16,7 +16,24 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhncXEgka8_",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18114925883211117",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T22:30:58+08:00",
+          "title": "餃餃z的db太短了！！（狂拍桌子）",
+          "text": "餃餃z的db太短了！！（狂拍桌子）",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhnckBYEe5_",
+          "media": [],
+          "pending": true,
+          "media_type": "VIDEO",
+          "directAuthor": true
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18126027548604997-sm.webp"
     },
     {
       "id": "18123991238069439",
