@@ -1,6 +1,6 @@
 """Build the public preview cache in the Pages artifact only."""
 from pathlib import Path
-import os, gzip, json, re, subprocess, shutil, concurrent.futures
+import gzip, json, re, subprocess, shutil, concurrent.futures
 root=Path('docs')
 data=json.loads((root/'archive.json').read_text())
 rows=[item for post in data['posts'] for item in [post,*post.get('replies',[])]]
@@ -45,9 +45,3 @@ print('Archive bytes:',len(raw),'compressed:',len(packed))
 
 # The uncompressed fallback needs the same video thumbnails and framing as archive.bin.
 (root/'archive.json').write_bytes(raw)
-if os.getenv('GITHUB_EVENT_NAME')=='push' and json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text()).get('head_commit',{}).get('message')=='Check public cover framing and align the uncompressed archive':
-    try:
-        from review_covers import measure
-        measure(rows,plan)
-    except Exception as e:
-        print('Review not available',type(e).__name__,str(e)[:160])

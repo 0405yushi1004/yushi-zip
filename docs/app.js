@@ -92,7 +92,7 @@ function preferredImage(options,manual=false){
  return score(best)>score(valid[0])+9?best:valid[0]
 }
 function previewHTML(p){
- const html=Yushi.preview(p)
+ const html=Yushi.preview(p).replace('<span class="thumb','<span data-cover-id="'+esc(p.id)+'"'+(p.archiveId!=null?' data-cover-pin':'')+' class="thumb')
  if(!html||p.manualCrop||(p.frame&&p.frame.src===p.poster?.src))return html
  return html.replace('class="thumb framed','class="thumb smart framed')
 }
@@ -107,8 +107,8 @@ function thumbnailBox(w,h,iw,ih,box){
  // Keep some hair above the forehead, and space below the chin.
  const left=Math.max(0,cx-bw*(group?0.56:0.68))
  const right=Math.min(iw,cx+bw*(group?0.56:0.68))
- const top=Math.max(0,cy-bh*(group?0.72:0.84))
- const bottom=Math.min(ih,cy+bh*(group?0.63:0.69))
+ const top=Math.max(0,cy-bh*(group?0.84:0.98))
+ const bottom=Math.min(ih,cy+bh*(group?0.66:0.71))
  const safe=Math.min(w/(right-left),h/(bottom-top))
  const target=h*(group ? .58 : .43)/bh
  const zoom=Math.min(target,cover*(group?1.12:1.55),Math.max(cover,1.05))
@@ -544,7 +544,34 @@ function coverErrors(e){
  const thumb=e.target.closest?.('.framed')
  if(!thumb||!thumb.isConnected)return
  const url=e.target.getAttribute('src')
+ // A brief network error shouldn't remove a single-image card for the entire visit.
+ if(url&&e.target.tagName==='IMG'&&!thumb.dataset.retried&&!unavailable.has(url)){
+  thumb.dataset.retried='1'
+  setTimeout(()=>{
+   if(thumb.isConnected&&e.target.isConnected&&!e.target.naturalWidth&&e.target.getAttribute('src')===url)e.target.src=url
+  },900)
+  return
+ }
  if(url)unavailable.add(url)
+ const id=thumb.dataset.coverId,attempt=Number(thumb.dataset.retry||0)
+ const p=thumb.hasAttribute('data-cover-pin')?pinLookup.get(id):posts.find(x=>String(x.id)===id)
+ if(p&&attempt<3){
+  // Keep a custom crop only on the matching original. A pin must never
+  // borrow a sibling's cover from the merged archive entry.
+  const candidates=[p.poster,...(p.media||[]),{src:coverIndex.get(id)}]
+  for(const m of candidates){
+   if(!Yushi.validMedia(m))continue
+   const same=m.src===p.poster?.src
+   for(const src of [m.thumb,!m.video&&m.src]){
+    if(!Yushi.validMedia({src})||unavailable.has(src)||!/[.](webp|jpe?g|png|gif|avif)$/i.test(src))continue
+    const poster=src===m.src?{...m,thumb:null}:m
+    const html=previewHTML({...p,poster,frame:same?p.frame:null,manualCrop:same&&p.manualCrop})
+    if(!html.includes('src="'+src+'"'))continue
+    thumb.outerHTML=html.replace('<span ','<span data-retry="'+(attempt+1)+'" ')
+    return
+   }
+  }
+ }
  thumb.outerHTML=tileFallback(1)
 }
 // A featured original keeps its own media, author replies and URL. The archive
@@ -566,7 +593,8 @@ function indexPins(edits,state){
    // A group crop only follows a standalone highlight when it uses that original's still.
    const shared=source.groupId&&!original.frame&&!original.poster&&!original.cover&&source.poster?.still&&source.poster.src===original.featureThumb
    const p=shared?{...original,poster:source.poster,frame:source.frame}:source.groupId?original:source
-   const manual=!!(p.frame||p.poster||p.cover)
+   // Standalone entries already have an automatically assigned poster.
+   const manual=p.manualCrop??!!(p.frame||p.poster||p.cover)
    const frame=p.media.find(m=>m.src===(p.frame?.src||p.cover))
    const id=p.media[0]?.src?.match(/^media\/(\d+)[.]mp4$/)?.[1]
    const still=localFrames.has(id)?{src:'media/'+id+'_frame.webp'}:null
