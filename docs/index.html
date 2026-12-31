@@ -336,7 +336,80 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
   </svg>
  </button>
 </aside>
-<script src="app.js?v=homecover1"></script>
+<template id="mergeTemplate">
+ <style>
+  :host{font:15px/1.55 var(--native,system-ui);color:#354f6d}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  dialog{background:#fff;color:inherit;width:min(590px,calc(100% - 20px));max-width:none;height:min(760px,93vh);height:min(760px,93dvh);max-height:none;padding:0;border:1px solid #dae8f6;border-radius:22px;box-shadow:0 20px 78px #223c6c38;overflow:hidden}
+  dialog[open]{display:flex;flex-direction:column}
+  dialog::backdrop{background:#314f7060;backdrop-filter:blur(3px)}
+  header,footer,.bar,.row{display:flex;align-items:center;gap:8px}
+  header,footer{flex:none;padding:12px 16px;background:#f6faff}
+  header{justify-content:space-between;border-bottom:1px solid #deebfa}
+  footer{padding-bottom:max(12px,env(safe-area-inset-bottom));border-top:1px solid #deebfa}
+  h2{font-size:18px;margin:0}
+  button,input,select{font:inherit;font-size:16px;min-width:0;color:inherit;background:white;border:1px solid #d5e4f2;border-radius:12px;padding:8px 10px;min-height:40px}
+  button{font-weight:600;font-size:14px;cursor:pointer;touch-action:manipulation}
+  button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:2px solid #558bc1;outline-offset:1px}
+  #next{flex:1;background:#3e709f;border-color:transparent;color:white}
+  header button{font-size:21px;line-height:1;width:40px}
+  .page{min-height:0;flex:1;display:flex;flex-direction:column}
+  .head{padding:10px 14px}
+  .bar{margin-top:8px}
+  #query,#name{flex:1;width:100%}
+  select{max-width:42%;font-size:14px}
+  #chosen{background:#f4edf7;border-color:transparent;color:#704f79;white-space:nowrap}
+  #chosen[aria-pressed=true]{background:#795f8a;color:white}
+  .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 12px;scroll-padding-block:6px}
+  .row{padding:10px 8px;margin:4px 0;border:1px solid #e3edf7;border-radius:14px;min-width:0}
+  label.row{cursor:pointer}
+  .on{background:#eff7ff;border-color:#b6d5f1}
+  input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;accent-color:#4477ac;padding:0}
+  .copy{flex:1;min-width:0;overflow-wrap:anywhere}
+  .copy b,.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px}
+  .clip{-webkit-line-clamp:1}
+  small,#counter{font-size:12px;color:#58718b}
+  .mini{width:56px;height:52px;flex:none;object-fit:cover;background:#e5f1fd;border-radius:10px}
+  .n{color:#466c94;font-size:14px;font-weight:700;min-width:18px;text-align:center}
+  .moves{display:flex;gap:4px}
+  .moves button{width:36px;padding:0;font-size:18px}
+  #more{width:100%;margin-top:6px}
+  #message{padding:8px 14px;font-size:14px;color:#883f56;background:#fff2f6;overflow-wrap:anywhere}
+  #message:empty{display:none}
+  details{padding:0 8px 8px;font-size:14px;overflow-wrap:anywhere}
+  summary{color:#416b99;cursor:pointer}
+  p{margin:6px 0;white-space:pre-wrap}
+  #order .row{margin-bottom:0;border:none;padding-inline:0}
+  #order section{border-bottom:1px solid #e2edf7}
+  #tags{overflow-wrap:anywhere}
+  @media(max-width:395px){.bar{gap:5px}.row{gap:6px}.mini{width:42px;height:44px}#order .mini{display:none}footer{padding-inline:10px}#chosen{padding-inline:7px}}
+ </style>
+ <dialog aria-labelledby="heading">
+  <header><h2 id="heading">合併多篇</h2><button type="button" id="close" aria-label="關閉合併視窗">×</button></header>
+  <div id="pick" class="page">
+   <div class="head">
+    <small>合併到這篇</small>
+    <strong id="base" class="clip"></strong>
+    <div class="bar"><input type="search" id="query" placeholder="搜尋內文、日期、#標籤" aria-label="搜尋其他貼文"><button id="chosen" aria-pressed="false">只看已選</button></div>
+    <div class="bar"><select id="folder" aria-label="依分類篩選"><option value="">全部分類</option></select><small id="count"></small></div>
+   </div>
+   <div class="scroll" id="results"></div>
+  </div>
+  <div id="review" class="page" hidden>
+   <div class="head">
+    <label for="name">合併標題</label>
+    <input id="name" required maxlength="150">
+    <small id="meta"></small>
+   </div>
+   <div class="scroll" id="order"></div>
+  </div>
+  <div role="alert" id="message"></div>
+  <footer><span id="counter" role="status"></span><button id="back">取消</button><button id="next" disabled>預覽合併</button></footer>
+ </dialog>
+</template>
+<script src="app.js?v=merge1"></script>
 <script src="music.js?v=1"></script>
 <style id="native-emoji">.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui!important;font-weight:400!important;font-style:normal!important}</style>
 <script>

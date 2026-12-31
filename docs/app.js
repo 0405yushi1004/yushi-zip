@@ -1092,7 +1092,7 @@ const quickFolders=(()=>{
   if(token&&!invalidated&&await Yushi.request(archive,'/rest/v1/rpc/yushi_owner_access',{method:'POST',body:{},token})===true&&!invalidated)return token
  }
  function disable(){
-  invalidated=true;enabled=false;thumbDialog?.close()
+  invalidated=true;enabled=false;thumbDialog?.close();mergeDialog?.close()
   document.querySelectorAll('.quickFolder,.ownerOn,#quickText,.adminEdit').forEach(el=>el.remove())
  }
  function notice(message){
@@ -1204,8 +1204,224 @@ const quickFolders=(()=>{
    finally{saving=false;for(const x of form.elements)x.disabled=false}
   }
  }
+ // Keep the starting post's identity even if its section is moved in the preview.
+ let mergeDialog
+ const memberIds=p=>(p.members||[p.id]).map(String)
+ function mergeSnapshot(state,ids){
+  const touched=new Set(ids)
+  return JSON.stringify([
+   ids.map(id=>[state.edits?.[id],state.trash?.[id],state.removed?.[id]]),
+   (state.groups||[]).filter(g=>g.members.some(id=>touched.has(String(id))))
+  ])
+ }
+ function mergePlan(state,items,order,title){
+  const base=items[0],ids=items.flatMap(memberIds),chosen=new Set(ids)
+  if(items.length<2||items.some(p=>p.hidden)||ids.length>30||chosen.size!==ids.length||
+     order.length!==ids.length||new Set(order).size!==ids.length||order.some(id=>!chosen.has(id)))
+   throw Error('請選擇 2 至 30 篇不重複的公開貼文。')
+  const replaced=(state.groups||[]).filter(g=>g.members.some(id=>chosen.has(String(id))))
+  const groups=items.filter(p=>p.groupId)
+  if(replaced.length!==groups.length||groups.some(p=>!replaced.some(g=>
+    String(g.id)===String(p.groupId)&&JSON.stringify(g.members.map(String))===JSON.stringify(memberIds(p)))))
+   throw Error('部分原文已變動或未公開，請到後台確認合併成員。')
+  const groupEdit=p=>replaced.find(g=>String(g.id)===String(p.groupId))?.edit||{}
+  const first=base.groupId?groupEdit(base):state.edits?.[base.id]||{}
+  const edit=base.groupId?structuredClone(first):{}
+  const unique=arr=>[...new Map(arr.map(v=>[v.src,v])).values()]
+  const captions={},posters=[],uploads=[],credits=[]
+  for(const p of groups){
+   const e=groupEdit(p)
+   // Convert position-based text from older groups before changing the order.
+   for(const part of p.parts||[]){
+    if(!part.reply&&part.id!=null&&(e.text!=null||e.captions?.[part.id]!=null))captions[part.id]=part.text
+   }
+   uploads.push(...(e.uploads||[]));credits.push(...(e.credits||[]));posters.push(...(e.savedPosters||[]))
+   if(p!==base&&Yushi.isUpload(e.poster))posters.push({src:e.poster,thumb:e.posterThumb,frame:e.frame})
+  }
+  delete edit.text;delete edit.captions
+  if(Object.keys(captions).length)edit.captions=captions
+  if(uploads.length)edit.uploads=unique(uploads)
+  if(credits.length)edit.credits=credits
+  if(posters.length)edit.savedPosters=unique(posters)
+  if(groups.length)edit.tags=Yushi.tags(items.flatMap(p=>p.tags))
+  for(const k of ['poster','posterThumb','cover','frame'])if(first[k]!=null)edit[k]=first[k]
+  if(!edit.poster&&!edit.cover&&base.poster?.src)edit.cover=base.poster.src
+  edit.title=title.trim()
+  if(!edit.title||edit.title.length>150)throw Error('請填寫 150 字以內的合併標題。')
+  edit.categoryId=base.categoryId;edit.preview=base.preview||'';delete edit.category
+  const when=first.archiveTime||Yushi.localTime(base)
+  if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(when))edit.archiveTime=when
+  const group={id:String(base.groupId||base.id),members:[...order],edit}
+  return {group,groups:[...(state.groups||[]).filter(g=>!replaced.includes(g)),group]}
+ }
+ function openMerge(id){
+  if(!enabled||saving||mergeDialog||thumbDialog||loadingThumb)return
+  const base=posts.find(p=>String(p.id)===id||p.members?.some(k=>String(k)===id))
+  if(!base){notice('找不到這篇貼文，請重新整理。');return}
+  const start=record,locked=new Set(),groupMap=new Map()
+  for(const g of start.state.groups||[]){
+   groupMap.set(String(g.id),g)
+   for(const member of g.members)locked.add(String(member))
+  }
+  const eligible=p=>!p.hidden&&(p.groupId?
+   groupMap.get(String(p.groupId))?.members.length===p.members.length:!locked.has(String(p.id)))
+  if(!eligible(base)){notice('這組有未公開的成員，請到後台確認。');return}
+  if(memberIds(base).length>=30){notice('這組已達 30 篇上限。');return}
+  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+  root.append($('#mergeTemplate').content.cloneNode(true))
+  document.body.append(host)
+  const el=id=>root.getElementById(id),dialog=root.querySelector('dialog')
+  const selected=new Map([[String(base.id),base]])
+  const pool=posts.filter(p=>p!==base&&eligible(p))
+  const byId=new Map(pool.map(p=>[String(p.id),p]))
+  const items=()=>[...selected.values()]
+  const ids=()=>items().flatMap(memberIds)
+  let order=[],only=false,limit=24,review=false
+  const warn=s=>el('message').textContent=s
+  const title=p=>p.title||p.preview||p.text||'未命名貼文'
+  const subtitle=p=>[p.date,p.category,p.groupId?'合併組 · '+p.members.length+' 篇':''].filter(Boolean).join(' · ')
+  const mini=p=>{
+   const m=p.poster||p.media?.[0],src=m?.thumb||(!m?.video&&m?.src)||p.featureThumb
+   return Yushi.validMedia({src})&&/\.(webp|png|gif|jpg|jpeg|avif)$/i.test(src)?'<img loading="lazy" class="mini" src="'+esc(src)+'" alt="">':''
+  }
+  el('base').textContent=subtitle(base)+'　'+title(base)
+  el('name').value=title(base).slice(0,150)
+  for(const f of [Yushi.blank,...Yushi.folders(start.state)])el('folder').append(new Option(f.name||'未分類',f.id))
+  function count(){
+   const n=ids().length
+   el('counter').textContent='共 '+n+' / 30 篇'
+   el('next').disabled=selected.size<2||n>30
+  }
+  function list(reset=false){
+   if(reset){limit=24;el('results').scrollTop=0}
+   const q=el('query').value.trim().replace(/^(\d{4})[./](\d{2})[./](\d{2})$/, '$1-$2-$3'),folder=el('folder').value
+   const results=only?items().slice(1):pool.filter(p=>(!folder||p.categoryId===folder)&&(!q||Yushi.match(p,q)||memberIds(p).includes(q)||p.url===q||p.sources?.some(s=>s.url===q)))
+   const n=ids().length
+   el('count').textContent=(only?'已加選 ':'找到 ')+results.length+' 筆 · 合併組整組加入'
+   el('results').innerHTML=results.slice(0,limit).map(p=>{
+    const active=selected.has(String(p.id)),full=!active&&n+memberIds(p).length>30
+    const excerpt=displayText(p).trim().replace(/\s+/g,' ')
+    return '<label class="row'+(active?' on':'')+'"><input type="checkbox" data-pick="'+esc(p.id)+'"'+(active?' checked':'')+(full?' disabled':'')+'>'+mini(p)+
+     '<span class="copy"><small>'+esc(subtitle(p))+(full?' · 超過上限':'')+'</small><b>'+esc(title(p))+'</b>'+(excerpt&&!excerpt.startsWith(title(p))?'<small class="clip">'+esc(excerpt.slice(0,85))+'</small>':'')+'</span></label>'
+   }).join('')+(results.length>limit?'<button id="more">繼續看 ↓</button>':'')||
+    '<p>'+(only?'還沒加選其他貼文。':'沒有符合的貼文，試試其他日期或關鍵字。')+'</p>'
+   count()
+  }
+  el('query').oninput=el('folder').onchange=()=>list(true)
+  el('chosen').onclick=()=>{
+   only=!only;el('chosen').setAttribute('aria-pressed',String(only));el('chosen').textContent=only?'返回搜尋':'只看已選'
+   el('query').disabled=el('folder').disabled=only;list(true)
+  }
+  el('results').onclick=e=>{if(e.target.id==='more'){limit+=24;list()}}
+  el('results').onchange=e=>{
+   const id=e.target.dataset.pick,p=byId.get(id)
+   if(!p||saving)return
+   if(e.target.checked&&ids().length+memberIds(p).length<=30)selected.set(id,p)
+   else selected.delete(id)
+   warn('');list()
+   el('results').querySelectorAll('input').forEach(b=>{if(b.dataset.pick===id)b.focus({preventScroll:true})})
+  }
+  function preview(){
+   const all=ids(),keep=new Set(all)
+   order=order.filter(k=>keep.has(k))
+   order.push(...all.filter(k=>!order.includes(k)))
+   const plan=mergePlan(start.state,items(),order,el('name').value.trim()||'未命名貼文')
+   const include=p=>keep.has(String(p.id))
+   const subset={posts:archive.posts.filter(include),approvedText:(archive.approvedText||[]).filter(include)}
+   const edits=Object.fromEntries(order.filter(id=>start.state.edits?.[id]).map(id=>[id,start.state.edits[id]]))
+   const merged=Yushi.build(subset,overrides,{...start.state,edits,groups:[plan.group]}).find(p=>p.groupId===plan.group.id)
+   if(merged?.members?.length!==order.length)throw Error('部分原文已無法讀取，請重新整理後再試。')
+   const parts=new Map(),sources=new Map(merged.sources.map(s=>[String(s.id),s]))
+   let section
+   for(const part of merged.parts){
+    if(part.id==null)continue
+    if(!part.reply){section=[];parts.set(String(part.id),section)}
+    section.push(part)
+   }
+   el('meta').textContent='沿用起始貼文的日期、分類與封面。用 ↑ ↓ 排列，作者補充會跟著原文。'+
+    (items().slice(1).some(p=>p.groupId)?'加選的合併組會整組併入，不再保留獨立的組別標題與分類。':'')
+   el('order').innerHTML=order.map((key,i)=>{
+    const blocks=parts.get(key),p=sources.get(key),media=blocks.flatMap(x=>x.media||[])
+    const text=blocks.map(x=>'<p>'+(x.reply?'<small>作者補充</small><br>':'')+esc(displayText(x))+'</p>').join('')
+    return '<section><div class="row"><span class="n">'+(i+1)+'</span>'+mini({...p,media})+
+     '<span class="copy"><b>'+esc(p.title||blocks[0].text||'未命名貼文')+'</b><small>'+media.length+' 個媒體 · '+(blocks.length-1)+' 則補充</small></span>'+
+     '<div class="moves"><button data-move="'+i+'" data-step="-1" aria-label="第 '+(i+1)+' 篇上移"'+(i===0?' disabled':'')+'>↑</button>'+
+     '<button data-move="'+i+'" data-step="1" aria-label="第 '+(i+1)+' 篇下移"'+(i===order.length-1?' disabled':'')+'>↓</button></div></div>'+
+     '<details><summary>查看內文</summary>'+text+'</details></section>'
+   }).join('')+'<p id="tags"><small>'+esc(merged.tags.map(t=>'#'+t).join(' '))+'</small></p>'+
+    '<p><small>只改網站存檔，Threads 原文不變。首頁精選仍會個別展示符合條件的原文。</small></p>'
+  }
+  el('order').onclick=e=>{
+   const b=e.target.closest('[data-move]')
+   if(!b||saving)return
+   const i=Number(b.dataset.move),step=Number(b.dataset.step),j=i+step
+   if(j<0||j>=order.length)return
+   const list=el('order'),a=list.children[i],other=list.children[j]
+   ;[order[i],order[j]]=[order[j],order[i]]
+   if(step<0)other.before(a);else other.after(a)
+   Array.from(list.querySelectorAll('section')).forEach((row,k)=>{
+    row.querySelector('.n').textContent=k+1
+    for(const button of row.querySelectorAll('[data-move]')){
+     const delta=Number(button.dataset.step)
+     button.dataset.move=k;button.disabled=k+delta<0||k+delta>=order.length
+     button.setAttribute('aria-label','第 '+(k+1)+' 篇'+(delta<0?'上移':'下移'))
+    }
+   })
+   a.scrollIntoView({block:'nearest'})
+  }
+  function step(next){
+   review=next;warn('')
+   el('pick').hidden=review;el('review').hidden=!review
+   el('heading').textContent=review?'預覽合併':'合併多篇'
+   el('back').textContent=review?'上一步':'取消'
+   el('next').textContent=review?'儲存合併':'預覽合併'
+   if(review)el('order').scrollTop=0
+  }
+  dialog.oncancel=e=>{if(saving)e.preventDefault()}
+  dialog.onclose=()=>{host.remove();mergeDialog=null}
+  el('close').onclick=()=>{if(!saving)dialog.close()}
+  el('back').onclick=()=>{if(!saving)review?step(false):dialog.close()}
+  el('next').onclick=async()=>{
+   if(!enabled||saving||selected.size<2)return
+   if(!review){
+    try{preview();step(true)}catch(err){warn(err.message)}
+    return
+   }
+   if(!el('name').value.trim()){warn('請填寫合併標題。');el('name').focus();return}
+   let committed=false
+   saving=true;dialog.inert=true;warn('正在儲存…')
+   try{
+    const token=await authorize()
+    if(!token)throw Error('請重新登入站主管理。')
+    const latest=await Yushi.load(archive)
+    if(mergeSnapshot(start.state,order)!==mergeSnapshot(latest.state,order))throw Error('選取的貼文已在別處更新，請重新整理後再合併。')
+    const plan=mergePlan(latest.state,items(),order,el('name').value)
+    if(!enabled||invalidated||!dialog.open)return
+    const rows=await Yushi.request(archive,'/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(latest.revision),{
+     method:'PATCH',token,headers:{Prefer:'return=representation'},body:{state:{...latest.state,groups:plan.groups},revision:Number(latest.revision)+1}
+    })
+    if(!Array.isArray(rows)||rows.length!==1)throw Error('資料剛有更新，未覆蓋。請重新整理再試。')
+    committed=true;record=rows[0]
+    stateForTimeline=applyVisibility(archive,record.state,hiddenIds)
+    rebuildPosts(overrides,stateForTimeline)
+    tagLists.clear();lastShelf=null;deckKey=null;saving=false
+    const count=$('#list').querySelectorAll('.entry,.habitRow').length,y=scrollY
+    dialog.close();render(cap,count)
+    window.scrollTo({top:y,behavior:'instant'})
+    const updated=posts.find(p=>String(p.groupId)===plan.group.id)
+    if(updated)archiveDetail(updated)
+    notice('已合併 '+order.length+' 篇貼文')
+   }catch(err){
+    if(committed){dialog.close();notice('合併已儲存，請重新整理查看。')}
+    else warn(err.message||'無法確認合併結果，請重新整理查看。')
+   }finally{saving=false;dialog.inert=false}
+  }
+  list();dialog.showModal();mergeDialog=dialog
+ }
  function editClick(e){
   if(!enabled||saving)return
+  const merge=e.target.closest('[data-merge-id]')
+  if(merge){e.preventDefault();openMerge(merge.dataset.mergeId);return}
   const thumb=e.target.closest('[data-thumb-id]')
   if(thumb){e.preventDefault();editThumbnail(thumb.dataset.thumbId,thumb.hasAttribute('data-pin'));return}
   const button=e.target.closest('[data-edit-post]')
@@ -1329,7 +1545,7 @@ const quickFolders=(()=>{
   return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">編輯縮圖</button>'
  }
  function link(id,pin=false){
-  return enabled?thumbLink(id,pin)+'<a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
+  return enabled?thumbLink(id,pin)+'<button type="button" class="adminEdit mergeMany" data-merge-id="'+esc(id)+'" aria-haspopup="dialog">合併多篇</button><a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
  }
  function picker(p){
   if(!enabled)return ''
@@ -1401,6 +1617,7 @@ const quickFolders=(()=>{
    const style=document.createElement('style')
    style.textContent='.adminEdit{font:700 13px YushiRound,var(--native);color:#355475;background:#dceeff;padding:7px 9px;border-radius:10px;text-decoration:none;white-space:nowrap}.skySlide .adminEdit{position:absolute;bottom:4px;left:6px;z-index:1}.quickFolder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
    style.textContent+='.adminEdit.soloEdit{border:1px solid #c4dff4;cursor:pointer;min-height:34px;line-height:1.3}.skySlide .soloEdit{top:6px;bottom:auto}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
+   style.textContent+='.adminEdit.mergeMany{background:#e5e4fa;color:#514d80;cursor:pointer;min-height:34px;border:1px solid #d4d3ed}.skySlide .mergeMany{left:auto;right:6px;top:6px;bottom:auto}'
    document.head.append(style)
    for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry,cat==='全部'&&!!button.closest('#featured')))
    if(viewed&&$('dialog').open&&$('article .originBar,article .detail-board,article .habitRow')&&!$('article .quickFolder'))$('article').insertAdjacentHTML('afterbegin',picker(viewed))
@@ -1410,7 +1627,7 @@ const quickFolders=(()=>{
    render(cap,$('#list').querySelectorAll('.entry,.habitRow').length)
   }catch{disable();notice('站主登入驗證未完成，請到站主管理重新登入。')}finally{checking=false}
  }
- return {picker,link,init,editingThumb:()=>loadingThumb||!!thumbDialog,active:()=>enabled||checking,track:p=>{viewed=p}}
+ return {picker,link,init,editingThumb:()=>loadingThumb||!!thumbDialog||!!mergeDialog,active:()=>enabled||checking,track:p=>{viewed=p}}
 })()
 
 function rebuildPosts(edits,state){
