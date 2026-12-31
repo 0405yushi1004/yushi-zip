@@ -406,7 +406,6 @@ let habitsName='',observer=null
 let popular=new Set(),published=new Map()
 const isPinned=p=>(p.members||[p.id]).some(id=>popular.has(String(id)))
 const publishedAt=p=>Math.max(...(p.members||[p.id]).map(id=>published.get(String(id))||Date.parse(p.timestamp)||0))
-const starIcon='<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:none"><path d="M10.9 3.1Q12 .9 13.1 3.1l2.6 5.1 5.6.9q2.3.3.6 2l-4 4 .9 5.5q.4 2.3-1.7 1.2L12 19.2l-5.1 2.6q-2.1 1.1-1.7-1.2l.9-5.5-4-4q-1.7-1.7.6-2l5.6-.9Z" fill="#ffe597" stroke="#dda765" stroke-width="1.45"/></svg>'
 // Keep a shuffled cycle on this device. At a cycle boundary, avoid the previous visit.
 let lastDraw={}
 function samplePins(pool){
@@ -503,14 +502,14 @@ function homeDecks(list){
  })
  const about='「全部」每次隨機挑選輪播及精選貼文，搜尋可查全部存檔，「最新」依原文發佈時間排列。點子標籤找同一個主題，按星星就能收藏在這台裝置上。'
  carousel($('#guide'),'網站與分類介紹',[
-  intro('收藏勇志的舞台、翻譯和日常 ♡','點標籤找主題，按星星收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
+  intro('收藏勇志的舞台、翻譯和日常 ☆','點標籤找主題，按星星收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
   ...list.map((f,i)=>intro(f.name,[hints[f.id],f.description].filter(Boolean).join(' '),()=>document.querySelectorAll('nav [data-cat]')[i+3].click())),
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
  ],2000,null,true)
 }
 function featureSlides(featured,turn,root=$('#featured'),label=cat){
  const home=label==='全部'
- const badge=home?'<span class="pinned" aria-label="置頂">'+starIcon+'</span>':'<b>'+esc(label)+'</b>'
+ const badge=home?'':'<b>'+esc(label)+'</b>'
  const makeSlides=rows=>rows.map(({entry:p,source},i)=>{
   const title=displayText({text:p.title}).trim()||'查看貼文'
   const body=p.categoryId==='habits'?'':displayText({text:p.preview||p.text}).trim()
