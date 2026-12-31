@@ -45,7 +45,10 @@ snackStyles.textContent=`
 main #desk nav button svg.snack{width:36px;height:36px;filter:drop-shadow(0 2px 0 #ffffffbb);transition:transform .22s ease}
 main #desk nav button[aria-pressed=true] svg.snack{transform:translateY(-2px) rotate(-7deg)}
 #brand svg.snack{width:24px;height:24px}
-.like[aria-pressed=true],.fav[aria-pressed=true]{--treat:#ff90b3}
+.like[aria-pressed=true],.fav[aria-pressed=true]{--rim:#eed698;--treat:#fff3bd;--shade:#ffe7a3;--shine:#ffffff;--twinkle:#f3c782;--little:#f9d6a1;--gloss:1}
+#tools .fav svg{width:21px;height:21px}
+:is(.like,.fav) svg :is(path,circle){transition:fill .16s ease,stroke .16s ease,opacity .16s ease}
+@media(prefers-reduced-motion:reduce){:is(.like,.fav) svg :is(path,circle){transition:none}}
 body .tile{background-size:contain;background-repeat:no-repeat;background-position:center;mix-blend-mode:normal!important}
 `+['pudding','fries','tea','ramen','boba','hot','choco','cheese'].map((k,i)=>'body .tile.t'+i+'{background-image:url("data:image/svg+xml,'+encodeURIComponent(snack(k))+'")}').join('')
 document.head.append(snackStyles)
@@ -56,7 +59,7 @@ const icons={
  chat:'<path d="M21 11q0 9-10 8l-7 2 1-4C-2 8 7 0 15 4q6 1 6 7Z" fill="#ffe1ba" stroke="#d8af9e"/><path d="M7 11h.2m4.5 0h.2m4.5 0h.2" stroke="#946967" stroke-width="3"/>',
  search:'<circle cx="10" cy="10" r="7.5" fill="#ffdfaf" stroke="#cda79e"/><path d="M15.5 15.5 21 21" stroke="#c99e8d" stroke-width="3"/><path stroke="#af7461" stroke-width="2.8" d="M7 8h.1m5 3h.1M8 13h.1M12 6h.1"/>',
  filter:'<path d="M2 7h20M2 17h20" stroke="#c79a8a"/><circle cx="9" cy="7" r="3.5" fill="#ffc5cf" stroke="#cda79e"/><circle cx="15" cy="17" r="3.5" fill="#ffe390" stroke="#cda79e"/>',
- heart:'<path stroke="#dc9dab" fill="var(--treat,#fff0db)" d="M12 21 3 12Q-1 5 6 3 10 2 12 6 14 2 18 3 25 5 21 12Z"/><path stroke="#e2ae93" stroke-width="1.6" d="M5 8q0-2 2-2"/>',
+ star:'<g stroke="none" transform="translate(.3 .5) scale(.92)"><path d="M9.28 3.79 C10.84 .89 13.16 .89 14.72 3.79 L15.92 6.04 Q16.37 6.88 17.35 7.05 L19.69 7.45 C23.33 8.07 23.93 10.52 21.37 13.04 L19.56 14.82 Q18.96 15.42 19.08 16.47 L19.4 18.87 C19.88 22.32 17.77 23.53 14.84 22.04 L12.98 21.09 Q12 20.59 11.02 21.09 L9.16 22.04 C6.23 23.53 4.12 22.32 4.6 18.87 L4.92 16.47 Q5.04 15.42 4.44 14.82 L2.63 13.04 C.07 10.52 .67 8.07 4.31 7.45 L6.65 7.05 Q7.63 6.88 8.08 6.04Z" fill="var(--treat,#ffffff)"/><path d="M2.25 10.45 C4.3 13.2 6.64 13.56 6.31 16.45 C5.59 21.69 7.58 21.21 10.36 19.86 Q12 19 13.64 19.86 C16.54 21.38 18.38 21.3 17.69 16.45 C17.36 13.56 19.7 13.2 21.75 10.45 Q22.4 11.22 20.8 12.97 L19.13 14.58 Q18.59 15.25 18.65 16.68 L19.06 19.94 Q18.72 23.56 15.24 21.87 L12.83 20.62 Q12 20.24 11.17 20.62 L8.76 21.87 Q5.28 23.56 4.94 19.94 L5.35 16.68 Q5.41 15.25 4.87 14.58 L3.2 12.97 Q1.6 11.22 2.25 10.45Z" fill="var(--shade,#e4effc)"/><path d="M9.28 3.79 C10.84 .89 13.16 .89 14.72 3.79 L15.92 6.04 Q16.37 6.88 17.35 7.05 L19.69 7.45 C23.33 8.07 23.93 10.52 21.37 13.04 L19.56 14.82 Q18.96 15.42 19.08 16.47 L19.4 18.87 C19.88 22.32 17.77 23.53 14.84 22.04 L12.98 21.09 Q12 20.59 11.02 21.09 L9.16 22.04 C6.23 23.53 4.12 22.32 4.6 18.87 L4.92 16.47 Q5.04 15.42 4.44 14.82 L2.63 13.04 C.07 10.52 .67 8.07 4.31 7.45 L6.65 7.05 Q7.63 6.88 8.08 6.04Z" stroke="var(--rim,#b8cce4)" stroke-width="1.57" fill="none"/><path opacity="var(--gloss,0)" d="M6.05 10.38 Q8.9 10.18 9.7 8.79" stroke="var(--shine,#ccdef5)" stroke-width="1.45" stroke-linecap="round" fill="none"/><circle opacity="var(--gloss,0)" cx="10.86" cy="6.74" r=".72" fill="var(--shine,#ccdef5)"/></g><g stroke="none"><path d="M20.07 .19 Q20.43 2.93 22.99 3.25 Q20.43 3.61 20.07 6.23 Q19.68 3.61 17.09 3.25 Q19.68 2.92 20.07 .19Z" fill="var(--twinkle,#f5c9d7)"/><circle cx="22.01" cy="17.7" r=".94" fill="var(--little,#bdd4ef)"/></g>',
  arrow:'<path d="M5 19 19 5M6 5h13v13"/>',
  thread:'<path d="M21 8Q19 2 12 2C-1 2-1 22 12 22 24 22 23 11 13 11 5 11 7 18 12 17 18 16 16 3 8 9"/>'
 }
@@ -65,6 +68,12 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const external=(url,txt)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+txt+'</a>'
 const allowed=u=>/^https:\/\/(www\.)?threads\.(net|com)\//i.test(u)
 let archive,posts,cat='全部',tag='',from='',to='',q='',cap=0,liked=false
+function pulseStar(button){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ button.querySelector('svg')?.animate?.([
+  {transform:'scale(.89)'},{transform:'scale(1.24) rotate(6deg)',offset:.47},{transform:'scale(1)'}
+ ],{duration:310,easing:'ease-out'})
+}
 const likeKey='yushiLikes'
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage[likeKey]||'[]'))}catch{}
@@ -332,9 +341,9 @@ function softenTitle(heading){
 function ui(){
  $('#brand').innerHTML=snack('pearls')+' yushi.zip'
  const profile=archive.account?external('https://www.threads.com/@'+encodeURIComponent(archive.account),icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')):'<button id="example">'+icon('thread')+' @'+esc(archive.account)+' '+icon('arrow')+'</button>'
- $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('heart')+'</button>'+profile
+ $('#tools').innerHTML='<button class="fav" aria-label="只看收藏" aria-pressed="'+liked+'">'+icon('star')+'</button>'+profile
  if($('#example'))$('#example').onclick=()=>openDialog('<h2>Threads</h2><p>帳號尚未連結。設定完成後，這裡會直接開啟你的 Threads 個人頁。</p>')
- $('.fav').onclick=()=>{leaveWall();liked=!liked;$('.fav').setAttribute('aria-pressed',liked);render()}
+ $('.fav').onclick=()=>{leaveWall();liked=!liked;$('.fav').setAttribute('aria-pressed',liked);pulseStar($('.fav'));render()}
  $('#hero').innerHTML='<h1 style="font-size:clamp(16px,4.5vw,30px);overflow-wrap:anywhere">ꕤꔛ‬꒰猫に関するすべて꒱ꔛ‬ꕤ‬</h1><div class="sub">Yushi.zip　 /　 0405</div><div class="skyArt" aria-hidden="true"><svg viewBox="0 0 400 110"><g fill="white" stroke="#e1eafa" stroke-width="1.3"><path d="M4 68C-1 59 7 51 15 53C12 31 41 24 49 44C60 35 77 45 73 56C93 55 94 75 76 75H18Q8 75 4 68Z"/><path d="M307 87C306 78 314 72 323 74C322 57 345 51 353 65C361 50 386 54 384 72C403 73 403 94 383 94H323Q310 94 307 87Z"/></g><g transform="translate(324 18)" stroke="#97a3c2" stroke-width="1.7"><path d="M7 42Q-2 33 6 22L7 8Q7 4 12 7L22 14Q28 12 35 14L46 6Q50 3 50 10L51 24Q57 39 47 43Q25 51 7 42Z" fill="#fff"/><path d="M13 28q3 4 7 0m15 0q3 4 7 0M25 32q2 3 3 0q2 3 4 0" fill="none"/><path d="M10 33h5m26 0h5" stroke="#ffd0de" stroke-width="4"/><path d="M11 39c-6 6 1 12 6 9c6-3 4-9 1-10M37 39c-4 7 3 12 7 8q4-3 1-8" fill="#fff"/></g><path d="M64 10q0 10 10 11q-10 0-10 11q0-11-10-11q10-1 10-11M292 81q0 8 8 8q-8 0-8 8q0-8-8-8q8 0 8-8" fill="#ffdfa7" stroke="none"/></svg></div><em>✦</em><em>✧</em>'
  softenTitle($('#hero h1'))
  if(Yushi.fonts[fontIndex])$('#hero h1').style.fontFamily=Yushi.fonts[fontIndex]
@@ -492,9 +501,9 @@ function homeDecks(list){
  const intro=(name,desc,open)=>({
   html:'<button class="introLink"><strong>'+esc(name)+' ↗</strong><span>'+esc(visibleText(desc))+'</span></button>',open
  })
- const about='「全部」每次隨機挑選輪播及精選貼文，搜尋可查全部存檔，「最新」依原文發佈時間排列。點子標籤找同一個主題，按愛心就能收藏在這台裝置上。'
+ const about='「全部」每次隨機挑選輪播及精選貼文，搜尋可查全部存檔，「最新」依原文發佈時間排列。點子標籤找同一個主題，按星星就能收藏在這台裝置上。'
  carousel($('#guide'),'網站與分類介紹',[
-  intro('收藏勇志的舞台、翻譯和日常 ♡','點標籤找主題，按愛心收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
+  intro('收藏勇志的舞台、翻譯和日常 ♡','點標籤找主題，按星星收藏。點這裡看網站說明。',()=>openDialog('<h2>網站說明</h2><p>'+about+'</p>')),
   ...list.map((f,i)=>intro(f.name,[hints[f.id],f.description].filter(Boolean).join(' '),()=>document.querySelectorAll('nav [data-cat]')[i+3].click())),
   intro(words.boardName,'分享喜歡的片段，也歡迎補充和勘誤。',()=>$('#wallTab').click())
  ],2000,null,true)
@@ -732,7 +741,7 @@ function render(page=0,keep=0){
  const jump=p.threadsFirst
  const local=jump?'<div class="originActions"><button class="localEntry" data-n="'+i+'">在網頁裡看</button>'+external(p.url,'回脆看 ↗')+'</div>':''
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.archiveId??p.id)+'" data-n="'+i+'">'+icon('heart')+'</button></section>'}).join('')
+ return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.archiveId??p.id)+'" data-n="'+i+'">'+icon('star')+'</button></section>'}).join('')
  const initial=stream&&!compact?Math.max(size,Math.ceil(keep/size)*size):size
  $('#list').innerHTML=(!result.length&&!$('#featured').hidden)?'':batch(initial)||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{
@@ -742,6 +751,7 @@ function render(page=0,keep=0){
   if(!b)return
   const p=result[b.dataset.n],id=p.archiveId??p.id
   if(b.classList.contains('like')){
+   pulseStar(b)
    if(favorites.has(id))favorites.delete(id);else favorites.add(id)
    try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}
    if(liked)render(cap)
