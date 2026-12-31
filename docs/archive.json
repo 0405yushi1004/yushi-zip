@@ -16,7 +16,24 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhnegIXkZ3E",
       "media": [],
       "pending": true,
-      "media_type": "VIDEO"
+      "media_type": "VIDEO",
+      "replies": [
+        {
+          "id": "18143590891659400",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T22:52:14+08:00",
+          "title": "他好乖乖😭",
+          "text": "他好乖乖😭",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhnfCAJEYw1",
+          "media": [],
+          "pending": false,
+          "media_type": "TEXT_POST",
+          "directAuthor": false
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17980434051169632-sm.webp"
     },
     {
       "id": "18085864343739337",
@@ -29,7 +46,8 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhndJqNkRSy",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/17943050292127474-sm.webp"
     },
     {
       "id": "18356521366251164",
