@@ -15,7 +15,9 @@ window.archiveReady=(async()=>{
    if(res.ok)return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
   }catch{}
  }
- return (await fetch('archive.json',{cache:'no-cache'})).json()
+ const fallback=await fetch('archive.json',{cache:'no-cache'})
+ if(!fallback.ok)throw Error('存檔載入失敗')
+ return fallback.json()
 })()
 window.archiveReady.catch(()=>{})
 </script>
