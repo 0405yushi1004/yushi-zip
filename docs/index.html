@@ -340,9 +340,46 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
 <script src="music.js?v=1"></script>
 <style id="native-emoji">.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui!important;font-weight:400!important;font-style:normal!important}</style>
 <script>
-(()=>{if(!Intl.Segmenter)return;const seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});const isEmoji=/\p{Emoji_Presentation}|\p{Regional_Indicator}|\uFE0F|\u20E3|\p{Emoji_Modifier}/u;
-function fix(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){if(!n.parentElement||n.parentElement.closest(".nativeEmoji,script,style,textarea,input,select,option,svg,[contenteditable]"))continue;if(!isEmoji.test(n.data))continue;const f=document.createDocumentFragment();for(const {segment} of seg.segment(n.data)){if(isEmoji.test(segment)){const e=document.createElement("span");e.className="nativeEmoji";e.textContent=segment;f.append(e)}else f.append(document.createTextNode(segment))}n.replaceWith(f)}}
-function start(){fix(document.body);new MutationObserver(rs=>{for(const r of rs){if(r.type==="characterData"){if(r.target.parentElement)fix(r.target.parentElement)}else for(const n of r.addedNodes){if(n.nodeType===1)fix(n);else if(n.nodeType===3&&n.parentElement)fix(n.parentElement)}}}).observe(document.body,{subtree:true,childList:true,characterData:true})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start()})();
+(()=>{
+ if(!Intl.Segmenter)return
+ const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+ const emoji=/\p{Emoji_Presentation}|\p{Regional_Indicator}|\uFE0F|\u20E3|\p{Emoji_Modifier}/u
+ const skip='.nativeEmoji,script,style,textarea,input,select,option,svg,[contenteditable]'
+ function isolate(node){
+  const text=node.data
+  if(!emoji.test(text)||!node.parentElement||node.parentElement.closest(skip))return
+  let cursor=0
+  const output=document.createDocumentFragment()
+  for(const {segment,index} of graphemes.segment(text)){
+   if(!emoji.test(segment)||segment.includes('\uFE0E'))continue
+   if(cursor<index)output.append(text.slice(cursor,index))
+   // Stay inline even where the site's span rules style whole captions.
+   const mark=document.createElement('yushi-emoji')
+   mark.className='nativeEmoji'
+   mark.textContent=segment
+   output.append(mark)
+   cursor=index+segment.length
+  }
+  if(!cursor)return
+  if(cursor<text.length)output.append(text.slice(cursor))
+  node.replaceWith(output)
+ }
+ function scan(root){
+  if(root.nodeType===Node.TEXT_NODE)return isolate(root)
+  if(root.nodeType!==Node.ELEMENT_NODE||root.closest(skip))return
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+  const pending=[]
+  while(walk.nextNode())if(emoji.test(walk.currentNode.data))pending.push(walk.currentNode)
+  pending.forEach(isolate)
+ }
+ scan(document.body)
+ new MutationObserver(records=>{
+  for(const record of records){
+   if(record.type==='characterData')isolate(record.target)
+   else for(const node of record.addedNodes)if(node.isConnected)scan(node)
+  }
+ }).observe(document.body,{childList:true,subtree:true,characterData:true})
+})()
 </script>
 </body></html>
 
