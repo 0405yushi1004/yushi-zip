@@ -16,7 +16,24 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhniD-zkd0m",
       "media": [],
       "pending": true,
-      "media_type": "VIDEO"
+      "media_type": "VIDEO",
+      "replies": [
+        {
+          "id": "18126198785321423",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T23:19:29+08:00",
+          "title": "為什麼說又：",
+          "text": "為什麼說又：",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhniJgTkcnD",
+          "media": [],
+          "pending": false,
+          "media_type": "TEXT_POST",
+          "directAuthor": true
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18004128441048274-sm.webp"
     },
     {
       "id": "18185397265402716",
@@ -29,7 +46,38 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhngihUEXKi",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "replies": [
+        {
+          "id": "18130433332909990",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T23:07:45+08:00",
+          "title": "星星愛心珍奶雪人 寶寶ㅠㅠㅠㅠㅠㅠ",
+          "text": "星星愛心珍奶雪人 寶寶ㅠㅠㅠㅠㅠㅠ",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/Dhngzq8EcmX",
+          "media": [],
+          "pending": true,
+          "media_type": "IMAGE",
+          "directAuthor": true
+        },
+        {
+          "id": "18144578377649288",
+          "date": "2026-12-31",
+          "timestamp": "2026-12-31T23:09:40+08:00",
+          "title": "🥹🥹🥹好可愛😭😭😭",
+          "text": "🥹🥹🥹好可愛😭😭😭",
+          "tags": [],
+          "category": "物料",
+          "url": "https://www.threads.com/@yucherieno_/post/DhnhBrOER9a",
+          "media": [],
+          "pending": true,
+          "media_type": "CAROUSEL_ALBUM",
+          "directAuthor": true
+        }
+      ],
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18204048283391373-sm.webp"
     },
     {
       "id": "18143085235634817",
@@ -42,7 +90,8 @@
       "url": "https://www.threads.com/@yucherieno_/post/DhngBlykUIS",
       "media": [],
       "pending": true,
-      "media_type": "CAROUSEL_ALBUM"
+      "media_type": "CAROUSEL_ALBUM",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18662596579031590-sm.webp"
     },
     {
       "id": "17980434051169632",
