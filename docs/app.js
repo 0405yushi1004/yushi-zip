@@ -503,7 +503,7 @@ function carousel(root,label,slides,delay,turn,autoOnly=false){
  move(0)
 }
 function homeDecks(list){
- const hints={voice:'泡泡、訪談、簽售問答和勇志說過的話。',photos:'演唱會、機場、飯拍、官拍和 Reels。',habits:'小習慣、TMI 和跨日合集，點標題回 Threads 看原文。'}
+ const hints={voice:'泡泡、訪談、簽售問答和勇志說過的話。',photos:'演唱會、機場、飯拍、官拍和 Reels。',habits:'小習慣、TMI 和跨日合集，點標題看 Threads 原文。'}
  const intro=(name,desc,open)=>({
   html:'<button class="introLink"><strong>'+esc(name)+' ↗</strong><span>'+esc(visibleText(desc))+'</span></button>',open
  })
@@ -699,7 +699,7 @@ function habitRow(p,mode="detail",index){
  }
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
- const main=(links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title)+
+ const main=(mode==='preview'&&p.threadsFirst?'<button type="button" class="habitTitle" data-n="'+index+'" data-origin="'+esc(p.url)+'">'+title+'</button>':links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title)+
   (p.sameDay?'<small>　'+esc(p.date)+' · '+p.members.length+' 篇</small>':'')
  const labels=postTags(p,mode==='download')
  const chips=labels?'<div class="habitTags">'+labels+'</div>':''
@@ -816,8 +816,7 @@ function render(page=0,keep=0){
     if((card.archiveId??card.id)===id)btn.setAttribute('aria-pressed',isFavorite(card))
    }
   }else if(b.classList.contains('respond'))board(p)
-  else if(b.classList.contains('localEntry'))detail(p,true)
-  else openPost(p)
+  else detail(p,true,b.dataset.origin||p.url)
  }
  if(compact)return
  if(stream){
@@ -913,15 +912,6 @@ function inlineThread(url){
   }
  }catch{}
  return ''
-}
-function openPost(p,url=p.url){
- if(p.sameDay)return archiveDetail(p)
- if(quickFolders.active())return detail(p,true,url)
- if(p.threadsFirst&&allowed(url)){
-  window.open(url,'_blank','noopener,noreferrer')
-  return
- }
- detail(p)
 }
 function detail(p,loadFirst=false,url=p?.url){
  quickFolders.track(p)
