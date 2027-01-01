@@ -139389,6 +139389,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18027498725655537-sm.webp",
       "replies": [
         {
           "id": "17846499639433912",
@@ -139418,8 +139419,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": false
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18027498725655537-sm.webp"
+      ]
     },
     {
       "id": "18507810808039312",
