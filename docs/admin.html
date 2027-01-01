@@ -70,9 +70,9 @@
 <div id="backupRows"></div><div id="backupBottom"></div>
 </section>
 <section id="inboxPanel" hidden>
-<div class="panel"><h2>純文字貼文</h2><p>可直接編輯標題、內文和預覽。待審和隱藏的貼文只有你能看見，儲存不會自動公開。</p>
+<div class="panel"><h2>純文字貼文</h2><p>可編輯標題、內文、預覽及標籤。點標籤可篩選，再點一次取消。待審和隱藏的貼文只有你能看見，儲存不會自動公開。</p>
 <div class="row"><select id="reviewState" aria-label="審核狀態"><option value="all">全部狀態</option><option value="pending">待審</option><option value="hidden">已隱藏</option><option value="visible">已通過</option></select>
-<input type="search" id="reviewQuery" placeholder="搜尋標題、內文或日期"><button id="reloadInbox">重新讀取</button><small id="reviewCount"></small></div></div>
+<input type="search" id="reviewQuery" placeholder="搜尋標題、內文、標籤或日期"><button id="reloadInbox">重新讀取</button><small id="reviewCount"></small></div></div>
 <div id="reviewPages"></div><div id="reviewItems"></div></section>
 <section id="foldersPanel"  hidden>
 <div class="row split folder-title"><h2>分類資料夾</h2><button id="addFolder" class="primary">＋ 新增分類</button></div>
@@ -81,4 +81,4 @@
 <section class="panel"><div class="row split"><h2>留言板文字與公告</h2><button id="editNotice">編輯文字與公告</button></div><p id="noticePreview"></p></section><div class="panel"><div class="row split"><h2>訪客留言</h2><button id="refreshNotes">重新讀取</button></div><label>狀態<select id="noteFilter"><option value="all">全部留言</option><option value="shares">可愛瞬間分享</option><option value="linked">Threads 連結</option><option value="pending">待確認／已隱藏</option><option value="approved">已公開</option></select></label><p class="muted">留言預設不公開，核准後才會出現在網站。</p></div><div id="notesList"></div><button id="moreNotes" hidden>讀取更多</button></section></section>
 <footer>Yushi.zip　♡　站主專用</footer></main>
 <dialog id="editor"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="關閉">×</button></div><div id="dialogContent"></div><p id="dialogStatus" role="status"></p></dialog>
-<script src="controls.js?v=cloud1"></script><script src="curation.js?v=deskStats2"></script><script src="composer.js?v=deskStats2"></script><script src="admin.js?v=history1"></script><script src="backup.js?v=origin4"></script></body></html>
+<script src="controls.js?v=cloud1"></script><script src="curation.js?v=inboxTags1"></script><script src="composer.js?v=deskStats2"></script><script src="admin.js?v=inboxTags1"></script><script src="backup.js?v=origin4"></script></body></html>

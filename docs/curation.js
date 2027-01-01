@@ -120,7 +120,7 @@ const Yushi = (() => {
    p.media=p.parts.flatMap(x=>x.media);
    p.pending=p.pending||p.parts.some(x=>x.pending);
   }
-  if(!Array.isArray(edit.tags)){
+  if(!Array.isArray(edit.tags)&&!post.inboxTags){
    const text=[p.title,p.preview,p.text,...(p.parts||[]).map(part=>part.text)].join(' ').normalize('NFKC').replace(/(?:https?:\/\/|www\.)[^\s\u3000-\u9fff]+/gi,'');
    const extra=[];
    if(/(?:^|[^a-z])(?:yuru|yulu|toilo|toiro)(?![a-z])/i.test(text))extra.push('寵物');
@@ -307,7 +307,7 @@ const Yushi = (() => {
  async function inbox(a,token,filter='status=eq.visible'){
   const rows=[];
   for(let i=0;;i+=500){
-   const more=await request(a,'/rest/v1/yushi_inbox?select=id,item,status,site_title,site_text,site_preview,copy_version&'+filter+'&order=id.desc&limit=500&offset='+i,{token});
+   const more=await request(a,'/rest/v1/yushi_inbox?select=id,item,status,site_title,site_text,site_preview,site_tags,copy_version&'+filter+'&order=id.desc&limit=500&offset='+i,{token});
    if(!Array.isArray(more))break;
    rows.push(...more);if(more.length<500)break;
   }
@@ -315,6 +315,7 @@ const Yushi = (() => {
    if(!r.item)continue;
    const item={...r.item};
    for(const k of ['title','text','preview'])if(typeof r['site_'+k]==='string')item[k]=r['site_'+k];
+   if(Array.isArray(r.site_tags)){item.tags=tags(r.site_tags);item.inboxTags=true}
    r.item=item;
   }
   return rows.filter(r=>r.item).sort((a,b)=>b.item.timestamp.localeCompare(a.item.timestamp));
