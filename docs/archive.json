@@ -17,6 +17,7 @@
       "media": [],
       "pending": true,
       "media_type": "VIDEO",
+      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18346173655277145-sm.webp",
       "replies": [
         {
           "id": "18109631975379434",
@@ -32,8 +33,7 @@
           "media_type": "TEXT_POST",
           "directAuthor": true
         }
-      ],
-      "featureThumb": "https://celnrhxknhpprixkrztm.supabase.co/storage/v1/object/public/yushi-posts/archive/18346173655277145-sm.webp"
+      ]
     },
     {
       "id": "18145874386624471",
