@@ -329,7 +329,7 @@ titleStyle.textContent=`
 document.head.append(titleStyle)
 function softenTitle(heading){
  const title=heading.textContent.replace(/\u202c/g,'')
- const letters=Array.from(title)
+ const letters=Yushi.graphemes(title)
  heading.setAttribute('aria-label',title)
  heading.lang='ja'
  heading.className='cloudTitle'
@@ -337,7 +337,7 @@ function softenTitle(heading){
   const glyph=document.createElement('span')
   glyph.textContent=letter
   glyph.setAttribute('aria-hidden','true')
-  const x=2*i/(letters.length-1)-1
+  const x=letters.length>1?2*i/(letters.length-1)-1:0
   glyph.style.setProperty('--lift',(.54*x*x-.19).toFixed(3)+'em')
   glyph.style.setProperty('--tilt',(x*8).toFixed(2)+'deg')
   glyph.style.animationDelay=(-4.8+i*.22)+'s'
@@ -1450,6 +1450,7 @@ const quickFolders=(()=>{
   if(!eligible(base)){notice('這組有未公開的成員，請到後台確認。');return}
   if(memberIds(base).length>=30){notice('這組已達 30 篇上限。');return}
   const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+  Yushi.watchEmoji(root)
   root.append($('#mergeTemplate').content.cloneNode(true))
   document.body.append(host)
   const el=id=>root.getElementById(id),dialog=root.querySelector('dialog')
@@ -1467,7 +1468,7 @@ const quickFolders=(()=>{
    return Yushi.validMedia({src})&&/\.(webp|png|gif|jpg|jpeg|avif)$/i.test(src)?'<img loading="lazy" class="mini" src="'+esc(src)+'" alt="">':''
   }
   el('base').textContent=subtitle(base)+'　'+title(base)
-  el('name').value=title(base).slice(0,150)
+  el('name').value=Yushi.clip(title(base),150,150)
   for(const f of [Yushi.blank,...Yushi.folders(start.state)])el('folder').append(new Option(f.name||'未分類',f.id))
   function count(){
    const n=ids().length
@@ -1484,7 +1485,7 @@ const quickFolders=(()=>{
     const active=selected.has(String(p.id)),full=!active&&n+memberIds(p).length>30
     const excerpt=displayText(p).trim().replace(/\s+/g,' ')
     return '<label class="row'+(active?' on':'')+'"><input type="checkbox" data-pick="'+esc(p.id)+'"'+(active?' checked':'')+(full?' disabled':'')+'>'+mini(p)+
-     '<span class="copy"><small>'+esc(subtitle(p))+(full?' · 超過上限':'')+'</small><b>'+esc(title(p))+'</b>'+(excerpt&&!excerpt.startsWith(title(p))?'<small class="clip">'+esc(excerpt.slice(0,85))+'</small>':'')+'</span></label>'
+     '<span class="copy"><small>'+esc(subtitle(p))+(full?' · 超過上限':'')+'</small><b>'+esc(title(p))+'</b>'+(excerpt&&!excerpt.startsWith(title(p))?'<small class="clip">'+esc(Yushi.clip(excerpt,85))+'</small>':'')+'</span></label>'
    }).join('')+(results.length>limit?'<button id="more">繼續看 ↓</button>':'')||
     '<p>'+(only?'還沒加選其他貼文。':'沒有符合的貼文，試試其他日期或關鍵字。')+'</p>'
    count()
@@ -1642,6 +1643,7 @@ const quickFolders=(()=>{
   const pending=pin&&start.state.pinSchedule?.[id]?.at>Date.now()
   const existing=(pin?pinCurrent:groupId?originalGroup.edit:start.state.edits?.[id])||{}
   const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+  Yushi.watchEmoji(root)
   const find=s=>root.querySelector(s)
   loadingThumb=true
   try{

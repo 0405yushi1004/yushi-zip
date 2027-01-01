@@ -354,7 +354,81 @@ const Yushi = (() => {
   const src=model.poster?.src;
   return isUpload(src)&&!model.media.some(m=>m.src===src)?{poster:src,posterThumb:model.poster.thumb}:{};
  }
- return {pinModel,pinEdit,pinCover,setPin,inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ // Treat a joined emoji as one glyph, including in previews and animated titles.
+ const splitter=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+ const flag=/\p{Regional_Indicator}/u;
+ function* clusters(text){
+  if(splitter){
+   for(const item of splitter.segment(text))yield item.segment;
+   return;
+  }
+  let current='',join=false,pair=false;
+  for(const c of text){
+   if(current&&!join&&!(pair&&flag.test(c))&&!/[\p{M}\p{Emoji_Modifier}\u200D\u{E0020}-\u{E007F}]/u.test(c)){
+    yield current;
+    current='';
+   }
+   pair=!current&&flag.test(c);
+   join=c==='\u200D';
+   current+=c;
+  }
+  if(current)yield current;
+ }
+ function graphemes(text){return Array.from(clusters(text))}
+ function clip(text,count,maxUnits=Infinity){
+  let result='';
+  for(const glyph of clusters(text)){
+   if(count--<=0||result.length+glyph.length>maxUnits)break;
+   result+=glyph;
+  }
+  return result;
+ }
+ const pictograph=/[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\u20E3]/u;
+ const colorful=/[\p{Emoji_Presentation}\uFE0F\u20E3\p{Emoji_Modifier}]/u;
+ function watchEmoji(root){
+  if(!root?.ownerDocument||typeof MutationObserver!=='function')return;
+  const doc=root.ownerDocument,style=doc.createElement('style');
+  style.id='native-emoji';
+  style.textContent='yushi-emoji.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui,sans-serif!important;font-weight:400!important;font-style:normal!important;font-synthesis:none!important;font-variant:normal!important;letter-spacing:normal!important;text-shadow:none!important;-webkit-text-stroke:0!important;pointer-events:none!important}yushi-emoji.nativeEmoji.nativeText{font-family:system-ui,sans-serif!important}';
+  (root.host?root:doc.head).append(style);
+  const skip='yushi-emoji,script,style,textarea,input,select,option,svg,[contenteditable]';
+  function isolate(node){
+   const text=node.data;
+   if(!pictograph.test(text)||!node.parentElement||node.parentElement.closest(skip))return;
+   const output=doc.createDocumentFragment();
+   let cursor=0,end=0;
+   for(const glyph of clusters(text)){
+    const start=end;
+    end+=glyph.length;
+    if(!pictograph.test(glyph))continue;
+    if(cursor<start)output.append(text.slice(cursor,start));
+    const mark=doc.createElement('yushi-emoji');
+    mark.className=colorful.test(glyph)&&!glyph.includes('\uFE0E')?'nativeEmoji':'nativeEmoji nativeText';
+    mark.textContent=glyph;
+    output.append(mark);
+    cursor=end;
+   }
+   if(!cursor)return;
+   if(cursor<text.length)output.append(text.slice(cursor));
+   node.replaceWith(output);
+  }
+  function scan(node){
+   if(node.nodeType===3)return isolate(node);
+   if(node.nodeType!==11&&(node.nodeType!==1||node.closest(skip)))return;
+   const walk=doc.createTreeWalker(node,4),pending=[];
+   while(walk.nextNode())if(pictograph.test(walk.currentNode.data))pending.push(walk.currentNode);
+   pending.forEach(isolate);
+  }
+  scan(root);
+  new MutationObserver(records=>{
+   for(const record of records){
+    if(record.type==='characterData')isolate(record.target);
+    else for(const node of record.addedNodes)if(root.contains(node))scan(node);
+   }
+  }).observe(root,{childList:true,subtree:true,characterData:true});
+ }
+ if(typeof document!=='undefined')watchEmoji(document.body);
+ return {graphemes,clip,watchEmoji,pinModel,pinEdit,pinCover,setPin,inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

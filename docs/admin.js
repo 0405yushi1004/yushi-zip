@@ -648,7 +648,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   const trash=marked.size&&$('#partAction').value==='trash';
   if(marked.size){
    if(marked.size>=ids.length){dstatus('請至少保留一篇。整組刪除請回貼文列表操作。');$('#partial').scrollIntoView({block:'center'});return}
-   const names=ids.map((id,i)=>marked.has(String(id))?'第 '+(i+1)+' 篇 ・ '+originalMap.get(String(id)).title.slice(0,32):'').filter(Boolean);
+   const names=ids.map((id,i)=>marked.has(String(id))?'第 '+(i+1)+' 篇 ・ '+Yushi.clip(originalMap.get(String(id)).title,32):'').filter(Boolean);
    if(!confirm('確定將以下 '+marked.size+' 篇'+(trash?'移入垃圾桶？30 天內可還原為獨立貼文。':'移出合併？各篇將依原本的公開設定獨立顯示。')+'不影響 Threads 原文。\n\n'+names.join('\n')))return;
   }
   const btn=f.querySelector('[type=submit]');posting=true;f.inert=true;btn.disabled=true;$('#closeDialog').disabled=true;dstatus('儲存中…');try{
@@ -784,7 +784,7 @@ const trafficHistory=(()=>{
   $('#histCount').textContent=pretty(sorted.length)+' 篇 · '+pretty(sum(sorted,r=>r.n))+' 次媒體請求';
   const list=$('#histPosts'),size=20;
   list.innerHTML=sorted.slice(page*size,page*size+size).map(({p,id,n,types})=>{
-   const link=Yushi.safeUrl(p?.url),label=esc(Array.from(p?.title||p?.text||'原文 '+id).slice(0,60).join(''));
+   const link=Yushi.safeUrl(p?.url),label=esc(Yushi.clip(p?.title||p?.text||'原文 '+id,60));
    return '<div class="readRow"><div><small>'+esc(p?.date||'')+'</small><div>'+(link?'<a href="'+esc(link)+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>':label)+'</div><small>'+Object.entries(types).map(([k,v])=>names[k]+' '+v).join(' · ')+'</small></div><strong>'+n+' 次</strong></div>';
   }).join('');
   if(sorted.length>size)pageButtons(list,page,Math.ceil(sorted.length/size),draw);
@@ -832,7 +832,7 @@ function drawReading(){
  function title(id){
   const p=lookup.get(String(id));
   if(!p)return '已移除或未收錄';
-  const text=Array.from((p.title||p.text||'未命名貼文').trim()).slice(0,46).join('');
+  const text=Yushi.clip((p.title||p.text||'未命名貼文').trim(),46);
   const label=esc((p.date||'')+'　'+text);
   return Yushi.safeUrl(p.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(p.url)+'">'+label+' ↗</a>':label
  }
@@ -877,7 +877,7 @@ function drawPins(page=0){
  $('#pinCount').textContent=matches.length+' 篇符合 · 共 '+pinItems.length+' 篇';
  $('#pinList').innerHTML=matches.slice(pinPage*12,pinPage*12+12).map(p=>{
   const custom=Yushi.pinCover(state,p.id),model=Yushi.pinModel(p,custom),schedule=state.pinSchedule?.[p.id];
-  return '<div class="pinItem"><div>'+(Yushi.preview(model)||'尚無封面')+'</div><div><small>'+esc(p.date)+(schedule?.at>Date.now()?' · 排程 '+taipeiInput(schedule.at).replace('T',' '):custom?' · 已設定':' · 預設')+'</small><div>'+esc(Array.from(p.title||p.text||'未命名貼文').slice(0,55).join(''))+'</div></div><button data-pin-edit="'+esc(p.id)+'">編輯縮圖</button></div>';
+  return '<div class="pinItem"><div>'+(Yushi.preview(model)||'尚無封面')+'</div><div><small>'+esc(p.date)+(schedule?.at>Date.now()?' · 排程 '+taipeiInput(schedule.at).replace('T',' '):custom?' · 已設定':' · 預設')+'</small><div>'+esc(Yushi.clip(p.title||p.text||'未命名貼文',55))+'</div></div><button data-pin-edit="'+esc(p.id)+'">編輯縮圖</button></div>';
  }).join('');
  $('#pinPager').replaceChildren();if(max>1)pageButtons($('#pinPager'),pinPage,max,n=>{drawPins(n);$('#pinCount').scrollIntoView()});
 }

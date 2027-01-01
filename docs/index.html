@@ -296,7 +296,7 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
 <footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a>　<button id="readingPrefs" type="button" hidden>使用統計</button></footer>
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
-<script src="controls.js?v=desk3"></script><script src="curation.js?v=inboxTags1"></script>
+<script src="controls.js?v=desk3"></script><script src="curation.js?v=emoji2"></script>
 <aside id="bubbleMusic" aria-label="音樂歌單">
  <div class="mpCard" id="playlist" hidden role="region" aria-label="Yushi.zip 歌單">
   <div class="mpHead">
@@ -421,51 +421,8 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
   <footer><span id="counter" role="status"></span><button id="back">取消</button><button id="next" disabled>預覽合併</button></footer>
  </dialog>
 </template>
-<script src="app.js?v=reading1"></script>
+<script src="app.js?v=emoji2"></script>
 <script src="music.js?v=1"></script>
-<style id="native-emoji">.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui!important;font-weight:400!important;font-style:normal!important}</style>
-<script>
-(()=>{
- if(!Intl.Segmenter)return
- const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'})
- const emoji=/\p{Emoji_Presentation}|\p{Regional_Indicator}|\uFE0F|\u20E3|\p{Emoji_Modifier}/u
- const skip='.nativeEmoji,script,style,textarea,input,select,option,svg,[contenteditable]'
- function isolate(node){
-  const text=node.data
-  if(!emoji.test(text)||!node.parentElement||node.parentElement.closest(skip))return
-  let cursor=0
-  const output=document.createDocumentFragment()
-  for(const {segment,index} of graphemes.segment(text)){
-   if(!emoji.test(segment)||segment.includes('\uFE0E'))continue
-   if(cursor<index)output.append(text.slice(cursor,index))
-   // Stay inline even where the site's span rules style whole captions.
-   const mark=document.createElement('yushi-emoji')
-   mark.className='nativeEmoji'
-   mark.textContent=segment
-   output.append(mark)
-   cursor=index+segment.length
-  }
-  if(!cursor)return
-  if(cursor<text.length)output.append(text.slice(cursor))
-  node.replaceWith(output)
- }
- function scan(root){
-  if(root.nodeType===Node.TEXT_NODE)return isolate(root)
-  if(root.nodeType!==Node.ELEMENT_NODE||root.closest(skip))return
-  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
-  const pending=[]
-  while(walk.nextNode())if(emoji.test(walk.currentNode.data))pending.push(walk.currentNode)
-  pending.forEach(isolate)
- }
- scan(document.body)
- new MutationObserver(records=>{
-  for(const record of records){
-   if(record.type==='characterData')isolate(record.target)
-   else for(const node of record.addedNodes)if(node.isConnected)scan(node)
-  }
- }).observe(document.body,{childList:true,subtree:true,characterData:true})
-})()
-</script>
 </body></html>
 
 
