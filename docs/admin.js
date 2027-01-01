@@ -63,7 +63,7 @@ async function enter(){
  try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{archive.approvedText=[]}
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
- if(location.hash==='#stats'||location.hash==='#pins')$('[data-tab="'+location.hash.slice(1)+'"]').click();
+ if(location.hash==='#history'||location.hash==='#stats'||location.hash==='#pins')$('[data-tab="'+location.hash.slice(1)+'"]').click();
  if(location.hash==='#inbox')$('[data-tab="inbox"]').click();
  if(location.hash.startsWith('#edit=')||location.hash.startsWith('#thumb=')){
   try{openRequestedPost()}catch{status('無法開啟這篇貼文，請重新整理再試。')}
@@ -723,9 +723,88 @@ $('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]'
  }
  await getNotes();status(info)}catch(e){status(e.message);b.disabled=false}};
 $('#noteFilter').onchange=renderNotes;$('#refreshNotes').onclick=()=>getNotes().catch(e=>status(e.message));$('#moreNotes').onclick=()=>getNotes(true).catch(e=>status(e.message));
+const trafficHistory=(()=>{
+ let seq=0,records=[],byId=new Map();
+ const names={thumb:'縮圖',image:'一般圖片',video:'影片分段',cover:'上傳圖片'};
+ const pretty=n=>Number(n).toLocaleString('zh-TW');
+ const sum=(list,f)=>list.reduce((n,r)=>n+f(r),0);
+ const section=(headline,body)=>'<details><summary>'+headline+'</summary>'+body+'</details>';
+ function table(cols,rows){
+  const tr=(cells,tag)=>'<tr>'+cells.map(x=>'<'+tag+'>'+esc(x)+'</'+tag+'>').join('')+'</tr>';
+  return '<div class="trafficScroll"><table><thead>'+tr(cols,'th')+'</thead><tbody>'+rows.map(a=>tr(a,'td')).join('')+'</tbody></table></div>';
+ }
+ function reset(){
+  seq++;records=[];byId.clear();
+  for(const id of ['histHead','histPosts','histCount','histStatus'])$('#'+id).replaceChildren();
+  $('#histBody').hidden=true;$('#histFind').value='';$('#histKind').value=$('#histSite').value='all';
+ }
+ async function openHistory(){
+  reset();const ticket=seq;
+  $('#histStatus').textContent='讀取歷史流量中…';
+  try{
+   const {meta:m,chunks}=await ownerRequest('/rest/v1/rpc/yushi_traffic_history',{method:'POST',body:{}});
+   if(ticket!==seq||!session)return;
+   if(!m||!chunks?.length)throw Error('missing snapshot');
+   records=chunks.flat();
+   for(const p of [...posts,...(archive.approvedText||[]),...archive.posts])byId.set(String(p.id),p);
+   const tile=(label,n,small)=>'<div><span>'+label+'</span><strong>'+pretty(n)+'</strong><small>'+small+'</small></div>';
+   const known=sum(records,v=>v[3]+v[4]+v[5]+v[6]),unknown=sum(records,v=>v[7]);
+   const homepage=sum(m.net,x=>x[1]),peak=Math.max(...m.net.map(x=>x[1]));
+   const bars=m.net.map(([hr,n])=>'<div class="trafficBar"><span>'+hr+':00–'+(hr===14?'14:32':(hr+1)+':00')+'</span><div><i style="width:'+(100*n/peak)+'%"></i></div><b>'+n+'</b></div>').join('');
+   const hours=new Map();
+   const bucket=hr=>{if(!hours.has(hr))hours.set(hr,[0,0,0,0,0,0]);return hours.get(hr)};
+   for(const [hr,origin,n,config] of m.hours){const a=bucket(hr),i=origin==='github'?0:1;a[i]+=n;a[i+2]+=config}
+   for(const {hr,n} of m.unknown)bucket(hr)[4]+=n;
+   for(const [hr,type] of m.site)if(type==='媒體')bucket(hr)[5]++;
+   const perHour=[...hours].sort(([a],[b])=>a.localeCompare(b)).map(([key,row])=>[key.slice(5).replace('-','/')+':00',...row]);
+   $('#histHead').innerHTML='<div class="trafficTiles">'+tile('新站首頁請求',homepage,'成功載入 · 含連結預覽')+tile('有來源的媒體請求',known,'含縮圖與影片分段')+tile('來源不明',unknown,'不列入預設排行')+'</div>'+
+    '<h3>新站首頁時段</h3><p>1 月 1 日正式網址的首頁 GET 成功回應（200）。最後一段只有 32 分鐘。</p>'+bars+
+    '<p>依 Netlify 分類，瀏覽器 '+m.categories[0]+'、連結預覽 '+m.categories[1]+'、其他 '+m.categories[2]+'、工具 '+m.categories[3]+' 次。</p>'+
+    section('分時資料與舊站紀錄','<p>僅列有紀錄的時段。前四欄數字來自 Supabase 的媒體與設定檔請求，沒有舊站首頁瀏覽量。中繼站只剩部分紀錄。</p>'+
+     table(['時段','舊站媒體','新站媒體','舊站設定','新站設定','不明媒體','中繼站媒體'],perHour)+
+     '<p>另有 '+sum(records,r=>r[5])+' 次新站本機媒體請求，已納入下方排行。來源不明的請求中，1 月 1 日 02:00 至 03:00 有 '+pretty(m.unknown.find(x=>x.hr==='2027-01-01 02')?.n||0)+' 次。</p><button id="histHourly">匯出時段 CSV</button>')+
+    section('新站請求來源與回應','<p>共 '+pretty(m.total)+' 次請求，傳輸約 '+(m.bytes/1e6).toFixed(1)+' MB，包含首頁、管理頁、素材及錯誤回應。來源表僅計成功的 GET 請求。</p>'+
+     table(['來源','請求次數'],Object.entries(m.refs))+table(['回應狀態','請求次數'],m.status)+
+     table(['時段','首頁成功','全部請求'],m.net.map(([h,n,t])=>[h+':00',n,t])))+
+    section('資料涵蓋範圍','<p>可辨識來源包含舊站及新站的 Supabase 媒體、新站本機媒體與中繼站樣本。依檔名和已儲存的封面設定配對至原文。計入成功回應、分段回應和快取驗證（200、206、304）。網址來源未傳送、過期或平台未保存的紀錄無法完整還原。舊站最早可見請求約為 12 月 31 日 14:52。</p>');
+   $('#histHourly').onclick=()=>download('yushi-hours',[['台灣時間（小時）','舊站媒體','新站雲端媒體','舊站設定','新站設定','不明媒體','中繼站媒體','新站首頁成功','新站全部請求'],...[...hours].sort(([a],[b])=>a.localeCompare(b)).map(([hr,row])=>[hr+':00',...row,...(m.net.find(x=>hr==='2027-01-01 '+x[0])?.slice(1)||['',''])])]);
+   $('#histStatus').textContent='';$('#histBody').hidden=false;draw();
+  }catch(err){if(ticket===seq)$('#histStatus').textContent='無法讀取歷史資料，請重新讀取或重新登入。'}
+ }
+ function draw(page=0){
+  const site=$('#histSite').value,kind=$('#histKind').value,q=$('#histFind').value.trim().normalize('NFKC').toLowerCase();
+  const scores=new Map();
+  for(const [id,file,type,legacy,cloud,local,sample,unknown] of records){
+   const n={all:legacy+cloud+local+sample,github:legacy,netlify:cloud+local,site:sample,unknown}[site];
+   if(!n||kind!=='all'&&kind!==type)continue;
+   if(!scores.has(id))scores.set(id,{id,n:0,types:{},p:byId.get(id)});
+   const row=scores.get(id);row.n+=n;row.types[type]=(row.types[type]||0)+n;
+  }
+  const sorted=[...scores.values()].filter(({id,p})=>!q||[p?.date,p?.date?.replaceAll('-','').slice(2),id,p?.title,p?.text,...(p?.tags||[])].join(' ').normalize('NFKC').toLowerCase().includes(q)).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
+  $('#histCount').textContent=pretty(sorted.length)+' 篇 · '+pretty(sum(sorted,r=>r.n))+' 次媒體請求';
+  const list=$('#histPosts'),size=20;
+  list.innerHTML=sorted.slice(page*size,page*size+size).map(({p,id,n,types})=>{
+   const link=Yushi.safeUrl(p?.url),label=esc(Array.from(p?.title||p?.text||'原文 '+id).slice(0,60).join(''));
+   return '<div class="readRow"><div><small>'+esc(p?.date||'')+'</small><div>'+(link?'<a href="'+esc(link)+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>':label)+'</div><small>'+Object.entries(types).map(([k,v])=>names[k]+' '+v).join(' · ')+'</small></div><strong>'+n+' 次</strong></div>';
+  }).join('');
+  if(sorted.length>size)pageButtons(list,page,Math.ceil(sorted.length/size),draw);
+ }
+ function download(name,rows){
+  const cell=value=>{const s=String(value??'');return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'};
+  const csv=rows.map(row=>row.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=name+'-20270101.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }
+ $('#histCSV').onclick=()=>download('yushi-media',[['原文 ID','日期','標題','原文網址','檔名','類型','舊站雲端','新站雲端','新站本機','中繼站樣本','不明來源（另列）'],...records.map(([id,file,kind,...counts])=>{const p=byId.get(id);return ['ID '+id,p?.date,p?.title||p?.text,Yushi.safeUrl(p?.url),file,names[kind],...counts]})]);
+ $('#histRetry').onclick=openHistory;
+ $('#histFind').oninput=$('#histSite').onchange=$('#histKind').onchange=()=>draw();
+ $('#openHistory').onclick=()=>$('[data-tab=history]').click();
+ return {reset,openHistory};
+})();
+
 let readData=null,readPage=0,readTab='activity',readSeq=0,pinSeq=0,pinPage=0,pinItems=[];
 const pct=(n,d)=>d?Number((100*n/d).toFixed(1))+'%':'—';
 function clearDeskData(){
+ trafficHistory.reset();
  readSeq++;pinSeq++;readData=null;pinItems=[];readPage=pinPage=0;
  for(const k of ['readList','readSummary','readStatus','pinList','pinCount','pinPager'])$('#'+k).replaceChildren();
  $('#pinQuery').value='';$('#pinCustom').checked=false;
@@ -835,7 +914,7 @@ $('#pinList').onclick=e=>{
  f.onsubmit=ev=>{ev.preventDefault();persist(false)};
 };
 
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox','backup','stats','pins'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='stats')loadReading();if(b.dataset.tab==='pins')loadPins();if(b.dataset.tab==='backup')Backup.open();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox','backup','stats','pins','history'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='history')trafficHistory.openHistory();if(b.dataset.tab==='stats')loadReading();if(b.dataset.tab==='pins')loadPins();if(b.dataset.tab==='backup')Backup.open();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
 function drawFonts(){
  $('#fontChoices').innerHTML=Yushi.fonts.map((name,i)=>'<label class="fontDemo"><span><input type="radio" name="jpFont" value="'+i+'" '+(Number(state.headingFont||0)===i?'checked':'')+'> '+(name||'原字體 · 加寬間距')+'</span><b style="font-family:'+name+'">ꕤꔛ꒰猫に関するすべて꒱ꔛꕤ</b></label>').join('')
 }

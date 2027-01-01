@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Yushi.zip | 站主管理</title><link rel="stylesheet" href="admin.css?v=deskStats2"><link rel="stylesheet" href="title.css?v=cloud1"><link rel="stylesheet" href="controls.css?v=cloud1"></head><body>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Yushi.zip | 站主管理</title><link rel="stylesheet" href="admin.css?v=history1"><link rel="stylesheet" href="title.css?v=cloud1"><link rel="stylesheet" href="controls.css?v=cloud1"></head><body>
 <main><header><a href="./" class="brand">☁　yushi.zip</a><a href="./" class="back">回存檔網站 ↗</a></header>
 <section class="hero"><div><div class="eyebrow">YUSHI.ZIP / DESK</div><h1>站主的整理桌</h1><p>整理貼文、分類和訪客留言</p></div><div class="mascot" aria-hidden="true"></div></section>
 <section id="login" class="panel"><h2>站主登入</h2><form id="loginForm" method="post" autocomplete="on"><label>Email<input id="ownerEmail" name="email" type="email" autocapitalize="none" autocomplete="username" required placeholder="你的管理員 Email"></label><label>密碼<input id="ownerPassword" name="password" type="password" autocomplete="current-password" required placeholder="你設定的密碼"></label><label style="display:flex;align-items:center;gap:8px"><input style="width:18px;height:18px" type="checkbox" name="remember">在這台裝置保持登入 30 天</label><small>僅在私人裝置勾選。密碼可由瀏覽器儲存及自動填入，登出會清除網站的登入狀態。</small><button class="primary" type="submit">登入管理頁</button></form><p class="muted">只有已授權的站主帳號可以修改網站。</p></section>
 <p id="status" role="status" aria-live="polite"></p>
-<section id="workspace" hidden><div class="toolbar"><button data-tab="posts" aria-pressed="true">貼文整理</button><button data-tab="pins">置頂貼文</button><button data-tab="stats">搜尋與點擊</button><button data-tab="backup">媒體備份</button><button data-tab="inbox">純文字貼文</button><button data-tab="folders" aria-pressed="false">分類管理</button><button data-tab="notes" aria-pressed="false">留言管理</button><button data-tab="trash" aria-pressed="false">垃圾桶</button><button id="logout" class="quiet">登出</button></div>
+<section id="workspace" hidden><div class="toolbar"><button data-tab="posts" aria-pressed="true">貼文整理</button><button data-tab="pins">置頂貼文</button><button data-tab="stats">搜尋與點擊</button><button data-tab="history">歷史流量</button><button data-tab="backup">媒體備份</button><button data-tab="inbox">純文字貼文</button><button data-tab="folders" aria-pressed="false">分類管理</button><button data-tab="notes" aria-pressed="false">留言管理</button><button data-tab="trash" aria-pressed="false">垃圾桶</button><button id="logout" class="quiet">登出</button></div>
 <section id="statsPanel" hidden>
  <div class="panel">
   <div class="row split"><h2>搜尋與點擊</h2><div class="row"><select id="readDays" aria-label="統計期間"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select><button id="readRefresh">重新整理</button></div></div>
@@ -12,8 +12,27 @@
   <div id="readSummary"></div>
   <details><summary>這些數字怎麼算？</summary><p>查找率＝使用搜尋的造訪 ÷ 全部造訪。關鍵字、日期、標籤和分類篩選停留 1.2 秒或直接點開時算一次查找。搜尋後點開率＝有點開貼文的查找 ÷ 查找次數。</p><p>貼文露出至少一半並停留 0.6 秒，或直接點開，算一次曝光。點擊率＝點開次數 ÷ 曝光次數。同一結果頁的同一篇只算一次，收藏、補充、站主編輯都不計入。搜尋詞會遮蔽常見的信箱、電話及網址格式，紀錄保留 30 天。</p></details>
  </div>
- <div id="readMenu" class="row"><button data-read="activity" aria-pressed="true">造訪紀錄</button><button data-read="words">熱門搜尋</button><button data-read="ranks">熱門貼文</button><button data-read="empty">查無結果</button><button data-read="daily">每日趨勢</button></div>
+ <div id="readMenu" class="row"><button data-read="activity" aria-pressed="true">造訪紀錄</button><button data-read="words">熱門搜尋</button><button data-read="ranks">熱門貼文</button><button data-read="empty">查無結果</button><button data-read="daily">每日趨勢</button><button id="openHistory">歷史流量 ↗</button></div>
  <section class="panel"><div id="readStatus" role="status"></div><div id="readList"></div></section>
+</section>
+<section id="historyPanel" hidden>
+ <section class="panel">
+  <div class="row split"><h2>歷史流量</h2><button id="histRetry">重新讀取</button></div>
+  <p class="muted">2026/12/31 14:32 至 2027/01/01 14:32 前 · 台灣時間</p>
+  <p>這份報表只保留伺服器收到的請求。預覽、自動載圖、快取驗證和重複載入都可能增加次數。無法從這些數字推算訪客人數、搜尋詞或點擊率。</p>
+  <div role="status" id="histStatus"></div>
+  <div id="histHead"></div>
+ </section>
+ <section class="panel" id="histBody" hidden>
+  <div class="row split"><h2>貼文媒體請求</h2><button id="histCSV">匯出全部明細 CSV</button></div>
+  <p class="muted">同一篇原文的圖片、影片和回覆媒體合併計算。預設排除來源不明的請求，包含可能的批次同步。</p>
+  <div class="row">
+   <input type="search" placeholder="找日期、標籤、標題或貼文 ID" id="histFind" aria-label="搜尋歷史貼文">
+   <select id="histSite" aria-label="選擇來源"><option value="all">可辨識來源</option><option value="github">GitHub 舊站</option><option value="netlify">Netlify 新站</option><option value="site">中繼站樣本</option><option value="unknown">來源不明（另列）</option></select>
+   <select id="histKind" aria-label="選擇媒體類型"><option value="all">所有媒體</option><option value="thumb">縮圖</option><option value="image">一般圖片</option><option value="video">影片分段</option><option value="cover">上傳圖片</option></select>
+  </div>
+  <p id="histCount" role="status"></p><div id="histPosts"></div>
+ </section>
 </section>
 <section id="pinsPanel" hidden>
  <section class="panel"><div class="row split"><h2>置頂貼文</h2><button id="pinRefresh">重新整理</button></div>
@@ -62,4 +81,4 @@
 <section class="panel"><div class="row split"><h2>留言板文字與公告</h2><button id="editNotice">編輯文字與公告</button></div><p id="noticePreview"></p></section><div class="panel"><div class="row split"><h2>訪客留言</h2><button id="refreshNotes">重新讀取</button></div><label>狀態<select id="noteFilter"><option value="all">全部留言</option><option value="shares">可愛瞬間分享</option><option value="linked">Threads 連結</option><option value="pending">待確認／已隱藏</option><option value="approved">已公開</option></select></label><p class="muted">留言預設不公開，核准後才會出現在網站。</p></div><div id="notesList"></div><button id="moreNotes" hidden>讀取更多</button></section></section>
 <footer>Yushi.zip　♡　站主專用</footer></main>
 <dialog id="editor"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="關閉">×</button></div><div id="dialogContent"></div><p id="dialogStatus" role="status"></p></dialog>
-<script src="controls.js?v=cloud1"></script><script src="curation.js?v=deskStats2"></script><script src="composer.js?v=deskStats2"></script><script src="admin.js?v=deskStats2"></script><script src="backup.js?v=origin4"></script></body></html>
+<script src="controls.js?v=cloud1"></script><script src="curation.js?v=deskStats2"></script><script src="composer.js?v=deskStats2"></script><script src="admin.js?v=history1"></script><script src="backup.js?v=origin4"></script></body></html>
