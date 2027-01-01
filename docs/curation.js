@@ -264,7 +264,9 @@ const Yushi = (() => {
    const id=String(original.id),stamp=Date.parse(original.timestamp);
    if(!Number.isFinite(stamp)||locked.has(id)||locked.has(String(original.api_id))||!/^\d{1,32}$/.test(id))continue;
    const p={...original,...a.dayOverrides?.[id],timestamp:original.timestamp},edit=state.edits?.[id]||{};
-   if(!threadsFirst(p)||p.hidden||edit.hidden||p.reply||p.directAuthor||edit.archiveTime||edit.poster||edit.frame||edit.cover||edit.uploads?.length)continue;
+   // A member-only thumbnail must not remove its original from an automatic day group.
+   const separateCover=edit.groupDefaultCover===undefined&&(edit.poster||edit.frame||edit.cover);
+   if(!threadsFirst(p)||p.hidden||edit.hidden||p.reply||p.directAuthor||edit.archiveTime||separateCover||edit.uploads?.length)continue;
    const topic=dayKey(p,edit,mode);
    if(!topic)continue;
    locked.add(id);
@@ -428,7 +430,44 @@ const Yushi = (() => {
   }).observe(root,{childList:true,subtree:true,characterData:true});
  }
  if(typeof document!=='undefined')watchEmoji(document.body);
- return {graphemes,clip,watchEmoji,pinModel,pinEdit,pinCover,setPin,inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ // Resolve a member against its own media, even when it is also the group lead.
+ function unmerged(archive,overrides,state,ids){
+  const wanted=new Set(ids.map(String)),include=p=>wanted.has(String(p.id));
+  const subset={posts:archive.posts.filter(include),approvedText:(archive.approvedText||[]).filter(include)};
+  const rows=build(subset,overrides,{...state,groups:[]},{includeHidden:true});
+  const map=new Map(rows.map(p=>[String(p.id),p]));
+  return ids.map(id=>map.get(String(id))).filter(Boolean);
+ }
+ function chooseThumbnail(group,rows,onPick){
+  const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
+  root.innerHTML='<style>'+
+   'dialog{box-sizing:border-box;width:min(460px,94vw);max-height:82vh;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:22px;background:#f5faff;color:#304e6e;font:15px/1.45 system-ui,sans-serif;box-shadow:0 18px 70px #243d582e}dialog::backdrop{background:#273d5966}'+
+   'header{position:sticky;top:0;z-index:1;background:#f5faff;padding:16px 16px 8px}h2{font-size:18px;margin:0 0 4px}small{font-size:13px;color:#516c87}button{font:inherit;color:inherit;border:1px solid #d5e6f4;cursor:pointer;border-radius:14px;background:white;padding:9px}button:hover,button:focus-visible{border-color:#72a9d4;background:#eaf5ff}header button{float:right;padding:5px 11px;font-size:14px}'+
+   'main{display:grid;gap:7px;padding:6px 12px 16px}main button{display:grid;align-items:center;gap:10px;text-align:left;grid-template-columns:58px minmax(0,1fr) auto}b{font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.thumb{display:grid;place-items:center;border-radius:11px;overflow:hidden;background:#eff1fc;width:58px;height:58px;font-size:13px}.thumb>*{width:58px;height:58px;object-fit:cover}i{font-style:normal;color:#527ba3;font-size:19px}'+
+   '</style><dialog aria-labelledby="chooseTitle"><header><button type="button">取消</button><h2 id="chooseTitle">選擇單篇縮圖</h2><small>只改選中的原文，整組封面不變。</small></header><main></main></dialog>';
+  const dialog=root.querySelector('dialog'),list=root.querySelector('main');
+  let picked;
+  root.querySelector('header button').onclick=()=>dialog.close();
+  const order=group.members.map(String);
+  for(const p of rows){
+   const button=document.createElement('button'),id=String(p.id);
+   const still=!p.poster&&!p.cover&&coverThumbs(p)[0];
+   const tile=preview(still?{...p,poster:still}:p);
+   button.type='button';
+   button.innerHTML=(tile||'<span class="thumb">無圖</span>')+'<span><small></small><b></b></span><i aria-hidden="true">›</i>';
+   button.querySelector('small').textContent='第 '+(order.indexOf(id)+1)+' 篇 · '+localTime(p).replace('T',' ');
+   button.querySelector('b').textContent=clip((p.title||p.text||'未命名貼文').trim(),55);
+   button.onclick=()=>{picked=id;dialog.close()};
+   list.append(button);
+  }
+  if(!rows.length)list.textContent='暫時找不到可編輯的原文。';
+  document.body.append(host);
+  watchEmoji(root);
+  dialog.onclose=()=>{host.remove();onPick(picked)};
+  dialog.showModal();
+  return dialog;
+ }
+ return {unmerged,chooseThumbnail,graphemes,clip,watchEmoji,pinModel,pinEdit,pinCover,setPin,inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

@@ -526,7 +526,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
   const caption=body.startsWith(title)?body.slice(title.length).trim():body
   const media=root.id==='featured'&&!home&&p.categoryId==='habits'?'':previewHTML(p)
   const cover=media||tileFallback(i)
-  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id,home),open:()=>detail(currentEntry(p.id)||p,false,p.url)}
+  return {html:'<button class="featureLink" data-entry="'+esc(p.id)+'">'+cover+'<span class="featureText"><small>'+badge+esc(p.date.replaceAll('-','.'))+'</small><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></span></button>'+quickFolders.link(p.id,home,!!p.groupId),open:()=>detail(currentEntry(p.id)||p,false,p.url)}
  })
  if(!featured.length)return
  carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
@@ -1123,9 +1123,10 @@ function archiveDetail(p,loadFirst=false){
    '<div class="missingMedia">'+inlineThread(x.url)+external(x.url,x.reply?'在 Threads 看補充 ↗':'在 Threads 開啟 ↗')+'</div>':''
   const text=displayText(x)
   const label=p.sameDay&&!x.reply&&x.id!=null?'<small>第 '+(++number)+' 篇　'+esc(p.sources[number-1]?.published||'')+'</small>':''
+  const edit=p.groupId&&p.archiveId==null&&!x.reply&&x.id!=null?quickFolders.originalButton(x.id):''
   const caption=text?'<p>'+esc(text)+'</p>':''
   if(!label&&!media&&!link&&!caption)return ''
-  return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+label+media+link+caption+'</section>'
+  return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+label+edit+media+link+caption+'</section>'
  }).join('')
  openDialog(quickFolders.picker(p)+'<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+postTags(p)+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending&&!p.threadsFirst?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
@@ -1276,7 +1277,7 @@ const quickFolders=(()=>{
  }
  function disable(){
   invalidated=true;enabled=false;thumbDialog?.close();mergeDialog?.close()
-  document.querySelectorAll('.quickFolder,.ownerOn,#quickText,.adminEdit').forEach(el=>el.remove())
+  document.querySelectorAll('.quickFolder,.ownerOn,#quickText,.slideTools,.adminEdit').forEach(el=>el.remove())
  }
  function notice(message){
   let el=$('#folderSaved')
@@ -1605,6 +1606,21 @@ const quickFolders=(()=>{
   if(!enabled||saving)return
   const merge=e.target.closest('[data-merge-id]')
   if(merge){e.preventDefault();openMerge(merge.dataset.mergeId);return}
+  const choose=e.target.closest('[data-choose-original]')
+  if(choose){
+   e.preventDefault()
+   if(thumbDialog||loadingThumb)return
+   const target=posts.find(p=>p.groupId&&String(p.id)===choose.dataset.chooseOriginal)
+   if(!target)return
+   const rows=Yushi.unmerged(archive,overrides,record.state,target.members).filter(p=>!p.hidden)
+   thumbDialog=Yushi.chooseThumbnail(target,rows,id=>{
+    thumbDialog=null
+    if(id)editThumbnail(id,false,true)
+   })
+   return
+  }
+  const original=e.target.closest('[data-original-id]')
+  if(original){e.preventDefault();editThumbnail(original.dataset.originalId,false,true);return}
   const thumb=e.target.closest('[data-thumb-id]')
   if(thumb){e.preventDefault();editThumbnail(thumb.dataset.thumbId,thumb.hasAttribute('data-pin'));return}
   const button=e.target.closest('[data-edit-post]')
@@ -1629,10 +1645,10 @@ const quickFolders=(()=>{
   })
   return mediaScript
  }
- async function editThumbnail(id,pin){
+ async function editThumbnail(id,pin,solo=false){
   if(!enabled||saving||loadingThumb||thumbDialog)return
-  const p=pin?pinLookup.get(id):posts.find(x=>String(x.id)===id)
-  if(!p){notice('找不到這篇貼文，請重新整理。');return}
+  const p=solo?Yushi.unmerged(archive,overrides,record.state,[id])[0]:pin?pinLookup.get(id):posts.find(x=>String(x.id)===id)
+  if(!p||p.hidden){notice('找不到這篇貼文，請重新整理。');return}
   const start=record,groupId=pin?null:p.groupId
   const group=s=>s.groups?.find(g=>g.members.some(k=>String(k)===id))
   const originalGroup=group(start.state)
@@ -1669,8 +1685,8 @@ const quickFolders=(()=>{
    }
    const ownerRequest=async(path,options)=>Yushi.request(archive,path,{...options,token:await authToken()})
    const media=create({$:find,authToken,ownerRequest,dstatus,status:notice})
-   dialog.innerHTML='<div class="dialog-head"><h2 id="thumbTitle">'+(pin?'編輯置頂縮圖':groupId?'編輯合併貼文縮圖':'編輯縮圖')+'</h2><button type="button" aria-label="關閉">×</button></div>'+
-    '<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+(pending?'（已排程，這裡修改目前封面。排程時間到會換圖。）':pin?'（只更改置頂與精選，原文和合併封面不變）':'')+'</small>'+
+   dialog.innerHTML='<div class="dialog-head"><h2 id="thumbTitle">'+(pin?'編輯置頂縮圖':groupId?'編輯整組縮圖':'編輯單篇縮圖')+'</h2><button type="button" aria-label="關閉">×</button></div>'+
+    '<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+(pending?'（已排程，這裡修改目前封面。排程時間到會換圖。）':pin?'（只更改置頂與精選，原文和合併封面不變）':solo&&originalGroup?'（只改這篇原文，整組封面不變）':'')+'</small>'+
     media.formMarkup+'<div class="dialog-actions">'+(pinCurrent?'<button type="submit" id="undoPin">還原預設封面</button>':'')+'<div role="status" id="dialogStatus"></div><button type="button" id="cancelThumb">取消</button><button type="submit" class="primary">儲存縮圖</button></div></form>'
    const form=find('form'),close=find('.dialog-head button')
    const model={...p}
@@ -1705,7 +1721,7 @@ const quickFolders=(()=>{
       Yushi.setPin(next,id,restore?null:edit)
       if(scheduled)next.pinSchedule[id]=scheduled
      }
-     if(!pin&&!groupId&&originalGroup&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
+     if(!pin&&!groupId&&originalGroup&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover??p.cover??''
      const rows=await ownerRequest('/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(latest.revision),{
       method:'PATCH',headers:{Prefer:'return=representation'},body:{state:next,revision:Number(latest.revision)+1}
      })
@@ -1723,7 +1739,7 @@ const quickFolders=(()=>{
      render(cap,count)
      dialog.close()
      window.scrollTo({top:y,behavior:'instant'})
-     notice('縮圖已更新')
+     notice(pin?'置頂縮圖已更新':groupId?'整組縮圖已更新':'單篇縮圖已更新')
     }catch(err){
      if(committed){dialog.close();notice('縮圖已儲存，請重新整理查看。')}
      else dstatus(err.message||'未能儲存縮圖，請再試一次。')
@@ -1734,17 +1750,26 @@ const quickFolders=(()=>{
   }catch(err){host.remove();notice(err.message||'無法開啟縮圖編輯。')}
   finally{loadingThumb=false}
  }
- function thumbLink(id,pin){
-  return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">'+(pin?'置頂縮圖':'編輯縮圖')+'</button>'
+ function originalButton(id,choose=false){
+  if(!enabled)return ''
+  return '<button type="button" class="adminEdit soloEdit" '+(choose?'data-choose-original':'data-original-id')+'="'+esc(id)+'" aria-haspopup="dialog">單篇縮圖</button>'
  }
- function link(id,pin=false){
-  return enabled?thumbLink(id,pin)+'<button type="button" class="adminEdit mergeMany" data-merge-id="'+esc(id)+'" aria-haspopup="dialog">合併多篇</button><a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
+ function thumbLink(id,pin,merged){
+  return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">'+(pin?'置頂縮圖':merged?'整組縮圖':'單篇縮圖')+'</button>'
+ }
+ function link(id,pin=false,merged=false){
+  if(!enabled)return ''
+  const single=pin||merged?originalButton(id,!pin):''
+  return single+thumbLink(id,pin,merged)+'<button type="button" class="adminEdit mergeMany" data-merge-id="'+esc(id)+'" aria-haspopup="dialog">合併多篇</button><a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>'
+ }
+ function slideTools(id,pin,merged){
+  return enabled?'<div class="slideTools">'+link(id,pin,merged)+'</div>':''
  }
  function picker(p){
   if(!enabled)return ''
   const folders=[{...Yushi.blank,name:'未分類'},...Yushi.folders(record.state)]
   const label=p.groupId?'整組分類':'改分類',id=p.archiveId??p.id
-  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+(p.dayFolders?.length>1?'<option value="" disabled selected>多個分類</option>':'')+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId&&!(p.dayFolders?.length>1)?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id,p.archiveId!=null)+'</div>'
+  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+(p.dayFolders?.length>1?'<option value="" disabled selected>多個分類</option>':'')+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId&&!(p.dayFolders?.length>1)?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id,p.archiveId!=null,!!p.groupId)+'</div>'
  }
  async function change(e){
   const el=e.target.closest('select[data-folder-post]')
@@ -1808,11 +1833,11 @@ const quickFolders=(()=>{
    if(!await authorize()){notice('未取得站主權限，請到頁尾的站主管理重新登入。');return}
    record=saved;overrides=edits;hiddenIds=hidden;enabled=true
    const style=document.createElement('style')
-   style.textContent='.adminEdit{font:700 13px YushiRound,var(--native);color:#355475;background:#dceeff;padding:7px 9px;border-radius:10px;text-decoration:none;white-space:nowrap}.skySlide .adminEdit{position:absolute;bottom:4px;left:6px;z-index:1}.quickFolder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
-   style.textContent+='.adminEdit.soloEdit{border:1px solid #c4dff4;cursor:pointer;min-height:34px;line-height:1.3}.skySlide .soloEdit{top:6px;bottom:auto}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
-   style.textContent+='.adminEdit.mergeMany{background:#e5e4fa;color:#514d80;cursor:pointer;min-height:34px;border:1px solid #d4d3ed}.skySlide .mergeMany{left:auto;right:6px;top:6px;bottom:auto}'
+   style.textContent='.adminEdit{font:700 13px YushiRound,var(--native);color:#355475;background:#dceeff;padding:7px 9px;border-radius:10px;text-decoration:none;white-space:nowrap}.skySlide .slideTools{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 8px 38px}.slideTools .adminEdit{flex:1 1 auto;text-align:center;padding:7px 5px;line-height:1.3;box-sizing:border-box;min-height:34px}.slideTools [data-original-id],.slideTools [data-choose-original]{background:#d4eaff;color:#244f73}.quickFolder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#385477;background:#edf6ff;border-radius:12px;margin:8px;padding:4px 8px;white-space:nowrap;max-width:100%;min-width:0}.quickFolder select{min-width:0;flex:1;width:0;max-width:100%;color:#304c71;background:white;border:1px solid #c8dcf0;border-radius:9px;padding:5px 2px;min-height:34px;font-size:14px}.habitRow .quickFolder{flex:1 1 210px}#folderSaved{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;background:#324f75;color:white;z-index:9999;width:max-content;max-width:90vw;pointer-events:none}'
+   style.textContent+='.adminEdit.soloEdit{border:1px solid #c4dff4;cursor:pointer;min-height:34px;line-height:1.3}.postPart>.soloEdit{display:block;margin:6px 0}.quickFolder .soloEdit{color:#275678;background:#d2ebff}.quickFolder .adminEdit{display:inline-flex;align-items:center;justify-content:center;min-height:34px}.quickFolder .editCopy,.quickFolder .adminEdit{flex:1 1 auto}'
+   style.textContent+='.adminEdit.mergeMany{background:#e5e4fa;color:#514d80;cursor:pointer;min-height:34px;border:1px solid #d4d3ed}'
    document.head.append(style)
-   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',link(button.dataset.entry,cat==='全部'&&!!button.closest('#featured')))
+   for(const button of document.querySelectorAll('.featureLink[data-entry]'))button.insertAdjacentHTML('afterend',slideTools(button.dataset.entry,cat==='全部'&&!!button.closest('#featured'),!!posts.find(p=>String(p.id)===button.dataset.entry)?.groupId))
    if(viewed&&$('dialog').open&&$('article .originBar,article .detail-board,article .habitRow')&&!$('article .quickFolder'))$('article').insertAdjacentHTML('afterbegin',picker(viewed))
    $('#brand').insertAdjacentHTML('afterend','<small class="ownerOn" style="color:#395576;font-size:12px">站主編輯中</small>')
    document.addEventListener('change',change)
@@ -1820,7 +1845,7 @@ const quickFolders=(()=>{
    render(cap,$('#list').querySelectorAll('.entry,.habitRow').length)
   }catch{disable();notice('站主登入驗證未完成，請到站主管理重新登入。')}finally{checking=false}
  }
- return {picker,link,init,editingThumb:()=>loadingThumb||!!thumbDialog||!!mergeDialog,active:()=>enabled||checking,track:p=>{viewed=p}}
+ return {picker,link:slideTools,originalButton,init,editingThumb:()=>loadingThumb||!!thumbDialog||!!mergeDialog,active:()=>enabled||checking,track:p=>{viewed=p}}
 })()
 
 function rebuildPosts(edits,state){

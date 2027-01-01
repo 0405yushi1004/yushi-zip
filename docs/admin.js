@@ -342,7 +342,7 @@ function render(rebuild=true){
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'"><button type="button" class="editThumb" data-thumb="'+esc(p.id)+'">'+media(p)+'<span>編輯縮圖</span></button><div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.autoDay?' · 同日自動合併 '+p.members.length+' 篇 · '+esc(p.autoDay):p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'"><button type="button" class="editThumb" data-thumb="'+esc(p.id)+'">'+media(p)+'<span>'+(p.groupId?'整組縮圖':'單篇縮圖')+'</span></button><div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.autoDay?' · 同日自動合併 '+p.members.length+' 篇 · '+esc(p.autoDay):p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row">'+(p.groupId?'<button data-originals="'+esc(p.id)+'" aria-haspopup="dialog">單篇縮圖</button>':'')+'<button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -358,13 +358,19 @@ function groupFor(next,p){return next.groups.find(g=>String(g.id)===String(p.gro
 function editFor(next,p){if(p.groupId){const g=groupFor(next,p);g.edit??={};return g.edit}next.edits[p.id]??={};return next.edits[p.id]}
 $('#postList').onclick=async e=>{
  const b=e.target.closest('button');if(!b||busy)return;
- const id=b.dataset.thumb||b.dataset.body||b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
+ const id=b.dataset.originals||b.dataset.thumb||b.dataset.body||b.dataset.edit||b.dataset.hide||b.dataset.split||b.dataset.trash,p=posts.find(x=>String(x.id)===id);if(!p)return;
  if(archive.approvedText?.some(t=>t.id===p.id)&&!p.groupId&&(b.dataset.trash||b.dataset.hide)){
   $('#reviewState').value='visible';$('#reviewQuery').value=p.date;$('[data-tab=inbox]').click();status('請在純文字待審區選擇隱藏或刪除。');return
  }
  if(b.dataset.trash){binAction([p],"trash");return}
  if(b.dataset.body){editBody(p);return}
- if(b.dataset.thumb){editDialog(p);$('#jumpCover').click();return}
+ if(b.dataset.originals&&p.groupId){
+  Yushi.chooseThumbnail(p,originals(p.members),member=>{
+   if(member&&session&&!busy)editOriginalThumbnail(p,member)
+  })
+  return
+ }
+ if(b.dataset.thumb){editOriginalThumbnail(p,id,undefined,!!p.groupId);return}
  if(b.dataset.edit){editDialog(p);return}
  const next=clone(state);
  if(b.dataset.hide){editFor(next,p).hidden=!p.hidden}
@@ -376,12 +382,7 @@ let posting=false;
 function open(title,content){$('#editor').scrollTop=0;$('#dialogTitle').textContent=title;$('#dialogContent').innerHTML=content;dstatus();$('#editor').showModal()}
 $('#closeDialog').onclick=()=>{if(!busy&&!posting)$('#editor').close()};
 $('#editor').addEventListener('cancel',e=>{if(busy||posting)e.preventDefault()});
-function originals(ids){
- const wanted=new Set(ids.map(String)),keep=p=>wanted.has(String(p.id))
- const subset={posts:archive.posts.filter(keep),approvedText:(archive.approvedText||[]).filter(keep)}
- const all=Yushi.build(subset,overrides,{...state,groups:[]},{includeHidden:true})
- return ids.map(id=>all.find(p=>String(p.id)===String(id))).filter(Boolean)
-}
+function originals(ids){return Yushi.unmerged(archive,overrides,state,ids)}
 $('#newPost').onclick=()=>{
  const id='8'+Date.now()+Array.from(crypto.getRandomValues(new Uint8Array(15)),n=>n%10).join('');
  const clock=Yushi.localTime({timestamp:new Date().toISOString()});
@@ -562,17 +563,17 @@ function removeMembers(next,p,marked,trash,originalMap){
  next.edits[id]=merged;
  next.groups=next.groups.filter(x=>x!==g);
 }
-// Use the unmerged post for the home card. Do not pass a group to editFor.
-function editOriginalThumbnail(target,id,slot){
- const p=originals([id])[0]
- if(!p||p.hidden||target.hidden){status('這篇原文目前未公開。');return}
- const existing=state.edits?.[id]||{}
- if(!p.frame&&!p.cover&&!p.poster){
+// A group and its first original may share an ID. Keep their write targets explicit.
+function editOriginalThumbnail(target,id,slot,whole=false){
+ const p=whole?target:originals([id])[0]
+ if(!p){status('找不到這篇原文。');return}
+ const existing=(whole?groupFor(state,p)?.edit:state.edits?.[id])||{}
+ if(!whole&&!p.frame&&!p.cover&&!p.poster){
   if(target.poster?.still&&target.poster.src===p.featureThumb)p.frame=target.frame
   else if(Number.isInteger(slot)&&p.media[slot])p.cover=p.media[slot].src
  }
- open('編輯單篇縮圖','<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'首頁精選')+'</small>'+
-  (target.groupId?'<small>只調整這一篇，合併組的封面不變。</small>':'')+
+ open(whole?'編輯整組縮圖':'編輯單篇縮圖','<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'首頁精選')+'</small>'+
+  (!whole&&target.groupId?'<small>只調整這一篇，合併組的封面不變。</small>':'')+
   Composer.formMarkup+'<div class="dialog-actions"><button type="submit" class="primary">儲存縮圖</button></div></form>')
  const f=$('#editorForm')
  const write=Composer.attach(f,p,existing,false,true)
@@ -581,13 +582,13 @@ function editOriginalThumbnail(target,id,slot){
   if(busy||posting)return
   posting=true;f.inert=true;$('#closeDialog').disabled=true;dstatus('儲存中…')
   try{
-   const next=clone(state),edit=next.edits[id]??={}
+   const next=clone(state),edit=whole?editFor(next,p):(next.edits[id]??={})
    await write(edit)
    if(JSON.stringify(edit)===JSON.stringify(existing)){$('#editor').close();return}
    // A merged archive may inherit the first member's original default cover.
-   if(target.groupId&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
+   if(!whole&&target.groupId&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover??p.cover??''
    await save(next)
-   $('#editor').close();status('單篇縮圖已儲存，下次抽到這篇就會顯示。')
+   $('#editor').close();status(whole?'整組縮圖已儲存。':target.groupId?'單篇縮圖已儲存，整組封面不變。':'單篇縮圖已儲存。')
   }catch(e){dstatus(e.message||'無法儲存，請再試一次。')}
   finally{posting=false;f.inert=false;$('#closeDialog').disabled=false}
  }
