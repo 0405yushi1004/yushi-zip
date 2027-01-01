@@ -66,7 +66,7 @@ const Yushi = (() => {
  const searchIndex=new WeakMap();
  function match(p,q){
   if(!q)return true;
-  const body=searchIndex.get(p)??key([p.text,...(p.parts||[]).map(x=>x.text),p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
+  const body=searchIndex.get(p)??key([p.text,...(p.parts||[]).map(x=>x.text),...(p.sources||[]).map(x=>x.title),p.title,p.preview,p.category,p.date,...(p.credits||[]).map(c=>c.name),...p.tags].join(' '));
   if(Object.isFrozen(p))searchIndex.set(p,body);
   return key(q).trim().split(/\s+/).every(w=>w.startsWith('#')?p.tags.some(t=>key(t)===w.slice(1)):body.includes(w));
  }
@@ -146,6 +146,20 @@ const Yushi = (() => {
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
    const first=g.byPublication?earliestPublication(members):null;
    const item=patch({...lead,...first,byPublication:g.byPublication,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id,autoDay:g.autoDay},g.edit,list);
+   if(g.sameDay){
+    item.sameDay=true;
+    item.sources.forEach((source,i)=>{source.published=localTime({timestamp:members[i].publicationTime}).slice(11)});
+    // A daily entry belongs in each original folder until the owner moves the whole group.
+    if(!g.edit?.categoryId&&!g.edit?.category){
+     item.dayFolders=[...new Set(members.map(p=>p.categoryId))];
+     item.sources.forEach((source,i)=>{source.categoryId=members[i].categoryId});
+     const regular=members.find(p=>p.categoryId!=='habits'&&p.categoryId!==blank.id)
+      ||members.find(p=>p.categoryId!=='habits');
+     if(regular&&(item.categoryId==='habits'||item.categoryId===blank.id)){
+      item.categoryId=regular.categoryId;item.category=regular.category;
+     }
+    }
+   }
    const manualBody=g.edit?.text;
    const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
    const paragraphs=manualBody?.split(/\n\n+/)||[];
@@ -168,9 +182,8 @@ const Yushi = (() => {
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
  }
- // Only newly published Threads originals participate. Use the original timestamp,
- // never the editable archive date or the browser's timezone.
- const dayStart=Date.parse('2027-01-01T01:24:35Z');
+ // Historical and new Threads originals use the same Taipei calendar.
+ function inFolder(p,id){return p.categoryId===id||!!p.dayFolders?.includes(id)}
  function dayMode(state){
   return ['event','topic','day','off'].includes(state.dayMode)?state.dayMode:'day';
  }
@@ -249,7 +262,7 @@ const Yushi = (() => {
   const buckets=new Map();
   for(const original of [...(a.posts||[]),...(a.approvedText||[])]){
    const id=String(original.id),stamp=Date.parse(original.timestamp);
-   if(!(stamp>dayStart)||locked.has(id)||locked.has(String(original.api_id))||!/^\d{1,32}$/.test(id))continue;
+   if(!Number.isFinite(stamp)||locked.has(id)||locked.has(String(original.api_id))||!/^\d{1,32}$/.test(id))continue;
    const p={...original,...a.dayOverrides?.[id],timestamp:original.timestamp},edit=state.edits?.[id]||{};
    if(!threadsFirst(p)||p.hidden||edit.hidden||p.reply||p.directAuthor||edit.archiveTime||edit.poster||edit.frame||edit.cover||edit.uploads?.length)continue;
    const topic=dayKey(p,edit,mode);
@@ -261,9 +274,12 @@ const Yushi = (() => {
   }
   for(const {topic,rows} of buckets.values()){
    rows.sort((a,b)=>a.stamp-b.stamp||a.id.localeCompare(b.id));
-   for(let i=0;i+1<rows.length;i+=30){
-    const members=rows.slice(i,i+30).map(r=>r.id);
-    state.groups.push({id:members[0],members,byPublication:true,edit:{},autoDay:topic.join(' ').trim()});
+   for(let i=0;i+1<rows.length;){
+    // Leave two together when a full batch would strand one final post.
+    const count=rows.length-i===31?29:30;
+    const members=rows.slice(i,i+count).map(r=>r.id);
+    state.groups.push({id:members[0],members,byPublication:true,sameDay:true,edit:{},autoDay:topic.join(' ').trim()});
+    i+=count;
    }
   }
   return state;
@@ -306,7 +322,7 @@ const Yushi = (() => {
  function threadsFirst(p){
   return !p.manual && /^https:\/\/(www\.)?threads\.(net|com)\/@[\w.]+\/post\/[\w-]+\/?(?:[?#].*)?$/i.test(p.url||'');
  }
- return {earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

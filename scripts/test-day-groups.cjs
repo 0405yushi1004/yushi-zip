@@ -68,7 +68,7 @@ const pinned=group([A,B]);pinned.groups[0].edit.title='編輯後固定'
 assert.deepEqual(sets([A,B,post(3)],pinned),[['1','2']])
 assert.deepEqual(Y.dayStorage({...state,trash:{1:{}}}).groups[0].members,['1','2','4'])
 const many=sets(Array.from({length:61},(_,i)=>post(i)))
-assert.deepEqual(many.map(x=>x.length),[30,30]);assert.equal(new Set(many.flat()).size,60)
+assert.deepEqual(many.map(x=>x.length),[30,29,2]);assert.equal(new Set(many.flat()).size,61)
 console.log('PASS existing edits, manual groups, opt-out, hidden, removed, replies, approved text, idempotence, 30-post limit')
 async function integration(){
  const a={...archived,comments:{url:'https://example.supabase.co',key:'sb_publishable_dummy'}}
@@ -96,3 +96,17 @@ assert.deepEqual(Y.reviewDays(mixed,auto).map(g=>g.members),[['4','5']])
 assert.deepEqual(auto.groups.map(g=>g.members),[['1','2']])
 assert.deepEqual(Y.reviewDays(mixed,{...auto,dayMode:'off'}),[])
 console.log('PASS same-day candidates exclude automatic groups and prior splits')
+
+const historic={posts:[post(8,'late','2024-12-01T15:57:00Z'),post(9,'early','2024-12-01T07:00:00Z'),post(10,'next','2024-12-01T16:00:00Z')]}
+const initial={groups:[],edits:{8:{categoryId:'photos',title:'edited title'},9:{categoryId:'habits'}}}
+const backfill=Y.groupDays(historic,initial)
+assert.deepEqual(backfill.groups.map(g=>g.members),[['9','8']])
+const day=Y.build(historic,{},backfill).find(g=>g.sameDay)
+assert.equal(day.date,'2024-12-01')
+assert.deepEqual(day.sources.map(s=>s.published),['15:00','23:57'])
+assert(Y.match(day,'edited title'))
+assert(Y.inFolder(day,'photos')&&Y.inFolder(day,'habits')&&!Y.inFolder(day,'voice'))
+assert.deepEqual(Y.dayStorage(backfill),initial)
+assert.equal(Y.groupDays(historic,{...backfill,dayMode:'off'}).groups.length,0)
+assert.equal(Y.groupDays(historic,{...backfill,daySeparate:{9:true}}).groups.length,0)
+console.log('PASS historical merge, original titles, category membership, local times, undo')

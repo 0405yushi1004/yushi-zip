@@ -161,9 +161,9 @@ function matches(){
  const q=$('#search').value.trim().toLowerCase(),cat=$('#category').value,v=$('#visibility').value;
  if(v==='reviewDay'){
   const ids=dayReviews.find(g=>g.id===$('#dayChoices').value)?.members||[];
-  return posts.filter(p=>ids.includes(String(p.id))&&(!cat||p.categoryId===cat)&&(!q||Yushi.match(p,q)));
+  return posts.filter(p=>ids.includes(String(p.id))&&(!cat||Yushi.inFolder(p,cat))&&(!q||Yushi.match(p,q)));
  }
- return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='autoDay'&&p.autoDay||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
+ return posts.filter(p=>(!cat||Yushi.inFolder(p,cat))&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='autoDay'&&p.autoDay||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
 }
 function folderOptions(id,filter=false){
  const empty={...Yushi.blank,name:filter?'未分類':'留白（不分類）'};
@@ -275,7 +275,7 @@ function renderFolders(){
  const filter=$('#category'),old=filter.value;
  filter.innerHTML='<option value="">全部分類</option>'+folderOptions(old,true);
  const counts=new Map();
- for(const p of posts)if(!p.hidden)counts.set(p.categoryId,(counts.get(p.categoryId)||0)+1);
+ for(const p of posts)if(!p.hidden)for(const id of p.dayFolders||[p.categoryId])counts.set(id,(counts.get(id)||0)+1);
  $('#folderList').innerHTML=Yushi.folders(state).map(f=>
   '<section class="panel"><div><h3>'+esc(f.name)+'</h3><small>公開 '+(counts.get(f.id)||0)+' 篇</small></div>'+
   '<button data-folder="'+esc(f.id)+'" aria-label="編輯 '+esc(f.name)+'">編輯</button>'+

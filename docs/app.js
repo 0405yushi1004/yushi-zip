@@ -77,6 +77,13 @@ function pulseStar(button){
 const likeKey='yushiLikes'
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage[likeKey]||'[]'))}catch{}
+// A star saved before grouping must still find the entry, even if its lead changes.
+const favoriteIds=p=>p.archiveMembers||(p.sameDay&&p.members)||[p.archiveId??p.id]
+const isFavorite=p=>favoriteIds(p).some(id=>favorites.has(id))
+function toggleFavorite(p){
+ if(isFavorite(p)){for(const id of favoriteIds(p))favorites.delete(id)}
+ else favorites.add(p.archiveId??p.id)
+}
 let words=Yushi.prompts,fontIndex=0;
 let cats,descriptions,extras,boardNotice=''
 const colors=['#ffe5aa','#ffc8d9','#bde4ff','#c3eadc','#ddd4ff','#ffd9bb']
@@ -283,7 +290,7 @@ function timelinePosts(items,filters){
  const {y,m,d,f,anchor,range,mode}=filters
  const forward=mode==='asc'
  const result=items.filter(p=>{
-  if(f&&p.categoryId!==f)return false
+  if(f&&!Yushi.inFolder(p,f))return false
   if(range)return p.date>=from&&p.date<=to
   if(!anchor)return (!y||p.date.startsWith(y))&&(!m||p.date.slice(5,7)===m)&&(!d||p.date.slice(8,10)===d)
   if(mode==='day')return p.date===anchor
@@ -602,8 +609,9 @@ function indexPins(edits,state){
    if(!cover)continue
    const parts=p.parts.map((x,i)=>i?publicPart(x):{...x,text:part.text}).filter(Boolean)
    entries.push({...p,parts,poster:cover,manualCrop:manual,text:part.text,
-    archiveId:source.id,groupId:source.groupId,category:source.category,categoryId:source.categoryId,
-    tags:source.tags,threadsFirst:Yushi.threadsFirst(p,state.backup)})
+    archiveId:source.id,groupId:source.groupId,archiveMembers:source.sameDay?source.members:null,
+    category:source.dayFolders?p.category:source.category,categoryId:source.dayFolders?p.categoryId:source.categoryId,
+    tags:source.dayFolders?p.tags:source.tags,threadsFirst:Yushi.threadsFirst(p,state.backup)})
   }
   pinsByPost.set(source.id,entries)
   for(const entry of entries)pinLookup.set(String(entry.id),entry)
@@ -685,9 +693,14 @@ function renderHighlights(list,enabled){
  featureSlides(top,turn)
 }
 function habitRow(p,mode="detail",index){
+ if(p.dayFolders?.includes('habits')&&(mode==='download'||cat===habitsName)){
+  const sources=p.sources.filter(x=>x.categoryId==='habits')
+  if(sources.length)p={...p,sources,title:sources[0].title,url:sources[0].url}
+ }
  const links=[...new Set([...(p.sources||[p]).map(x=>x.url),...(p.credits||[]).map(c=>c.url)].filter(allowed))]
  const title=esc(displayText({text:p.title})||'未命名')
- const main=links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title
+ const main=(links.length?external(links[0],title+' <span aria-hidden="true">↗</span>'):title)+
+  (p.sameDay?'<small>　'+esc(p.date)+' · '+p.members.length+' 篇</small>':'')
  const labels=postTags(p,mode==='download')
  const chips=labels?'<div class="habitTags">'+labels+'</div>':''
  if(mode==='preview'){
@@ -701,7 +714,7 @@ function habitRow(p,mode="detail",index){
 }
 function downloadHabits(){
  const title=esc(habitsName)
- const rows=posts.filter(p=>p.categoryId==='habits').map(p=>habitRow(p,'download')).join('')
+ const rows=posts.filter(p=>Yushi.inFolder(p,'habits')).map(p=>habitRow(p,'download')).join('')
  const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Yushi.zip</title><style>body{max-width:650px;margin:36px auto;padding:0 18px;color:#486687;font:16px/1.7 system-ui}h1{font-size:22px}.habitRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px dashed #c9dbec}.habitRow>div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}span{color:#6786ba;white-space:nowrap}.habitTags{display:flex;gap:6px;flex-wrap:wrap}.habitTags span{white-space:normal;overflow-wrap:anywhere;color:#244b74;background:var(--tag-blue);border-radius:20px;padding:3px 9px}</style><h1>'+title+'</h1>'+rows+'</html>'
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
@@ -729,7 +742,9 @@ function render(page=0,keep=0){
   const nav=$('nav'),left=current.offsetLeft,right=left+current.offsetWidth
   if(left<nav.scrollLeft||right>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=left-(nav.clientWidth-current.offsetWidth)/2
  }
- let result=posts.filter(p=>(!liked||favorites.has(p.id))&&(allFolders||cat===p.category)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&Yushi.match(p,filters.words))
+ const folderId=allFolders?null:Yushi.folders(stateForTimeline).find(f=>f.name===cat)?.id
+ const inView=p=>allFolders||cat===p.category||!!folderId&&Yushi.inFolder(p,folderId)
+ let result=posts.filter(p=>(!liked||isFavorite(p))&&inView(p)&&(!tag||p.tags.some(x=>Yushi.key(x)===Yushi.key(tag)))&&Yushi.match(p,filters.words))
  if(timeline)result=timelinePosts(result,filters)
  else if(cat==='最新')result.sort((a,b)=>publishedAt(b)-publishedAt(a))
  renderHighlights(result,clean&&cat!=='最新')
@@ -742,7 +757,7 @@ function render(page=0,keep=0){
  const total=result.length
  const shelf=$('#tagShelf')
  const group=allFolders?'':cat
- if(!tagLists.has(group))tagLists.set(group,Yushi.tags(posts.filter(x=>allFolders||x.category===cat).flatMap(x=>x.tags)))
+ if(!tagLists.has(group))tagLists.set(group,Yushi.tags(posts.filter(inView).flatMap(x=>x.tags)))
  const visibleTags=tagLists.get(group)
  const shelfKey=JSON.stringify([group,tag])
  if(lastShelf!==shelfKey){
@@ -772,7 +787,7 @@ function render(page=0,keep=0){
  const batch=(limit=size)=>result.slice(start,start+limit).map((p,k)=>{
  const i=start+k
  const divider=timeline&&p.date!==result[i-1]?.date?'<div class="dateRow"><h3 class="timeDay">'+esc(p.date.replaceAll('-','.'))+'</h3>'+(filters.canBrowse?'<button type="button" data-browse="'+esc(p.date)+'" aria-label="從 '+esc(p.date)+' 看前後貼文">從這天看</button>':'')+'</div>':''
- if(!compact&&p.categoryId==='habits')return divider+habitRow(p,'preview',i)
+ if(!compact&&(titlesOnly||p.categoryId==='habits'&&!p.sameDay))return divider+habitRow(p,'preview',i)
  const preview=compact&&p.categoryId==='habits'?'':(p.parts||[p]).map(x=>displayText(x).trim()).filter(Boolean).join('\n\n')
  const autoTitle=preview && Array.from(preview.split(/\r?\n/)[0]).slice(0,42).join('')===visibleText(p.title)
  const body=autoTitle || displayText({text:p.title}).trim()===preview
@@ -782,7 +797,7 @@ function render(page=0,keep=0){
  const jump=p.threadsFirst
  const local=jump?'<div class="originActions"><button class="localEntry" data-n="'+i+'">在網頁裡看</button>'+external(p.url,'回脆看 ↗')+'</div>':''
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+favorites.has(p.archiveId??p.id)+'" data-n="'+i+'">'+icon('star')+'</button></section>'}).join('')
+ return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+(p.sameDay?' · '+p.members.length+' 篇':'')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+isFavorite(p)+'" data-n="'+i+'">'+icon('star')+'</button></section>'}).join('')
  const initial=stream&&!compact?Math.max(size,Math.ceil(keep/size)*size):size
  $('#list').innerHTML=(!result.length&&!$('#featured').hidden)?'':batch(initial)||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{
@@ -793,12 +808,12 @@ function render(page=0,keep=0){
   const p=result[b.dataset.n],id=p.archiveId??p.id
   if(b.classList.contains('like')){
    pulseStar(b)
-   if(favorites.has(id))favorites.delete(id);else favorites.add(id)
+   toggleFavorite(p)
    try{localStorage[likeKey]=JSON.stringify([...favorites])}catch{}
    if(liked)render(cap)
    else for(const btn of $('#list').querySelectorAll('button.like')){
     const card=result[btn.dataset.n]
-    if((card.archiveId??card.id)===id)btn.setAttribute('aria-pressed',favorites.has(id))
+    if((card.archiveId??card.id)===id)btn.setAttribute('aria-pressed',isFavorite(card))
    }
   }else if(b.classList.contains('respond'))board(p)
   else if(b.classList.contains('localEntry'))detail(p,true)
@@ -900,6 +915,7 @@ function inlineThread(url){
  return ''
 }
 function openPost(p,url=p.url){
+ if(p.sameDay)return archiveDetail(p)
  if(quickFolders.active())return detail(p,true,url)
  if(p.threadsFirst&&allowed(url)){
   window.open(url,'_blank','noopener,noreferrer')
@@ -956,21 +972,23 @@ function detail(p,loadFirst=false,url=p?.url){
 }
 function archiveDetail(p,loadFirst=false){
  quickFolders.track(p)
- if(p.categoryId==='habits')return openDialog(quickFolders.picker(p)+habitRow(p))
+ if(p.categoryId==='habits'&&!p.sameDay)return openDialog(quickFolders.picker(p)+habitRow(p))
  const renderMedia=items=>(items||[]).filter(Yushi.validMedia).map(m=>m.video?'<video controls playsinline preload="none" src="'+m.src+'"></video>':'<img alt="'+esc(m.alt||'')+'" src="'+m.src+'">').join('')
  const body=p.parts||[p]
  const firstLine=displayText(body[0]||{}).trim().split(/\r?\n/)[0]||''
  const heading=displayText({text:p.title}).trim()
  const repeatsTitle=heading&&
   (heading===firstLine||heading===Array.from(firstLine).slice(0,42).join(''))
+ let number=0
  const parts=body.map(x=>{
   const media=renderMedia(x.media)
   const link=allowed(x.url)&&(x.pending||p.threadsFirst&&!x.reply&&!media&&(p.groupId||p.media_type!=='TEXT_POST'))?
    '<div class="missingMedia">'+inlineThread(x.url)+external(x.url,x.reply?'在 Threads 看補充 ↗':'在 Threads 開啟 ↗')+'</div>':''
   const text=displayText(x)
+  const label=p.sameDay&&!x.reply&&x.id!=null?'<small>第 '+(++number)+' 篇　'+esc(p.sources[number-1]?.published||'')+'</small>':''
   const caption=text?'<p>'+esc(text)+'</p>':''
-  if(!media&&!link&&!caption)return ''
-  return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+media+link+caption+'</section>'
+  if(!label&&!media&&!link&&!caption)return ''
+  return '<section class="postPart"'+(x.reply?' data-reply-part style="border-top:0;padding-top:0;margin-top:8px"':'')+'>'+label+media+link+caption+'</section>'
  }).join('')
  openDialog(quickFolders.picker(p)+'<small>'+esc(p.date)+(p.category?'　/　'+esc(p.category):'')+'</small>'+(repeatsTitle?'':'<h2>'+esc(heading)+'</h2>')+'<div class="detail-tags">'+postTags(p)+'</div>'+(p.photo!=null?picture(p):'')+parts+(p.pending&&!p.threadsFirst?'<p>部分媒體尚未備份</p>':'')+sourceLinks(p)+'<button class="detail-board">'+icon('chat')+' 留言更正或補充</button>')
  document.querySelectorAll('article [data-embed]').forEach(b=>b.onclick=()=>{
@@ -1322,7 +1340,7 @@ const quickFolders=(()=>{
   function list(reset=false){
    if(reset){limit=24;el('results').scrollTop=0}
    const q=el('query').value.trim().replace(/^(\d{4})[./](\d{2})[./](\d{2})$/, '$1-$2-$3'),folder=el('folder').value
-   const results=only?items().slice(1):pool.filter(p=>(!folder||p.categoryId===folder)&&(!q||Yushi.match(p,q)||memberIds(p).includes(q)||p.url===q||p.sources?.some(s=>s.url===q)))
+   const results=only?items().slice(1):pool.filter(p=>(!folder||Yushi.inFolder(p,folder))&&(!q||Yushi.match(p,q)||memberIds(p).includes(q)||p.url===q||p.sources?.some(s=>s.url===q)))
    const n=ids().length
    el('count').textContent=(only?'已加選 ':'找到 ')+results.length+' 筆 · 合併組整組加入'
    el('results').innerHTML=results.slice(0,limit).map(p=>{
@@ -1578,13 +1596,13 @@ const quickFolders=(()=>{
   if(!enabled)return ''
   const folders=[{...Yushi.blank,name:'未分類'},...Yushi.folders(record.state)]
   const label=p.groupId?'整組分類':'改分類',id=p.archiveId??p.id
-  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id,p.archiveId!=null)+'</div>'
+  return '<div class="quickFolder"><label>'+label+'<select aria-label="'+label+' · '+esc(p.title||p.date)+'" data-folder-post="'+esc(id)+'"'+(saving?' disabled':'')+'>'+(p.dayFolders?.length>1?'<option value="" disabled selected>多個分類</option>':'')+folders.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===p.categoryId&&!(p.dayFolders?.length>1)?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><button type="button" class="editCopy" data-edit-post="'+esc(id)+'">編輯文字</button>'+link(p.id,p.archiveId!=null)+'</div>'
  }
  async function change(e){
   const el=e.target.closest('select[data-folder-post]')
   if(!el||!enabled||saving)return
   const p=posts.find(x=>String(x.id)===el.dataset.folderPost),id=el.value
-  if(!p||id===p.categoryId)return
+  if(!p||id===p.categoryId&&!p.dayFolders)return
   const folder=[{...Yushi.blank,name:'未分類'},...Yushi.folders(record.state)].find(f=>f.id===id)
   if(!folder)return
   saving=true
@@ -1624,7 +1642,7 @@ const quickFolders=(()=>{
    notice('已移至「'+folder.name+'」')
   }catch{notice('無法確認儲存結果，請重新整理查看。')}
   finally{
-   saving=false;el.value=p.categoryId
+   saving=false;el.value=p.dayFolders?.length>1?'':p.categoryId
    document.querySelectorAll('.quickFolder select').forEach(n=>n.disabled=false)
   }
  }
