@@ -77,6 +77,18 @@ const Yushi = (() => {
  // A deliberate blank is distinct from missing data (automatic classification).
  const blank=Object.freeze({id:'uncategorized',name:''});
  const clean={edits:{},groups:[]};
+ // Members may be reordered or carry individual archive-date overrides.
+ // Keep the original instant (including seconds) and derive its Taipei date.
+ function earliestPublication(rows){
+  let first=Infinity;
+  for(const p of rows){
+   const t=Date.parse(p.publicationTime||p.timestamp);
+   if(Number.isFinite(t)&&t<first)first=t;
+  }
+  if(!Number.isFinite(first))return null;
+  const timestamp=new Date(first).toISOString();
+  return {timestamp,date:localTime({timestamp}).slice(0,10)};
+ }
  function patch(post,edit={},list) {
   const p={...post}; for(const k of ['title','text','preview','category'])if(typeof edit[k]==='string')p[k]=edit[k];
   const previous=cats.indexOf(edit.category);
@@ -124,7 +136,7 @@ const Yushi = (() => {
   const manual=Object.entries(state.edits||{}).filter(([id,e])=>/^8[0-9]{28}$/.test(id)&&e.created&&Number.isFinite(Date.parse(e.created))).map(([id,e])=>({
    id,manual:true,title:'',text:'',timestamp:e.created,date:e.created.slice(0,10),tags:[],media:[],pending:false
   }));
-  const source=[...(archive.posts||[]),...(archive.approvedText||[]),...manual].filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id]},state.edits?.[p.id],list));
+  const source=[...(archive.posts||[]),...(archive.approvedText||[]),...manual].filter(p=>!gone.has(String(p.id))&&!gone.has(String(p.api_id))).map(p=>patch({...p,...overrides[p.id],publicationTime:p.timestamp},state.edits?.[p.id],list));
   const byId=new Map(source.map(p=>[String(p.id),p])),used=new Set(),groups=[];
   for(const g of state.groups||[]){
    if(!Array.isArray(g.members))continue;
@@ -132,7 +144,8 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id,autoDay:g.autoDay},g.edit,list);
+   const first=g.byPublication?earliestPublication(members):null;
+   const item=patch({...lead,...first,byPublication:g.byPublication,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id,autoDay:g.autoDay},g.edit,list);
    const manualBody=g.edit?.text;
    const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
    const paragraphs=manualBody?.split(/\n\n+/)||[];
@@ -159,7 +172,7 @@ const Yushi = (() => {
  // never the editable archive date or the browser's timezone.
  const dayStart=Date.parse('2027-01-01T01:24:35Z');
  function dayMode(state){
-  return ['event','topic','day','off'].includes(state.dayMode)?state.dayMode:'event';
+  return ['event','topic','day','off'].includes(state.dayMode)?state.dayMode:'day';
  }
  function eventDate(text,posted){
   const dates=new Set();
@@ -237,7 +250,7 @@ const Yushi = (() => {
   for(const original of [...(a.posts||[]),...(a.approvedText||[])]){
    const id=String(original.id),stamp=Date.parse(original.timestamp);
    if(!(stamp>dayStart)||locked.has(id)||locked.has(String(original.api_id))||!/^\d{1,32}$/.test(id))continue;
-   const p={...original,...a.dayOverrides?.[id]},edit=state.edits?.[id]||{};
+   const p={...original,...a.dayOverrides?.[id],timestamp:original.timestamp},edit=state.edits?.[id]||{};
    if(!threadsFirst(p)||p.hidden||edit.hidden||p.reply||p.directAuthor||edit.archiveTime||edit.poster||edit.frame||edit.cover||edit.uploads?.length)continue;
    const topic=dayKey(p,edit,mode);
    if(!topic)continue;
@@ -250,7 +263,7 @@ const Yushi = (() => {
    rows.sort((a,b)=>a.stamp-b.stamp||a.id.localeCompare(b.id));
    for(let i=0;i+1<rows.length;i+=30){
     const members=rows.slice(i,i+30).map(r=>r.id);
-    state.groups.push({id:members[0],members,edit:{},autoDay:topic.join(' ').trim()});
+    state.groups.push({id:members[0],members,byPublication:true,edit:{},autoDay:topic.join(' ').trim()});
    }
   }
   return state;
@@ -293,7 +306,7 @@ const Yushi = (() => {
  function threadsFirst(p){
   return !p.manual && /^https:\/\/(www\.)?threads\.(net|com)\/@[\w.]+\/post\/[\w-]+\/?(?:[?#].*)?$/i.test(p.url||'');
  }
- return {groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

@@ -597,7 +597,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  const groupEdit=newGroup?p.mergeDraft:merged?groupFor(state,p)?.edit||{}:{};
  const before=merged?groupEdit:state.edits[p.id]||{};
  open(creating?'新增貼文':newGroup?(p.priorGroups.length?'繼續合併':'合併貼文'):merged?'編輯合併貼文':'編輯貼文',
-  '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label>'+(newGroup&&p.priorGroups.length?'<p class="mergeHint">合併後共 '+ids.length+' 篇原文。沿用第一組的標題、日期、分類和封面，可在下方調整。</p>':'')+'<div class="ordered" id="ordered"></div>'+ (newGroup?'':'<small>勾選想刪除或移出的原文，儲存時才會生效。</small><div id="partial" hidden><strong id="partCount" aria-live="polite"></strong><select id="partAction" aria-label="處理勾選的原文"><option value="trash">移入垃圾桶（保留 30 天）</option><option value="release">移出合併，保留為獨立貼文</option></select></div>')+'</div>':'')+
+  '<form id="editorForm" class="editor-form">'+(merged?'<div><label>原始貼文順序（使用 ↑ ↓ 排列）</label>'+(newGroup&&p.priorGroups.length?'<p class="mergeHint">合併後共 '+ids.length+' 篇原文。日期採最早發文日，標題、分類和封面沿用第一組，可在下方調整。</p>':'')+'<div class="ordered" id="ordered"></div>'+ (newGroup?'':'<small>勾選想刪除或移出的原文，儲存時才會生效。</small><div id="partial" hidden><strong id="partCount" aria-live="polite"></strong><select id="partAction" aria-label="處理勾選的原文"><option value="trash">移入垃圾桶（保留 30 天）</option><option value="release">移出合併，保留為獨立貼文</option></select></div>')+'</div>':'')+
   '<label>標題<input name="title" maxlength="150" required value="'+esc(p.title||'')+'"></label><label>分類<select name="category">'+folderOptions(p.categoryId)+'</select></label>'+bodyFields(merged)+Composer.formMarkup+dateForm(p)+tagForm(p.tags)+
   '<div class="dialog-actions"><button type="button" id="jumpCover">編輯縮圖</button><button type="submit" class="primary">'+(creating?'發布到網站':newGroup?'儲存合併':'儲存修改')+'</button>'+((creating||newGroup||p.manual&&!merged)?'':'<button type="button" id="resetEdit">還原自動內容</button>')+'</div></form>');
  const f=$('#editorForm');
@@ -610,7 +610,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
  const firstTime=Yushi.localTime(p);
  let restored=false;
  $('#originalDate').onclick=()=>{
-  const original=merged?Yushi.localTime(originals(ids)[0]):p.sourceTime;
+  const original=merged?Yushi.earliestPublication(originals(ids))?.date||firstTime:p.sourceTime;
   f.elements.archiveDate.value=original.slice(0,10);restored=true;
  };
  f.elements.archiveDate.oninput=()=>{restored=false};
@@ -654,14 +654,14 @@ function editDialog(p,newGroup=false,order=[],creating=false){
   const next=clone(state);let edit;
   if(newGroup){
    next.groups=next.groups.filter(g=>!p.priorGroups.includes(String(g.id)));
-   const g={id:p.priorGroups[0]||String(ids[0]),members:[...ids],edit:clone(p.mergeDraft)};
+   const g={id:p.priorGroups[0]||String(ids[0]),members:[...ids],byPublication:true,edit:clone(p.mergeDraft)};
    next.groups.push(g);edit=g.edit
   }
   else{edit=editFor(next,p);if(merged){const g=groupFor(next,p);g.members=ids;delete g.autoDay}}
   const clock=f.elements.archiveDate.value + firstTime.slice(10);
   if(creating){edit.created=clock+':00+08:00';edit.categoryId=f.elements.category.value;edit.tags=Yushi.parseTags(f.elements.keywords.value)}
-  else if(restored)delete edit.archiveTime;
-  else if(clock!==firstTime||newGroup)edit.archiveTime=clock;
+  else if(restored){delete edit.archiveTime;if(merged)groupFor(next,p).byPublication=true}
+  else if(clock!==firstTime)edit.archiveTime=clock;
   const labels=Yushi.parseTags(f.elements.keywords.value);
   if(f.elements.keywords.value!==p.tags.map(t=>'#'+t).join(' '))edit.tags=labels;
   const title=f.elements.title.value.trim();if(!title)throw Error('請輸入標題');
@@ -705,15 +705,8 @@ $('#mergeSelected').onclick=()=>{
  const sources=ordered.flatMap(x=>x.sources||[x]);
  const p={...lead,media,tags,sources,parts:ordered.flatMap(x=>x.groupId?x.parts.filter(part=>part.id!=null):[]),
   mergeDraft:draft,priorGroups:groups.map(x=>String(x.groupId))};
- // Suggest the earliest post only for an unambiguous shared concert tag.
- const stage=lead.tags.find(t=>/(?:首場|中場|末場|演唱會D[1-9])$/i.test(t)&&t.length>2);
- if(stage&&!draft.archiveTime&&ordered.every(x=>x.tags.includes(stage)&&!(x.groupId?groupFor(state,x)?.edit:state.edits[x.id])?.archiveTime)){
-  const times=ordered.map(x=>Date.parse(x.timestamp))
-  if(Math.max(...times)-Math.min(...times)<36*3600000){
-   const first=ordered.find(x=>Date.parse(x.timestamp)===Math.min(...times))
-   p.timestamp=first.timestamp;p.date=first.date
-  }
- }
+ delete draft.archiveTime;
+ Object.assign(p,Yushi.earliestPublication(originals(ids)));
  editDialog(p,true,ids);
 };
 async function getNotes(append=false){const data=await ownerRequest('/rest/v1/rpc/yushi_admin_notes',{method:'POST',body:{before_id:append?notes.at(-1)?.id||null:null}});notes=append?[...notes,...data]:data;$('#moreNotes').hidden=data.length<100;renderNotes()}

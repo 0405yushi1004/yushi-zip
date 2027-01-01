@@ -405,7 +405,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(
 let habitsName='',observer=null
 let popular=new Set(),published=new Map()
 const isPinned=p=>(p.members||[p.id]).some(id=>popular.has(String(id)))
-const publishedAt=p=>Math.max(...(p.members||[p.id]).map(id=>published.get(String(id))||Date.parse(p.timestamp)||0))
+const publishedAt=p=>p.byPublication?Date.parse(p.timestamp):Math.max(...(p.members||[p.id]).map(id=>published.get(String(id))||Date.parse(p.timestamp)||0))
 // Keep a shuffled cycle on this device. At a cycle boundary, avoid the previous visit.
 let lastDraw={}
 function samplePins(pool){
@@ -1277,9 +1277,8 @@ const quickFolders=(()=>{
   edit.title=title.trim()
   if(!edit.title||edit.title.length>150)throw Error('請填寫 150 字以內的合併標題。')
   edit.categoryId=base.categoryId;edit.preview=base.preview||'';delete edit.category
-  const when=first.archiveTime||Yushi.localTime(base)
-  if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(when))edit.archiveTime=when
-  const group={id:String(base.groupId||base.id),members:[...order],edit}
+  delete edit.archiveTime
+  const group={id:String(base.groupId||base.id),members:[...order],byPublication:true,edit}
   return {group,groups:[...(state.groups||[]).filter(g=>!replaced.includes(g)),group]}
  }
  function openMerge(id){
@@ -1366,7 +1365,7 @@ const quickFolders=(()=>{
     if(!part.reply){section=[];parts.set(String(part.id),section)}
     section.push(part)
    }
-   el('meta').textContent='沿用起始貼文的日期、分類與封面。用 ↑ ↓ 排列，作者補充會跟著原文。'+
+   el('meta').textContent='合併日期採最早發文日（'+esc(merged.date)+'），分類與封面沿用起始貼文。用 ↑ ↓ 排列，作者補充會跟著原文。'+
     (items().slice(1).some(p=>p.groupId)?'加選的合併組會整組併入，不再保留獨立的組別標題與分類。':'')
    el('order').innerHTML=order.map((key,i)=>{
     const blocks=parts.get(key),p=sources.get(key),media=blocks.flatMap(x=>x.media||[])
