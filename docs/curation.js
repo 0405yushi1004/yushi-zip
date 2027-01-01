@@ -132,7 +132,7 @@ const Yushi = (() => {
    if(members.length<2)continue;
    members.forEach(p=>used.add(String(p.id)));
    const lead=members[0],media=[...new Map(members.flatMap(p=>p.media).map(m=>[m.src,m])).values()];
-   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id},g.edit,list);
+   const item=patch({...lead,id:members.find(p=>String(p.id)===String(g.id))?.id||lead.id,media,cover:state.edits?.[lead.id]?.groupDefaultCover??lead.cover,inheritedCredits:members.flatMap(p=>p.credits),hidden:false,text:members.map(p=>p.text||p.title||'').join('\n\n'),tags:[...new Set(members.flatMap(p=>p.tags))],pending:members.some(p=>p.pending),sources:members.map(p=>({id:p.id,title:p.title,url:p.url,featureThumb:p.featureThumb})),members:members.map(p=>p.id),groupId:g.id,autoDay:g.autoDay},g.edit,list);
    const manualBody=g.edit?.text;
    const fragments=typeof manualBody==='string'?manualBody.split(/\n\n---\n\n/):[];
    const paragraphs=manualBody?.split(/\n\n+/)||[];
@@ -155,15 +155,124 @@ const Yushi = (() => {
   }
   return [...source.filter(p=>!used.has(String(p.id))),...groups].filter(p=>includeHidden||!p.hidden).sort((a,b)=>Date.parse(b.timestamp||b.date)-Date.parse(a.timestamp||a.date));
  }
+ // Only newly published Threads originals participate. Use the original timestamp,
+ // never the editable archive date or the browser's timezone.
+ const dayStart=Date.parse('2027-01-01T01:24:35Z');
+ function dayMode(state){
+  return ['event','topic','day','off'].includes(state.dayMode)?state.dayMode:'event';
+ }
+ function eventDate(text,posted){
+  const dates=new Set();
+  const rest=text.replace(/(?<![0-9])((?:20)?[0-9]{2})(?:[年./-](\d{1,2})[月./-](\d{1,2})日?|(\d{2})(\d{2}))(?!\d)/gu,(...m)=>{
+   const y=2000+Number(m[1].slice(-2)),mo=Number(m[2]||m[4]),d=Number(m[3]||m[5]);
+   const dt=new Date(Date.UTC(y,mo-1,d));
+   dates.add(dt.getUTCFullYear()!==y||dt.getUTCMonth()+1!==mo||dt.getUTCDate()!==d?null:dt.toISOString().slice(0,10));
+   return ' ';
+  });
+  for(const m of rest.matchAll(/(?<!\d)(\d{1,2})[月/](\d{1,2})日?(?!\d)/gu)){
+   const year=Number(posted.slice(0,4)),month=Number(m[1]),day=Number(m[2]);
+   const choices=[year-1,year,year+1].map(y=>new Date(Date.UTC(y,month-1,day)))
+    .filter(dt=>dt.getUTCMonth()+1===month&&dt.getUTCDate()===day&&Math.abs(dt-Date.parse(posted))<=45*86400000);
+   if(choices.length!==1)return null;
+   dates.add(choices[0].toISOString().slice(0,10));
+  }
+  if(dates.size>1)return null;
+  if(dates.size)return [...dates][0];
+  if(/去年|上週|上周|上個月|明天|回顧|回憶|補檔|考古|以前/u.test(text))return null;
+  if(/昨天|昨日|昨晚|前天/.test(text)){
+   if(/今天|今日|今晚/.test(text)||/前天/.test(text)&&/昨天|昨日|昨晚/.test(text))return null;
+   return new Date(Date.parse(posted)-(text.includes('前天')?2:1)*86400000).toISOString().slice(0,10);
+  }
+  return posted;
+ }
+ const events=[
+  ['機場',/機場|机场|空港|공항|\bairport\b|送機|接機|順飛/],
+  ['簽售',/簽售|签售|簽名會|팬싸|팬사인회|fansign/],
+  ['直播',/直播|라방|weverse\s*live/],['泡泡',/윳냥블|泡泡|bubble/],
+  ['紅毯',/紅毯|红毯|red\s*carpet/],['見面會',/見面會|飯咪|fan\s*meeting/],
+  ['演唱會',/演唱會|巡演|콘서트|concert/],['跨年倒數',/跨年|倒數完|倒數的時候/],
+  ['音樂銀行',/音樂銀行|music\s*bank/],['人氣歌謠',/人氣歌謠|inkigayo/],
+  ['金唱片',/金唱片|golden\s*dis[ck]/],['歌謠大戰',/歌謠大戰|歌谣大战/],
+  ['偶運會',/偶運會|偶运会/],['MAMA',/\bmama\b/],['MMA',/\bmma\b/]
+ ];
+ function dayKey(p,edit,mode){
+  const posted=localTime(p).slice(0,10);
+  if(mode==='day')return [posted,''];
+  const labels=tags(edit.tags||p.tags||[]).map(key);
+  const text=key([edit.text??p.text,edit.title??p.title,...labels].join(' ')).replace(/https?:\/\/\S+/gu,' ').replaceAll('臺北','台北');
+  const date=mode==='topic'?posted:eventDate(text,posted);
+  if(!date)return null;
+  const hits=events.filter(([,re])=>re.test(text)).map(([name])=>name);
+  if(hits.length>1)return null;
+  // A unique named event tag can also serve as the subject. Ignore appearance,
+  // generic fan tags and dates by themselves.
+  const named=labels.filter(t=>/(?:末場|首場|中場|安可|festival|awards|expo|smtown|mcountdown|musicwave|mama|演唱會|見面會|簽售|飯咪|直播|紅毯)/i.test(t))
+   .map(t=>t.replace(/^(?:20)?\d{6}/,'')).filter(t=>t&&!hits.some(name=>key(name)===t));
+  if(named.length>1||!hits.length&&!named.length)return null;
+  const stages=[...new Set(text.match(/首場|中場|末場|午場|晚場|線上|線下|入境|出境|出發|抵達|返程|彩排|安可|d[1-9](?!\d)|台北|臺北|高雄|東京|大阪|首爾|香港|曼谷|新加坡/g)||[])].sort();
+  const subject=[...hits,...named,...stages].join(' · ');
+  return [date,subject];
+ }
+ function isVirtual(g){return g.autoDay&&Object.keys(g.edit||{}).length===0}
+ // Virtual groups join the normal editor, but saving an unrelated change must
+ // not freeze them. Store only deliberate edits and groups moved to the bin.
+ function dayStorage(state){
+  const groups=[];
+  for(const g of state.groups||[]){
+   if(!g.autoDay){groups.push(g);continue}
+   if(isVirtual(g)&&!state.trash?.[g.id])continue;
+   const {autoDay,...manual}=g;
+   groups.push(manual);
+  }
+  return {...state,groups};
+ }
+ function groupDays(a,input){
+  const state=dayStorage(input),mode=dayMode(state);
+  if(mode==='off'||a.demo)return state;
+  const locked=new Set([...(a.dayHidden||[]),...Object.keys(state.removed||{}),...Object.keys(state.trash||{}),
+   ...Object.keys(state.daySeparate||{})].map(String));
+  for(const g of state.groups)for(const id of g.members)locked.add(String(id));
+  for(const entry of Object.values(state.trash||{}))for(const id of entry.members||[])locked.add(String(id));
+  const buckets=new Map();
+  for(const original of [...(a.posts||[]),...(a.approvedText||[])]){
+   const id=String(original.id),stamp=Date.parse(original.timestamp);
+   if(!(stamp>dayStart)||locked.has(id)||locked.has(String(original.api_id))||!/^\d{1,32}$/.test(id))continue;
+   const p={...original,...a.dayOverrides?.[id]},edit=state.edits?.[id]||{};
+   if(!threadsFirst(p)||p.hidden||edit.hidden||p.reply||p.directAuthor||edit.archiveTime||edit.poster||edit.frame||edit.cover||edit.uploads?.length)continue;
+   const topic=dayKey(p,edit,mode);
+   if(!topic)continue;
+   locked.add(id);
+   const k=JSON.stringify([...topic,mode==='day'?'':edit.categoryId||p.categoryId||'']);
+   if(!buckets.has(k))buckets.set(k,{topic,rows:[]});
+   buckets.get(k).rows.push({id,stamp});
+  }
+  for(const {topic,rows} of buckets.values()){
+   rows.sort((a,b)=>a.stamp-b.stamp||a.id.localeCompare(b.id));
+   for(let i=0;i+1<rows.length;i+=30){
+    const members=rows.slice(i,i+30).map(r=>r.id);
+    state.groups.push({id:members[0],members,edit:{},autoDay:topic.join(' ').trim()});
+   }
+  }
+  return state;
+ }
+ // Surface same-day singles without changing the public grouping or owner selections.
+ function reviewDays(a,state){
+  if(['day','off'].includes(dayMode(state)))return [];
+  const fixed={...state,groups:state.groups.map(g=>({id:g.id,members:g.members,edit:g.edit})),dayMode:'day'};
+  return groupDays(a,fixed).groups.slice(fixed.groups.length);
+ }
  function configured(a){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(a.comments?.url||'')&&/^sb_publishable_[\w-]+$/.test(a.comments?.key||'')}
  async function request(a,path,{method='GET',body,token,headers={}}={}){
   if(!configured(a))throw Error('資料庫尚未連線');
+  const saving=method==='PATCH'&&path.startsWith('/rest/v1/yushi_archive_edits?')&&body?.state;
+  if(saving)body={...body,state:dayStorage(body.state)};
   const res=await fetch(a.comments.url.replace(/\/$/,'')+path,{method,headers:{apikey:a.comments.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});
   const txt=await res.text();let data;try{data=JSON.parse(txt)}catch{data=txt}
   if(!res.ok)throw Error(data?.msg||data?.message||data?.error_description||'連線失敗（'+res.status+'）');
+  if(saving&&Array.isArray(data))for(const row of data)if(row.state)row.state=groupDays(a,row.state);
   return data;
  }
- async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return rows[0]}
+ async function load(a){const rows=await request(a,'/rest/v1/yushi_archive_edits?id=eq.1&select=revision,state');if(!rows?.length)throw Error('管理資料尚未建立');return {...rows[0],state:groupDays(a,rows[0].state)}}
  const prompts={boardName:'留言板',question:'今天發現勇志的哪個可愛瞬間？',hint:'是某個小動作，還是讓你重播了好多次的片段？',feed:'大家的分享'};
  const fonts=['','Zen Maru Gothic','Yomogi','Hachi Maru Pop','Mochiy Pop One'];
  async function inbox(a,token,filter='status=eq.visible'){
@@ -184,7 +293,7 @@ const Yushi = (() => {
  function threadsFirst(p){
   return !p.manual && /^https:\/\/(www\.)?threads\.(net|com)\/@[\w.]+\/post\/[\w-]+\/?(?:[?#].*)?$/i.test(p.url||'');
  }
- return {coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ return {groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

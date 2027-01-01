@@ -1683,12 +1683,16 @@ async function start(){
  const overrides=read('overrides.json')
  const [data,edits,hidden]=await Promise.all([window.archiveReady,overrides,visibility])
  archive=data
+ archive.dayHidden=hidden;archive.dayOverrides=edits
  let saved,state=Yushi.clean,offline=false
  if(!archive.demo&&configured()){
   const [config,inbox]=await Promise.allSettled([Yushi.load(archive),Yushi.inbox(archive)])
-  if(config.status==='fulfilled'){saved=config.value;state=saved.state}
-  else offline=true
+  if(config.status!=="fulfilled")offline=true
   if(inbox.status==='fulfilled')archive.approvedText=inbox.value.map(x=>x.item)
+  if(config.status==='fulfilled'){
+   saved=config.value
+   state=saved.state=Yushi.groupDays(archive,saved.state)
+  }
  }
  words={...Yushi.prompts,...state.boardWords}
  fontIndex=Number(state.headingFont)||0

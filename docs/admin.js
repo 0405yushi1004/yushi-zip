@@ -127,9 +127,43 @@ async function save(next){
 function media(p){
  const still=!p.poster&&!p.cover&&Yushi.coverThumbs(p)[0];
  return Yushi.preview(still?{...p,poster:still}:p)||'<div class="thumb placeholder" aria-hidden="true">☁</div>'}
+$('#dayMode').onchange=async e=>{
+ const select=e.target,next=clone(state),old=Yushi.dayMode(state)
+ if(busy||!confirm('要改用「'+select.selectedOptions[0].textContent+'」嗎？未手動編輯的自動合併會重新整理，已手動儲存的合併組不變。')){
+  select.value=old;return
+ }
+ next.dayMode=select.value
+ select.disabled=true
+ try{page=0;await save(next)}catch(err){select.value=old;status(err.message)}
+ finally{select.disabled=false}
+}
+let dayReviews=[];
+function showDayReviews(){
+ dayReviews=Yushi.reviewDays(archive,state).sort((a,b)=>b.autoDay.localeCompare(a.autoDay));
+ const choices=$('#dayChoices'),prior=choices.value;
+ $('#reviewDays').hidden=!dayReviews.length;
+ $('#daySummary').textContent='同日未合併 · '+dayReviews.reduce((sum,g)=>sum+g.members.length,0)+' 篇';
+ choices.innerHTML=dayReviews.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.autoDay)+' · '+g.members.length+' 篇</option>').join('');
+ if(dayReviews.some(g=>g.id===prior))choices.value=prior;
+}
+$('#showDay').onclick=()=>{
+ const group=dayReviews.find(g=>g.id===$('#dayChoices').value);
+ if(!group||busy)return;
+ if(selected.size&&!confirm('查看這一天會清除目前的勾選，要繼續嗎？'))return;
+ selected.clear();
+ $('#search').value='';$('#category').value='';$('#visibility').value='reviewDay';
+ page=0;render(false);$('#postList').scrollIntoView({block:'start'});
+};
+$('#dayChoices').onchange=()=>{
+ if($('#visibility').value==='reviewDay'){page=0;$('#visibility').value='all';render(false)}
+};
 function matches(){
  const q=$('#search').value.trim().toLowerCase(),cat=$('#category').value,v=$('#visibility').value;
- return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
+ if(v==='reviewDay'){
+  const ids=dayReviews.find(g=>g.id===$('#dayChoices').value)?.members||[];
+  return posts.filter(p=>ids.includes(String(p.id))&&(!cat||p.categoryId===cat)&&(!q||Yushi.match(p,q)));
+ }
+ return posts.filter(p=>(!cat||p.categoryId===cat)&&(v==='all'||v==='hidden'&&p.hidden||v==='visible'&&!p.hidden||v==='autoDay'&&p.autoDay||v==='merged'&&p.groupId||v==='manual'&&p.manual&&!p.groupId)&&(!q||Yushi.match(p,q)));
 }
 function folderOptions(id,filter=false){
  const empty={...Yushi.blank,name:filter?'未分類':'留白（不分類）'};
@@ -175,7 +209,7 @@ function showBin(){
  for(const id of binSelection)if(!available.has(id))binSelection.delete(id);
  $('#trashList').innerHTML=binPosts.map(p=>{
   const end=new Date(bin[p.id].expires).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-  return '<article class="panel binCard"><input type="checkbox" data-bin="'+esc(p.id)+'" aria-label="選取垃圾桶貼文" '+(binSelection.has(String(p.id))?'checked':'')+'><div><h3>'+esc(p.title)+'</h3><small>'+esc(p.date)+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+'<br>還原期限（台灣時間） '+esc(end)+'</small><div class="row"><button data-restore="'+esc(p.id)+'">還原</button><button data-purge="'+esc(p.id)+'" class="danger">永久刪除</button></div></div></article>';
+  return '<article class="panel binCard"><input type="checkbox" data-bin="'+esc(p.id)+'" aria-label="選取垃圾桶貼文" '+(binSelection.has(String(p.id))?'checked':'')+'><div><h3>'+esc(p.title)+'</h3><small>'+esc(p.date)+(p.autoDay?' · 同日自動合併 '+p.members.length+' 篇 · '+esc(p.autoDay):p.groupId?' · 合併 '+p.members.length+' 篇':'')+'<br>還原期限（台灣時間） '+esc(end)+'</small><div class="row"><button data-restore="'+esc(p.id)+'">還原</button><button data-purge="'+esc(p.id)+'" class="danger">永久刪除</button></div></div></article>';
  }).join('')||'<p class="muted">垃圾桶是空的。</p>';
  updateBinSelection();
 }
@@ -294,13 +328,20 @@ $('#editNotice').onclick=()=>settingsForm('編輯留言板文字與公告',
  '儲存文字與公告',(next,f)=>{next.boardWords=Object.fromEntries(Object.entries(Yushi.prompts).map(([k,v])=>[k,f[k].value.trim()||v]));next.boardNotice=f.announcement.value.trim()});
 
 function render(rebuild=true){
- if(rebuild)posts=Yushi.build(archive,overrides,state,{includeHidden:true});
+ if(rebuild){
+  posts=Yushi.build(archive,overrides,state,{includeHidden:true});
+  showDayReviews();
+  const review=$('#visibility option[value="reviewDay"]');
+  review.hidden=!dayReviews.length;
+  if(review.hidden&&review.selected)$('#visibility').value='all';
+ }
+ $('#dayMode').value=Yushi.dayMode(state);
  renderFolders();showBin();
  const available=new Set(posts.map(p=>String(p.id)));selected=new Set([...selected].filter(id=>available.has(id)));
  $('#total').textContent='目前存檔 '+posts.length+' 篇';$('#merged').textContent='合併 '+posts.filter(x=>x.groupId).length+' 組';$('#hiddenCount').textContent='隱藏 '+posts.filter(p=>p.hidden).length+' 篇';
  const r=matches(),max=Math.max(1,Math.ceil(r.length/PAGE));page=Math.min(page,max-1);
  const visible=r.slice(page*PAGE,(page+1)*PAGE);
- $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'"><button type="button" class="editThumb" data-thumb="'+esc(p.id)+'">'+media(p)+'<span>編輯縮圖</span></button><div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
+ $('#postList').innerHTML=visible.map(p=>'<article class="post'+(p.hidden?' hidden-post':'')+'"><button type="button" class="editThumb" data-thumb="'+esc(p.id)+'">'+media(p)+'<span>編輯縮圖</span></button><div class="post-main">'+'<input type="checkbox" aria-label="選取貼文" data-select="'+esc(p.id)+'" '+(selected.has(String(p.id))?'checked':'')+'>'+'<div><small>'+esc(p.date)+'</small><h3>'+esc(p.title||'（未命名）')+'</h3><span class="pill">'+esc(p.category||'未分類')+(p.autoDay?' · 同日自動合併 '+p.members.length+' 篇 · '+esc(p.autoDay):p.groupId?' · 合併 '+p.members.length+' 篇':'')+(p.manual&&!p.groupId?' · 手動':'')+(p.hidden?' · 已隱藏':'')+'</span></div></div><small class="post-tags">'+esc(p.tags.map(t=>'#'+t).join(' '))+'</small><p>'+esc(displayText({text:p.preview})||(p.parts||[p]).map(x=>displayText(x)).filter(Boolean).join(' '))+'</p><div class="row"><button data-body="'+esc(p.id)+'">改內文</button><button data-edit="'+esc(p.id)+'">編輯'+(p.groupId?'合併':'')+'</button><button data-hide="'+esc(p.id)+'">'+(p.hidden?'恢復':'隱藏')+'</button><button class="danger" data-trash="'+esc(p.id)+'">刪除</button></div>'+(p.groupId?'<button data-split="'+esc(p.id)+'">拆回原貼文</button>':'')+'</article>').join('')||'<p class="muted">沒有符合的貼文。</p>';
  const go=n=>{page=n-1;render();$('#adminJump').scrollIntoView({block:'start'})};
  pagePicker($('#adminJump'),page+1,max,go);
  pagePicker($('#pager'),page+1,max,go);
@@ -326,7 +367,8 @@ $('#postList').onclick=async e=>{
  if(b.dataset.edit){editDialog(p);return}
  const next=clone(state);
  if(b.dataset.hide){editFor(next,p).hidden=!p.hidden}
- else if(b.dataset.split){if(!confirm('確定拆回 '+p.members.length+' 篇原始貼文？原貼文的手動修改會保留，合併專用文字與封面會移除。'))return;next.groups=next.groups.filter(g=>String(g.id)!==String(p.groupId))}
+ else if(b.dataset.split){if(!confirm('確定拆回 '+p.members.length+' 篇原始貼文？原貼文的手動修改會保留，合併專用文字與封面會移除。這些原文之後不會再自動合併。'))return;for(const member of p.members)(next.daySeparate??={})[member]=true;
+ next.groups=next.groups.filter(g=>String(g.id)!==String(p.groupId))}
  try{b.disabled=true;await save(next)}catch(e){status(e.message);b.disabled=false}
 };
 let posting=false;
@@ -485,6 +527,8 @@ function removeMembers(next,p,marked,trash,originalMap){
  const g=groupFor(next,p),e=g.edit,keep=g.members.map(String).filter(id=>!marked.has(id));
  if(!keep.length)throw Error('請至少保留一篇。');
  const single=keep.length===1;
+ delete g.autoDay;
+ for(const id of single?[...marked,...keep]:marked)(next.daySeparate??={})[id]=true;
  for(const id of marked){
   if(trash)(next.trash??={})[id]={};
   const old=originalMap.get(id);
@@ -613,7 +657,7 @@ function editDialog(p,newGroup=false,order=[],creating=false){
    const g={id:p.priorGroups[0]||String(ids[0]),members:[...ids],edit:clone(p.mergeDraft)};
    next.groups.push(g);edit=g.edit
   }
-  else{edit=editFor(next,p);if(merged)groupFor(next,p).members=ids}
+  else{edit=editFor(next,p);if(merged){const g=groupFor(next,p);g.members=ids;delete g.autoDay}}
   const clock=f.elements.archiveDate.value + firstTime.slice(10);
   if(creating){edit.created=clock+':00+08:00';edit.categoryId=f.elements.category.value;edit.tags=Yushi.parseTags(f.elements.keywords.value)}
   else if(restored)delete edit.archiveTime;
@@ -704,7 +748,7 @@ function inboxCopy(row){
 }
 function refreshApproved(){
  archive.approvedText=inboxRows.filter(r=>!state.trash?.[r.id]&&!state.removed?.[r.id]&&r.status==='visible').map(r=>r.item);
- drawInbox();render();
+ state=Yushi.groupDays(archive,state);drawInbox();render();
 }
 function editInboxCopy(row){
  const group=posts.find(p=>p.members?.some(id=>String(id)===row.id));
@@ -774,6 +818,8 @@ $('#reviewItems').onclick=async e=>{
 async function start(){
  archive=await (await fetch('archive.json',{cache:'no-store'})).json();overrides=await (await fetch('overrides.json',{cache:'no-store'})).json();
 
+ archive.dayOverrides=overrides;
+ archive.dayHidden=await (await fetch('visibility.json',{cache:'no-store'})).json();
  const device=deviceSession();
  let old=null;
  try{old=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{}
