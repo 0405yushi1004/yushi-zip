@@ -322,7 +322,38 @@ const Yushi = (() => {
  function threadsFirst(p){
   return !p.manual && /^https:\/\/(www\.)?threads\.(net|com)\/@[\w.]+\/post\/[\w-]+\/?(?:[?#].*)?$/i.test(p.url||'');
  }
- return {inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
+ // Only the featured copy gets these overrides. Never patch the source or its group.
+ function pinCover(s,id,now=Date.now()){
+  const schedule=s.pinSchedule?.[id];
+  return schedule&&schedule.at<=now?schedule.edit:s.pinCovers?.[id];
+ }
+ function setPin(s,id,edit,at=0){
+  const active=pinCover(s,id);
+  s.pinSchedule??={};s.pinCovers??={};
+  if(at>Date.now()){
+   if(active)s.pinCovers[id]=active;else delete s.pinCovers[id];
+   s.pinSchedule[id]={at,edit};
+  }else{
+   delete s.pinSchedule[id];
+   if(edit?.poster||edit?.cover)s.pinCovers[id]=edit;else delete s.pinCovers[id];
+  }
+ }
+ function pinModel(p,override){
+  const candidates=[...coverThumbs(p),...(p.media||[])];
+  const chosen=isUpload(override?.poster)?{src:override.poster,thumb:override.posterThumb,video:false}:
+    candidates.find(m=>m.src===override?.cover);
+  if(!chosen){
+   const def=p.poster||candidates.find(m=>m.src===(p.frame?.src||p.cover))||candidates[0];
+   return {...p,poster:def,cover:def?.src};
+  }
+  return {...p,poster:chosen,cover:chosen.src,manualCrop:true,frame:override.frame?.src===chosen.src?override.frame:null};
+ }
+ function pinEdit(model,override){
+  if(override)return override;
+  const src=model.poster?.src;
+  return isUpload(src)&&!model.media.some(m=>m.src===src)?{poster:src,posterThumb:model.poster.thumb}:{};
+ }
+ return {pinModel,pinEdit,pinCover,setPin,inFolder,earliestPublication,groupDays,dayMode,dayStorage,reviewDays,coverThumbs,threadsFirst,prompts,fonts,inbox,blank,fileBase,isUpload,safeUrl,framing,frameStyle,preview,key,tags,parseTags,match,localTime,folders,cats,category,validMedia,clean,build,request,load};
 })();
 
 

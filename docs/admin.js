@@ -63,6 +63,7 @@ async function enter(){
  try{archive.approvedText=(await Yushi.inbox(archive)).map(x=>x.item)}catch{archive.approvedText=[]}
  const saved=await Yushi.load(archive);state=saved.state;revision=saved.revision;
  Composer.usage(true);$('#login').hidden=true;$('#workspace').hidden=false;status('');render();
+ if(location.hash==='#stats'||location.hash==='#pins')$('[data-tab="'+location.hash.slice(1)+'"]').click();
  if(location.hash==='#inbox')$('[data-tab="inbox"]').click();
  if(location.hash.startsWith('#edit=')||location.hash.startsWith('#thumb=')){
   try{openRequestedPost()}catch{status('無法開啟這篇貼文，請重新整理再試。')}
@@ -97,7 +98,7 @@ function openRequestedPost(){
  }
  history.replaceState(null,'',location.pathname+location.search)
 }
-function leave(forget=true){Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession(forget);$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
+function leave(forget=true){clearDeskData();Backup.reset();inboxRows=[];$('#reviewItems').replaceChildren();clearSession(forget);$('#editor').close();$('#notesList').replaceChildren();binSelection.clear();notes=[];$('#workspace').hidden=true;$('#login').hidden=false;selected.clear();$('#loginForm').reset()}
 $('#loginForm').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;status('登入中…');
  const email=f.elements.email.value.trim(),stay=!!f.elements.remember?.checked;
@@ -722,7 +723,119 @@ $('#notesList').onclick=async e=>{const b=e.target.closest('button[data-action]'
  }
  await getNotes();status(info)}catch(e){status(e.message);b.disabled=false}};
 $('#noteFilter').onchange=renderNotes;$('#refreshNotes').onclick=()=>getNotes().catch(e=>status(e.message));$('#moreNotes').onclick=()=>getNotes(true).catch(e=>status(e.message));
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox','backup'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='backup')Backup.open();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
+let readData=null,readPage=0,readTab='activity',readSeq=0,pinSeq=0,pinPage=0,pinItems=[];
+const pct=(n,d)=>d?Number((100*n/d).toFixed(1))+'%':'—';
+function clearDeskData(){
+ readSeq++;pinSeq++;readData=null;pinItems=[];readPage=pinPage=0;
+ for(const k of ['readList','readSummary','readStatus','pinList','pinCount','pinPager'])$('#'+k).replaceChildren();
+ $('#pinQuery').value='';$('#pinCustom').checked=false;
+}
+async function loadReading(page=0){
+ const ticket=++readSeq;
+ $('#readStatus').textContent='整理統計中…';$('#readList').replaceChildren();$('#readSummary').replaceChildren();readData=null;
+ try{
+  const data=await ownerRequest('/rest/v1/rpc/yushi_reading_stats',{method:'POST',body:{days:Number($('#readDays').value),skip_rows:page*40}});
+  if(!session||ticket!==readSeq)return;
+  readPage=page;readData=data;drawReading();
+ }catch(e){if(ticket===readSeq)$('#readStatus').textContent='無法讀取統計，請重新整理。'+e.message}
+}
+function drawReading(){
+ const d=readData;if(!d)return;
+ const tile=(name,val,hint)=>'<div><span>'+name+'</span><strong>'+val+'</strong><small>'+hint+'</small></div>';
+ $('#readSummary').innerHTML=[
+  tile('造訪次數',d.visits,d.seekers+' 次使用搜尋'),
+  tile('查找率',pct(d.seekers,d.visits),d.searches+' 次查找'),
+  tile('搜尋後點開率',pct(d.converted,d.searches),d.misses+' 次查無結果'),
+  tile('貼文點擊率',pct(d.clicks,d.shown),d.clicks+' 次點開 / '+d.shown+' 次曝光')
+ ].join('');
+ const lookup=new Map();
+ for(const p of [...archive.posts,...(archive.approvedText||[]),...posts])lookup.set(String(p.id),p);
+ function title(id){
+  const p=lookup.get(String(id));
+  if(!p)return '已移除或未收錄';
+  const text=Array.from((p.title||p.text||'未命名貼文').trim()).slice(0,46).join('');
+  const label=esc((p.date||'')+'　'+text);
+  return Yushi.safeUrl(p.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(p.url)+'">'+label+' ↗</a>':label
+ }
+ const view=$('#readList'),rows=d[readTab]||[];
+ const stamp=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+ const msg={activity:'每列代表一次搜尋或瀏覽。同一代號可對照該次造訪的查找與點擊。',words:'依查找次數取前 100 名，每個詞列出常點的前 5 篇。',ranks:'依點開次數取前 100 篇。點標題可開啟原文。',daily:'只列出有造訪的日期。',empty:'前 50 個沒有符合貼文的查找條件。'};
+ $('#readStatus').textContent=!d.visits?'這段期間還沒有同意統計的造訪。':!rows.length?'這段期間沒有符合的紀錄。':msg[readTab];
+ for(const b of document.querySelectorAll('[data-read]'))b.setAttribute('aria-pressed',b.dataset.read===readTab);
+ const line=(lead,body,trail='')=>'<div class="readRow"><div><b>'+lead+'</b><div>'+body+'</div></div><strong>'+trail+'</strong></div>';
+ const top=Math.max(1,...rows.map(r=>r.clicks||r.n||r.visits||0));
+ view.innerHTML=rows.map(r=>{
+  if(readTab==='activity')return line(esc(r.term||'直接瀏覽')+(r.term?' · '+r.hits+' 篇符合':''),'<small>'+stamp.format(new Date(r.created))+'　訪客 '+esc(r.visitor)+'</small>'+(r.opened.length?'<div>'+r.opened.map(title).join('<br>')+'</div>':'<div>未點開貼文</div>'),r.opened.length+' 篇');
+  if(readTab==='words')return line(esc(r.term)+' · '+r.n+' 次','<small>'+r.visitors+' 次造訪 · '+r.misses+' 次查無結果 · 點開率 '+pct(r.converted,r.n)+'</small>'+(r.best||[]).map(x=>'<div>'+title(x.id)+'　× '+x.n+'</div>').join(''));
+  if(readTab==='empty')return line(esc(r.term),'',r.n+' 次');
+  if(readTab==='daily')return line(esc(r.day),'<meter aria-label="點開次數" min="0" max="'+top+'" value="'+r.clicks+'"></meter> '+r.visits+' 次造訪 · '+r.searches+' 次查找',r.clicks+' 次點開');
+  return line(title(r.id),'<small>'+r.shown+' 次曝光 · '+r.clicks+' 次點開 · '+r.visitors+' 次造訪點開 · '+r.via_search+' 次來自搜尋</small>',pct(r.clicks,r.shown));
+ }).join('');
+ if(readTab==='activity'&&d.records>40)pageButtons(view,readPage,Math.ceil(d.records/40),loadReading);
+}
+function pageButtons(root,page,total,move){
+ const bar=document.createElement('div');bar.className='row reportPages';
+ const button=(label,n)=>{const b=document.createElement('button');b.textContent=label;b.disabled=n<0||n>=total;b.onclick=()=>{move(n);root.scrollIntoView({block:'start'})};return b};
+ bar.append(button('上一頁',page-1),' '+(page+1)+' / '+total+' ',button('下一頁',page+1));root.append(bar);
+}
+$('#readDays').onchange=$('#readRefresh').onclick=()=>loadReading();
+$('#readMenu').onclick=e=>{if(e.target.dataset.read){readTab=e.target.dataset.read;drawReading()}};
+async function loadPins(){
+ const ticket=++pinSeq;$('#pinCount').textContent='讀取置頂貼文中…';$('#pinList').replaceChildren();$('#pinPager').replaceChildren();
+ try{
+  const res=await fetch('popular.json',{cache:'no-store'});if(!res.ok)throw Error();
+  const {ids}=await res.json();if(!session||ticket!==pinSeq)return;
+  const hidden=new Set((archive.dayHidden||[]).map(String));
+  const visible=new Set(posts.filter(p=>!p.hidden).flatMap(p=>p.members||[p.id]).map(String));
+  pinItems=originals([...new Set(ids.map(String))]).filter(p=>!p.hidden&&visible.has(String(p.id))&&!hidden.has(String(p.id))&&!hidden.has(String(p.api_id))).sort((a,b)=>b.date.localeCompare(a.date));
+  drawPins(0);
+ }catch{if(ticket===pinSeq)$('#pinCount').textContent='置頂清單讀取失敗，請重新整理。'}
+}
+function drawPins(page=0){
+ const term=$('#pinQuery').value.trim().normalize('NFKC').toLowerCase();
+ const matches=pinItems.filter(p=>(!$('#pinCustom').checked||state.pinCovers?.[p.id]||state.pinSchedule?.[p.id])&&[p.date,p.date.replaceAll('-','').slice(2),p.title,p.text,...(p.tags||[])].join(' ').normalize('NFKC').toLowerCase().includes(term));
+ const max=Math.ceil(matches.length/12);pinPage=Math.max(0,Math.min(page,max-1));
+ $('#pinCount').textContent=matches.length+' 篇符合 · 共 '+pinItems.length+' 篇';
+ $('#pinList').innerHTML=matches.slice(pinPage*12,pinPage*12+12).map(p=>{
+  const custom=Yushi.pinCover(state,p.id),model=Yushi.pinModel(p,custom),schedule=state.pinSchedule?.[p.id];
+  return '<div class="pinItem"><div>'+(Yushi.preview(model)||'尚無封面')+'</div><div><small>'+esc(p.date)+(schedule?.at>Date.now()?' · 排程 '+taipeiInput(schedule.at).replace('T',' '):custom?' · 已設定':' · 預設')+'</small><div>'+esc(Array.from(p.title||p.text||'未命名貼文').slice(0,55).join(''))+'</div></div><button data-pin-edit="'+esc(p.id)+'">編輯縮圖</button></div>';
+ }).join('');
+ $('#pinPager').replaceChildren();if(max>1)pageButtons($('#pinPager'),pinPage,max,n=>{drawPins(n);$('#pinCount').scrollIntoView()});
+}
+$('#pinRefresh').onclick=loadPins;
+$('#pinQuery').oninput=$('#pinCustom').onchange=()=>drawPins();
+function taipeiInput(at){return new Date(at+28800000).toISOString().slice(0,16)}
+$('#pinList').onclick=e=>{
+ const id=e.target.dataset.pinEdit,p=pinItems.find(x=>String(x.id)===id);if(!p||busy||posting)return;
+ const pending=state.pinSchedule?.[id]?.at>Date.now()?state.pinSchedule[id]:null;
+ const existing=pending?.edit||Yushi.pinCover(state,id);
+ const model=Yushi.pinModel(p,existing);
+ open('編輯置頂縮圖','<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+'<br>只套用於這篇原文的置頂與精選卡片。</small>'+Composer.formMarkup+'<label>排程套用（台灣時間）<input type="datetime-local" id="pinAt" value="'+(pending?taipeiInput(pending.at):'')+'"></label><small>留空立即套用。圖片會先上傳至公開空間，排程只控制首頁顯示。'+(pending?'目前編輯的是下次要顯示的縮圖。':'')+'</small><div class="dialog-actions">'+(existing?'<button type="button" id="undoPin">'+(pending?'取消排程':'還原預設封面')+'</button>':'')+'<button class="primary" type="submit">儲存置頂縮圖</button></div></form>');
+ const f=$('#editorForm'),write=Composer.attach(f,model,Yushi.pinEdit(model,existing),false,true);
+ const persist=async reset=>{
+  if(posting||busy)return;
+  posting=true;f.inert=true;$('#closeDialog').disabled=true;dstatus('儲存中…');
+  try{
+   const next=clone(state);
+   const edit=clone(existing||{});
+   const value=$('#pinAt').value,at=value?Date.parse(value+':00+08:00'):0;
+   if(pending&&pending.at<=Date.now())throw Error('排程已生效，請重新開啟編輯。');
+   if(!reset&&value&&!(at>Date.now()))throw Error('請選未來的台灣時間，或留空立即套用。');
+   if(!reset)await write(edit);
+   if(!reset&&at&&!(at>Date.now()))throw Error('已過預定時間，請選新時間。');
+   if(!reset&&at&&!edit.poster&&!edit.cover)throw Error('請先選擇縮圖再排程。');
+   if(!reset&&JSON.stringify(edit)===JSON.stringify(existing||{})&&at===(pending?.at||0)){$('#editor').close();return}
+   if(reset&&pending)delete next.pinSchedule[id];
+   else Yushi.setPin(next,id,reset?null:edit,reset?0:at);
+   await save(next);$('#editor').close();drawPins(pinPage);status(reset?(pending?'已取消排程，保留目前封面。':'已還原置頂封面。'):at?'已排程於 '+value.replace('T',' ')+' 套用置頂縮圖。':'已儲存置頂縮圖。');
+  }catch(err){dstatus(err.message||'儲存失敗，請重試。')}
+  finally{posting=false;f.inert=false;$('#closeDialog').disabled=false}
+ };
+ if($('#undoPin'))$('#undoPin').onclick=()=>persist(true);
+ f.onsubmit=ev=>{ev.preventDefault();persist(false)};
+};
+
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const k of ['posts','notes','folders','trash','inbox','backup','stats','pins'])$('#'+k+'Panel').hidden=b.dataset.tab!==k;status();if(b.dataset.tab==='stats')loadReading();if(b.dataset.tab==='pins')loadPins();if(b.dataset.tab==='backup')Backup.open();if(b.dataset.tab==='inbox')loadInbox();if(b.dataset.tab==='notes')getNotes().catch(e=>status(e.message))});
 function drawFonts(){
  $('#fontChoices').innerHTML=Yushi.fonts.map((name,i)=>'<label class="fontDemo"><span><input type="radio" name="jpFont" value="'+i+'" '+(Number(state.headingFont||0)===i?'checked':'')+'> '+(name||'原字體 · 加寬間距')+'</span><b style="font-family:'+name+'">ꕤꔛ꒰猫に関するすべて꒱ꔛꕤ</b></label>').join('')
 }

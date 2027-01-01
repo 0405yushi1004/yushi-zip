@@ -125,3 +125,24 @@
 #framePanel .frameSteps button{padding-inline:6px}
 .asset [data-grab]{width:100%;margin-top:5px;padding-inline:3px;background:#e1effb;color:#345c7d}
 #localFrame{justify-self:start}
+
+/* Owner reports and featured originals */
+#readSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+#readSummary>div{background:#edf6ff;padding:14px;border-radius:16px;color:#385975}
+#readSummary>div:nth-child(2){background:#eaf6f2}#readSummary>div:nth-child(3){background:#fff2f6}#readSummary>div:nth-child(4){background:#f1f0ff}
+#readSummary strong{display:block;font-size:1.6rem;line-height:1.75;font-variant-numeric:tabular-nums}
+#readSummary span,#readSummary small,#readStatus,.readRow small,.pinItem small{font-size:.88rem}
+#readMenu{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 10px}
+#readMenu [aria-pressed=true]{background:#375977;color:white;border-color:#375977}
+#statsPanel summary{cursor:pointer}#readStatus{color:#546e87;margin:8px 0}
+.readRow,.pinItem{display:flex;align-items:center;gap:12px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.readRow>div,.pinItem>div:nth-child(2){flex:1;min-width:0}
+.readRow a{display:inline-block;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#bdd6eb}
+.readRow>strong,.pinItem button{flex:none}.readRow small{color:#57718a}
+.readRow meter{width:100px;max-width:45%;accent-color:#498cbe}
+.reportPages{justify-content:center;margin:12px auto}
+#pinQuery{width:min(100%,320px);flex:auto}#pinCustom{width:auto}
+.pinItem>div:first-child{width:clamp(65px,16vw,120px);font-size:.85rem}
+.pinItem .thumb{width:100%;height:auto;overflow:hidden;display:block;aspect-ratio:1;border-radius:14px;background:#eff7ff}
+.pinItem .thumb :is(img,video){height:100%;width:100%;object-fit:cover}
+@media(max-width:680px){#readSummary{grid-template-columns:1fr 1fr;gap:6px}#readSummary>div{padding:10px}.toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar button{font-size:14px}#readMenu button{font-size:14px;padding:8px}.pinItem{gap:8px;font-size:.88rem}.pinItem button{padding:9px 5px}.readRow{font-size:.94rem}}

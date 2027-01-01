@@ -270,11 +270,19 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
 <body>
 
 <main>
-<header><div id="brand"></div><div id="tools"></div></header>
+<style>
+#readingNote:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;border:1px solid #dbe9f5;border-radius:16px;background:#f8fbff;color:#496580;font:14px/1.6 system-ui,sans-serif;padding:12px 16px;margin:10px 0}
+#readingNote span{flex:1 1 290px}#readingNote div{margin-left:auto;display:flex;gap:8px}
+#readingNote button,#readingPrefs{font:inherit;color:inherit;background:white;border:1px solid #cfdfef;border-radius:24px;padding:7px 15px;cursor:pointer}
+#readingNote [data-choice=yes]{background:#e2f1fc}#readingPrefs{background:none;border:0;padding:4px;text-decoration:underline}
+</style><header><div id="brand"></div><div id="tools"></div></header>
 <section id="hero"></section>
 <section id="desk">
 
 <div class="search"></div>
+<aside id="readingNote" hidden aria-label="使用統計設定">
+<span>願意幫忙改善搜尋嗎？同意後，站主可用本次造訪代號查看搜尋詞、結果數、看過和點開的貼文。保留 30 天，可在頁尾關閉。</span>
+<div><button type="button" data-choice="no">不用了</button><button type="button" data-choice="yes">我同意</button></div></aside>
 <nav aria-label="分類"></nav>
 <section id="wall" hidden></section>
 <div id="archiveView">
@@ -285,10 +293,10 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
 <div id="list"></div><button id="browseAll" hidden></button>
 <button id="morePosts" hidden>繼續看 ↓</button><div id="pager" hidden></div></div>
 </section>
-<footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a></footer>
+<footer>Yushi.zip　/　UNOFFICIAL FAN ARCHIVE　·　<a href="admin.html">站主管理</a>　<button id="readingPrefs" type="button" hidden>使用統計</button></footer>
 </main>
 <dialog><button class="close" aria-label="關閉">×</button><article></article></dialog>
-<script src="controls.js?v=desk3"></script><script src="curation.js?v=days3"></script>
+<script src="controls.js?v=desk3"></script><script src="curation.js?v=deskStats2"></script>
 <aside id="bubbleMusic" aria-label="音樂歌單">
  <div class="mpCard" id="playlist" hidden role="region" aria-label="Yushi.zip 歌單">
   <div class="mpHead">
@@ -413,7 +421,7 @@ article .postPart p{font-size:clamp(15px,2vw,16px);line-height:1.85;color:#50627
   <footer><span id="counter" role="status"></span><button id="back">取消</button><button id="next" disabled>預覽合併</button></footer>
  </dialog>
 </template>
-<script src="app.js?v=threadsfirst1"></script>
+<script src="app.js?v=reading1"></script>
 <script src="music.js?v=1"></script>
 <style id="native-emoji">.nativeEmoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,system-ui!important;font-weight:400!important;font-style:normal!important}</style>
 <script>

@@ -1,10 +1,26 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Yushi.zip | 站主管理</title><link rel="stylesheet" href="admin.css?v=video2"><link rel="stylesheet" href="title.css?v=cloud1"><link rel="stylesheet" href="controls.css?v=cloud1"></head><body>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Yushi.zip | 站主管理</title><link rel="stylesheet" href="admin.css?v=deskStats2"><link rel="stylesheet" href="title.css?v=cloud1"><link rel="stylesheet" href="controls.css?v=cloud1"></head><body>
 <main><header><a href="./" class="brand">☁　yushi.zip</a><a href="./" class="back">回存檔網站 ↗</a></header>
 <section class="hero"><div><div class="eyebrow">YUSHI.ZIP / DESK</div><h1>站主的整理桌</h1><p>整理貼文、分類和訪客留言</p></div><div class="mascot" aria-hidden="true"></div></section>
 <section id="login" class="panel"><h2>站主登入</h2><form id="loginForm" method="post" autocomplete="on"><label>Email<input id="ownerEmail" name="email" type="email" autocapitalize="none" autocomplete="username" required placeholder="你的管理員 Email"></label><label>密碼<input id="ownerPassword" name="password" type="password" autocomplete="current-password" required placeholder="你設定的密碼"></label><label style="display:flex;align-items:center;gap:8px"><input style="width:18px;height:18px" type="checkbox" name="remember">在這台裝置保持登入 30 天</label><small>僅在私人裝置勾選。密碼可由瀏覽器儲存及自動填入，登出會清除網站的登入狀態。</small><button class="primary" type="submit">登入管理頁</button></form><p class="muted">只有已授權的站主帳號可以修改網站。</p></section>
 <p id="status" role="status" aria-live="polite"></p>
-<section id="workspace" hidden><div class="toolbar"><button data-tab="posts" aria-pressed="true">貼文整理</button><button data-tab="backup">媒體備份</button><button data-tab="inbox">純文字貼文</button><button data-tab="folders" aria-pressed="false">分類管理</button><button data-tab="notes" aria-pressed="false">留言管理</button><button data-tab="trash" aria-pressed="false">垃圾桶</button><button id="logout" class="quiet">登出</button></div>
+<section id="workspace" hidden><div class="toolbar"><button data-tab="posts" aria-pressed="true">貼文整理</button><button data-tab="pins">置頂貼文</button><button data-tab="stats">搜尋與點擊</button><button data-tab="backup">媒體備份</button><button data-tab="inbox">純文字貼文</button><button data-tab="folders" aria-pressed="false">分類管理</button><button data-tab="notes" aria-pressed="false">留言管理</button><button data-tab="trash" aria-pressed="false">垃圾桶</button><button id="logout" class="quiet">登出</button></div>
+<section id="statsPanel" hidden>
+ <div class="panel">
+  <div class="row split"><h2>搜尋與點擊</h2><div class="row"><select id="readDays" aria-label="統計期間"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select><button id="readRefresh">重新整理</button></div></div>
+  <p class="muted">台灣時間 · 只統計同意的造訪。分頁閒置 30 分鐘後換新代號，無法推斷真實身分。</p>
+  <div id="readSummary"></div>
+  <details><summary>這些數字怎麼算？</summary><p>查找率＝使用搜尋的造訪 ÷ 全部造訪。關鍵字、日期、標籤和分類篩選停留 1.2 秒或直接點開時算一次查找。搜尋後點開率＝有點開貼文的查找 ÷ 查找次數。</p><p>貼文露出至少一半並停留 0.6 秒，或直接點開，算一次曝光。點擊率＝點開次數 ÷ 曝光次數。同一結果頁的同一篇只算一次，收藏、補充、站主編輯都不計入。搜尋詞會遮蔽常見的信箱、電話及網址格式，紀錄保留 30 天。</p></details>
+ </div>
+ <div id="readMenu" class="row"><button data-read="activity" aria-pressed="true">造訪紀錄</button><button data-read="words">熱門搜尋</button><button data-read="ranks">熱門貼文</button><button data-read="empty">查無結果</button><button data-read="daily">每日趨勢</button></div>
+ <section class="panel"><div id="readStatus" role="status"></div><div id="readList"></div></section>
+</section>
+<section id="pinsPanel" hidden>
+ <section class="panel"><div class="row split"><h2>置頂貼文</h2><button id="pinRefresh">重新整理</button></div>
+ <p class="muted">單獨設定首頁輪播和精選卡片的封面，不影響原貼文或同日合併的縮圖。這裡列出可供抽選的原文。</p>
+ <div class="row"><input id="pinQuery" type="search" placeholder="搜尋內文、標籤或日期" aria-label="搜尋置頂貼文"><label><input type="checkbox" id="pinCustom"> 只看已設定</label></div>
+ <p id="pinCount" role="status"></p><div id="pinList"></div><div id="pinPager" class="row"></div></section>
+</section>
 <section id="postsPanel"><div class="create-row"><button type="button" class="primary" id="newPost">＋ 新增貼文</button><small id="storageUsed"></small></div><div class="stats"><span id="total"></span><span id="merged"></span><span id="hiddenCount"></span></div><details class="panel" style="margin:12px 0"><summary style="cursor:pointer">同日貼文自動合併</summary>
 <label style="margin-top:12px">合併規則<select id="dayMode"><option value="day">台灣發文日相同就合併，不限主題</option><option value="event">同活動同日期，優先採用內文或標籤日期</option><option value="topic">台灣發文日相同且同活動</option><option value="off">關閉自動合併</option></select></label>
 <p class="muted">適用於歷史存檔和新同步的 Threads 原文，含審核公開的文字。預設依台灣發文日合併，每組最多 30 篇。合併日期採最早一篇原文的發文時間，調整順序不會改變日期。選擇同活動規則時，無法辨識活動就保留單篇。</p>
@@ -46,4 +62,4 @@
 <section class="panel"><div class="row split"><h2>留言板文字與公告</h2><button id="editNotice">編輯文字與公告</button></div><p id="noticePreview"></p></section><div class="panel"><div class="row split"><h2>訪客留言</h2><button id="refreshNotes">重新讀取</button></div><label>狀態<select id="noteFilter"><option value="all">全部留言</option><option value="shares">可愛瞬間分享</option><option value="linked">Threads 連結</option><option value="pending">待確認／已隱藏</option><option value="approved">已公開</option></select></label><p class="muted">留言預設不公開，核准後才會出現在網站。</p></div><div id="notesList"></div><button id="moreNotes" hidden>讀取更多</button></section></section>
 <footer>Yushi.zip　♡　站主專用</footer></main>
 <dialog id="editor"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="關閉">×</button></div><div id="dialogContent"></div><p id="dialogStatus" role="status"></p></dialog>
-<script src="controls.js?v=cloud1"></script><script src="curation.js?v=days3"></script><script src="composer.js?v=video2"></script><script src="admin.js?v=days3"></script><script src="backup.js?v=origin4"></script></body></html>
+<script src="controls.js?v=cloud1"></script><script src="curation.js?v=deskStats2"></script><script src="composer.js?v=deskStats2"></script><script src="admin.js?v=deskStats2"></script><script src="backup.js?v=origin4"></script></body></html>

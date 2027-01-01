@@ -42,7 +42,7 @@ function createMediaComposer({$,authToken,ownerRequest,dstatus,status}){
   </section>`;
  function collect(s){
   const paths=new Set();
-  for(const e of [...Object.values(s.edits||{}),...(s.groups||[]).map(g=>g.edit||{})]){
+  for(const e of [...Object.values(s.pinSchedule||{}).map(row=>row.edit||{}),...Object.values(s.pinCovers||{}),...Object.values(s.edits||{}),...(s.groups||[]).map(g=>g.edit||{})]){
    for(const src of [e.poster,e.posterThumb,e.cover,...[...(e.uploads||[]),...(e.savedPosters||[])].flatMap(m=>[m.src,m.thumb])])if(Yushi.isUpload(src))paths.add(src.slice(Yushi.fileBase.length));
   }
   return paths;

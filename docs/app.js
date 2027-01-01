@@ -532,7 +532,7 @@ function featureSlides(featured,turn,root=$('#featured'),label=cat){
  carousel(root,home?'置頂貼文':label+'隨機輪播',makeSlides(featured),4000,turn?step=>makeSlides(turn(step)):null)
  root.refreshCovers=(id,pin)=>{
   const p=home?pinLookup.get(id):posts.find(x=>String(x.id)===id)
-  if(!p||home!==pin&&p.groupId)return
+  if(!p||home!==pin&&(pin||p.groupId))return
   updated.set(id,p)
   for(const button of root.querySelectorAll('.featureLink[data-entry]')){
    if(button.dataset.entry!==id||root.id==='featured'&&!home&&p.categoryId==='habits')continue
@@ -584,7 +584,19 @@ function coverErrors(e){
 // A featured original keeps its own media, author replies and URL. The archive
 // group remains the unit for favorites and editing, even when two members qualify.
 let pinsByPost=new Map(),pinLookup=new Map(),deckKey=null,homeCards=[]
+let pinClock
 function indexPins(edits,state){
+ clearTimeout(pinClock)
+ const now=Date.now()
+ const next=Math.min(...Object.values(state.pinSchedule||{}).map(x=>x.at).filter(t=>t>now))
+ if(Number.isFinite(next))pinClock=setTimeout(()=>{
+  indexPins(edits,state)
+  if(cat==='全部'){
+   homeCards=homeCards.map(row=>({...row,entry:pinLookup.get(String(row.entry.id))})).filter(row=>row.entry)
+   for(const [id,s] of Object.entries(state.pinSchedule))if(s.at>now&&s.at<=Date.now())$('#featured').refreshCovers?.(id,true)
+   if(!$('#archiveView').hidden)render(cap,$('#list').querySelectorAll('.entry,.habitRow').length)
+  }
+ },Math.min(next-now+50,2147483000))
  pinsByPost=new Map()
  pinLookup=new Map()
  const eligible=p=>popular.has(String(p.id))
@@ -599,16 +611,17 @@ function indexPins(edits,state){
    if(!original)continue
    // A group crop only follows a standalone highlight when it uses that original's still.
    const shared=source.groupId&&!original.frame&&!original.poster&&!original.cover&&source.poster?.still&&source.poster.src===original.featureThumb
-   const p=shared?{...original,poster:source.poster,frame:source.frame}:source.groupId?original:source
-   // Standalone entries already have an automatically assigned poster.
+   const basePin=shared?{...original,poster:source.poster,frame:source.frame}:source.groupId?original:source
+   const override=Yushi.pinCover(state,key)
+   const p=override?Yushi.pinModel(basePin,override):basePin
    const manual=p.manualCrop??!!(p.frame||p.poster||p.cover)
    const frame=p.media.find(m=>m.src===(p.frame?.src||p.cover))
    const id=p.media[0]?.src?.match(/^media\/(\d+)[.]mp4$/)?.[1]
    const still=localFrames.has(id)?{src:'media/'+id+'_frame.webp'}:null
    const cover=preferredImage([p.poster,frame,{src:coverIndex.get(key)},...p.media,still],manual)
-   if(!cover)continue
+   if(!cover&&!(override&&p.poster?.video))continue
    const parts=p.parts.map((x,i)=>i?publicPart(x):{...x,text:part.text}).filter(Boolean)
-   entries.push({...p,parts,poster:cover,manualCrop:manual,text:part.text,
+   entries.push({...p,parts,poster:cover||p.poster,manualCrop:manual,text:part.text,
     archiveId:source.id,groupId:source.groupId,archiveMembers:source.sameDay?source.members:null,
     category:source.dayFolders?p.category:source.category,categoryId:source.dayFolders?p.categoryId:source.categoryId,
     tags:source.dayFolders?p.tags:source.tags,threadsFirst:Yushi.threadsFirst(p,state.backup)})
@@ -706,7 +719,7 @@ function habitRow(p,mode="detail",index){
  if(mode==='preview'){
   const extra=links.length>1||p.credits?.length||p.parts?.some(part=>part.reply||/https?:|www[.]|x[.]com\//i.test(part.text||''))
   const button=p.threadsFirst?'<button type="button" class="localEntry" data-n="'+index+'">在網頁裡看</button>'+external(p.url,'回脆看 ↗'):extra?'<button type="button" class="habitMore" data-n="'+index+'" aria-label="查看貼文詳情">•••</button>':''
-  return '<div class="habitRow"><div>'+main+'</div><div class="habitTools">'+chips+button+'</div>'+quickFolders.picker(p)+'</div>'
+  return '<div class="habitRow" data-reading="'+esc(p.id)+'"><div>'+main+'</div><div class="habitTools">'+chips+button+'</div>'+quickFolders.picker(p)+'</div>'
  }
  const more=links.slice(1).map((url,i)=>external(url,'<span aria-label="第 '+(i+2)+' 篇原文">'+(i+2)+' ↗</span>')).join('')
  const refs=(p.credits||[]).filter(c=>c.url&&!allowed(c.url)).map(c=>external(c.url,esc(c.name||new URL(c.url).hostname)+' ↗')).join(' ')+replyCredits(p,new Set([...(p.credits||[]).map(c=>c.url),...links]))
@@ -723,6 +736,139 @@ function downloadHabits(){
 }
 const tagLists=new Map()
 let lastShelf
+// One view per stable search or category. IDs are random and scoped to this tab.
+const readership=(()=>{
+ const prefs='yushi.reading.choice',key='yushi.reading.visit',idle=1800000
+ const selector='#list [data-reading],.featureLink[data-entry]'
+ let active=false,current=null,latest=null,io,mut,timer,delay,visit,last=0
+ const waiting=new Map()
+ function permitted(){
+  try{return active&&localStorage.getItem(prefs)==='yes'&&!sessionStorage.getItem('yushiOwnerSessionV1')&&!localStorage.getItem('yushi-zip.owner.device.v1')&&!$('.ownerOn')}catch{return false}
+ }
+ function mask(s){
+  s=s.normalize('NFKC').trim().replace(/\s+/g,' ')
+  return s.length>80||/@|https?:|www\.|\d([ .()+-]*\d){8}|[a-z0-9_-]{28}/i.test(s)?'（已遮蔽）':s
+ }
+ function post(body,attempt=0){
+  if(!permitted())return
+  fetch(boardUrl()+'/rest/v1/rpc/yushi_record_reading',{method:'POST',headers:{apikey:archive.comments.key,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'})
+   .then(r=>{if(r.status>=500)throw Error()}).catch(()=>{if(!attempt)setTimeout(()=>post(body,1),2000)})
+ }
+ function send(){
+  clearTimeout(timer)
+  if(!current||!current.ready||!permitted())return
+  const t=current
+  if(t.sent&&!t.cards.length&&!t.clicks.length)return
+  t.sent=true
+  do{post({v:visit,w:t.id,label:t.label,results:t.results,cards:t.cards.splice(0,50),clicks:t.clicks.splice(0,50)})}while(t.cards.length+t.clicks.length)
+ }
+ function reset(){
+  clearTimeout(delay);clearTimeout(timer);current=null
+  for(const handle of waiting.values())clearTimeout(handle)
+  waiting.clear()
+ }
+ function touch(){
+  if(!visit||Date.now()-last>=idle){
+   reset();visit=crypto.randomUUID()
+  }
+  last=Date.now()
+  try{sessionStorage.setItem(key,JSON.stringify({visit,last}))}catch{}
+ }
+ function begin(){
+  if(!permitted()||!latest)return
+  touch()
+  if(current?.sig===latest.sig)return
+  send();reset()
+  const t=current={...latest,id:crypto.randomUUID(),seen:new Set(),opened:new Set(),cards:[],clicks:[],ready:!latest.label}
+  if(t.ready)send()
+  else delay=setTimeout(()=>{if(current===t){t.ready=true;send()}},1200)
+ }
+ function mark(el,click){
+  if(!permitted()||!el.isConnected||document.hidden||(!click&&$('dialog').open))return
+  const id=el.dataset.reading||el.dataset.entry
+  if(!id)return
+  if(!click&&Date.now()-last>=idle)return
+  if(!current||Date.now()-last>=idle)begin()
+  if(!current)return
+  if(click)touch()
+  if(!current.seen.has(id)){current.seen.add(id);current.cards.push(id)}
+  if(click){
+   clearTimeout(delay);current.ready=true
+   if(!current.opened.has(id)){current.opened.add(id);current.clicks.push(id)}
+   send()
+  }else if(current.cards.length) {clearTimeout(timer);timer=setTimeout(send,450)}
+ }
+ function watch(){
+  if(!io||!permitted()||document.hidden)return
+  io.disconnect()
+  for(const el of document.querySelectorAll(selector))io.observe(el)
+ }
+ function update(filters,results){
+  const date=from||to?[from,to].join('～'):[filters.y,filters.m,filters.d].filter(Boolean).join('-')
+  const folder=filters.f?$('#folderPick').selectedOptions[0]?.textContent:''
+  const term=[filters.words.trim(),tag?'#'+tag:'',date,folder].filter(Boolean).join(' ')
+  latest={label:mask(term),sig:JSON.stringify([term,cat,liked]),results}
+  if(!permitted())return
+  begin();watch()
+ }
+ function init(){
+  if(!configured()||archive.demo||!window.crypto?.randomUUID||!window.IntersectionObserver)return
+  const note=$('#readingNote'),settings=$('#readingPrefs')
+  if(!note||!settings)return
+  try{
+   if(sessionStorage.getItem('yushiOwnerSessionV1')||localStorage.getItem('yushi-zip.owner.device.v1'))return
+   const saved=JSON.parse(sessionStorage.getItem(key)||'null')
+   if(saved&&Date.now()-saved.last<idle)({visit,last}=saved)
+   if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
+   settings.hidden=false
+   io=new IntersectionObserver(entries=>{
+    for(const {target,intersectionRatio} of entries){
+     clearTimeout(waiting.get(target));waiting.delete(target)
+     if(intersectionRatio>=.5)waiting.set(target,setTimeout(()=>{waiting.delete(target);mark(target,false)},600))
+    }
+   },{threshold:[.5]})
+   mut=new MutationObserver(records=>{
+    if(!active)return
+    for(const r of records)for(const node of r.addedNodes){
+     if(node.nodeType!==1)continue
+     if(node.matches(selector))io.observe(node)
+     for(const el of node.querySelectorAll(selector))io.observe(el)
+    }
+    for(const r of records)for(const node of r.removedNodes)if(node.nodeType===1){
+     io.unobserve(node);for(const el of node.querySelectorAll('[data-reading],.featureLink'))io.unobserve(el)
+    }
+   })
+   function sync(){
+    const choice=localStorage.getItem(prefs)
+    active=choice==='yes'
+    note.hidden=!!choice
+    settings.textContent='使用統計（'+(active?'已開啟':'已關閉')+'）'
+    if(active){
+     mut.observe($('#archiveView'),{childList:true,subtree:true});begin();watch()
+    }else{io.disconnect();mut.disconnect();reset();sessionStorage.removeItem(key);visit=null}
+   }
+   settings.onclick=()=>{note.hidden=false;note.scrollIntoView({block:'center'})}
+   note.onclick=e=>{if(e.target.dataset.choice){localStorage.setItem(prefs,e.target.dataset.choice);sync()}}
+   window.addEventListener('storage',e=>{if(e.key===prefs)sync()})
+   window.addEventListener('pagehide',send)
+   const interacted=()=>{
+    if(!permitted())return
+    if(Date.now()-last>=idle){begin();watch()}
+    else if(Date.now()-last>15000)touch()
+   }
+   for(const type of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(type,interacted,{passive:true})
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)send();else watch()})
+   $('#archiveView').addEventListener('click',e=>{
+    const button=e.target.closest('.featureLink,.post,.habitTitle,.habitMore,.localEntry,.originActions a,.habitRow a')
+    const el=button?.closest(selector)
+    if(el&&!e.defaultPrevented)mark(el,true)
+   },true)
+   sync()
+  }catch{active=false;note.hidden=settings.hidden=true}
+ }
+ return {init,update}
+})()
+
 function render(page=0,keep=0){
  observer?.disconnect();observer=null
  const filters=searchDates.read()
@@ -797,7 +943,7 @@ function render(page=0,keep=0){
  const jump=p.threadsFirst
  const local=jump?'<div class="originActions"><button class="localEntry" data-n="'+i+'">在網頁裡看</button>'+external(p.url,'回脆看 ↗')+'</div>':''
  const info=excerpt?'<div class="excerpt">'+esc(excerpt)+'</div>':''
- return divider+'<section class="entry" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+(p.sameDay?' · '+p.members.length+' 篇':'')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+isFavorite(p)+'" data-n="'+i+'">'+icon('star')+'</button></section>'}).join('')
+ return divider+'<section class="entry" data-reading="'+esc(p.id)+'" style="--tint:'+colors[Math.max(0,cats.indexOf(p.category))%6]+'"><button class="post" data-n="'+i+'">'+picture(p)+(p.media?.length>1?'<span class="multi">▧ '+p.media.length+'</span>':'')+'<div class="info"><small>'+(p.category?'<b>'+esc(p.category)+'</b>　':'')+esc(p.date).replaceAll('-','.')+(p.sameDay?' · '+p.members.length+' 篇':'')+'</small>'+(title?'<h3>'+esc(title)+'</h3>':'')+info+'</div></button>'+local+quickFolders.picker(p)+'<div class="foot"><div class="tags">'+postTags(p)+'</div><button class="respond" data-n="'+i+'">'+icon('chat')+'更正／補充</button></div><button class="like" aria-label="收藏貼文" aria-pressed="'+isFavorite(p)+'" data-n="'+i+'">'+icon('star')+'</button></section>'}).join('')
  const initial=stream&&!compact?Math.max(size,Math.ceil(keep/size)*size):size
  $('#list').innerHTML=(!result.length&&!$('#featured').hidden)?'':batch(initial)||(posts.length?'<div class="empty">沒有符合的貼文。<br><button onclick="reset()">查看全部</button></div>':'<div class="empty"><div class="tile t1" style="width:65px;margin:auto"></div>正在整理勇志的存檔。<br>'+external('https://www.threads.com/@'+encodeURIComponent(archive.account),'先到 Threads 看最新貼文 ↗')+'</div>')
  $('#list').onclick=e=>{
@@ -818,6 +964,7 @@ function render(page=0,keep=0){
   }else if(b.classList.contains('respond'))board(p)
   else detail(p,true,b.dataset.origin||p.url)
  }
+ readership.update(filters,result.length)
  if(compact)return
  if(stream){
   start=initial-size
@@ -1474,7 +1621,7 @@ const quickFolders=(()=>{
  function loadComposer(){
   if(!mediaScript)mediaScript=new Promise((resolve,reject)=>{
    const script=document.createElement('script')
-   script.src='composer.js?v=homecover1'
+   script.src='composer.js?v=deskStats2'
    script.onload=()=>typeof createMediaComposer==='function'?resolve(createMediaComposer):script.onerror()
    script.onerror=()=>{mediaScript=null;script.remove();reject(Error('縮圖工具載入失敗，請再試一次。'))}
    document.head.append(script)
@@ -1491,7 +1638,9 @@ const quickFolders=(()=>{
   if(groupId&&(!originalGroup||originalGroup.id!==groupId||originalGroup.members.length!==p.members.length)){
    notice('合併成員有變動，請到後台確認。');return
   }
-  const existing=(groupId?originalGroup.edit:start.state.edits?.[id])||{}
+  const pinCurrent=pin&&Yushi.pinCover(start.state,id)
+  const pending=pin&&start.state.pinSchedule?.[id]?.at>Date.now()
+  const existing=(pin?pinCurrent:groupId?originalGroup.edit:start.state.edits?.[id])||{}
   const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
   const find=s=>root.querySelector(s)
   loadingThumb=true
@@ -1518,13 +1667,13 @@ const quickFolders=(()=>{
    }
    const ownerRequest=async(path,options)=>Yushi.request(archive,path,{...options,token:await authToken()})
    const media=create({$:find,authToken,ownerRequest,dstatus,status:notice})
-   dialog.innerHTML='<div class="dialog-head"><h2 id="thumbTitle">'+(groupId?'編輯合併貼文縮圖':'編輯縮圖')+'</h2><button type="button" aria-label="關閉">×</button></div>'+
-    '<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+(pin&&originalGroup?'（只調整這一篇，合併封面不變）':'')+'</small>'+
-    media.formMarkup+'<div class="dialog-actions"><div role="status" id="dialogStatus"></div><button type="button" id="cancelThumb">取消</button><button type="submit" class="primary">儲存縮圖</button></div></form>'
+   dialog.innerHTML='<div class="dialog-head"><h2 id="thumbTitle">'+(pin?'編輯置頂縮圖':groupId?'編輯合併貼文縮圖':'編輯縮圖')+'</h2><button type="button" aria-label="關閉">×</button></div>'+
+    '<form id="editorForm" class="editor-form"><small>'+esc(p.date)+' · '+esc(p.title||'未命名')+(pending?'（已排程，這裡修改目前封面。排程時間到會換圖。）':pin?'（只更改置頂與精選，原文和合併封面不變）':'')+'</small>'+
+    media.formMarkup+'<div class="dialog-actions">'+(pinCurrent?'<button type="submit" id="undoPin">還原預設封面</button>':'')+'<div role="status" id="dialogStatus"></div><button type="button" id="cancelThumb">取消</button><button type="submit" class="primary">儲存縮圖</button></div></form>'
    const form=find('form'),close=find('.dialog-head button')
    const model={...p}
    if(!p.frame&&!p.cover&&p.poster&&p.media.some(m=>m.src===p.poster.src))model.cover=p.poster.src
-   const write=media.attach(form,model,existing,false,true)
+   const write=media.attach(form,model,pin?Yushi.pinEdit(model,pinCurrent):existing,false,true)
    dialog.oncancel=e=>{if(saving)e.preventDefault()}
    close.onclick=find('#cancelThumb').onclick=()=>{if(!saving)dialog.close()}
    dialog.addEventListener('close',()=>{host.remove();thumbDialog=null},{once:true})
@@ -1539,15 +1688,22 @@ const quickFolders=(()=>{
      const latest=await Yushi.load(archive)
      const snapshot=s=>{
       const g=group(s)
-      return JSON.stringify([g,(g?.members||[id]).map(k=>[s.edits?.[k],s.trash?.[k],s.removed?.[k]])])
+      return JSON.stringify([s.pinSchedule?.[id],s.pinCovers?.[id],g,(g?.members||[id]).map(k=>[s.edits?.[k],s.trash?.[k],s.removed?.[k]])])
      }
      if(snapshot(start.state)!==snapshot(latest.state))throw Error('這篇貼文已在別處更新，請重新整理後再編輯。')
      const next=structuredClone(latest.state)
      next.edits??={}
-     const edit=groupId?(group(next).edit??={}):(next.edits[id]??={})
-     await write(edit)
-     if(JSON.stringify(edit)===JSON.stringify(existing)){dialog.close();return}
-     if(!groupId&&originalGroup&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
+     const edit=pin?structuredClone(existing):groupId?(group(next).edit??={}):(next.edits[id]??={})
+     const restore=pin&&e.submitter?.id==='undoPin'
+     if(!restore)await write(edit)
+     if(!restore&&JSON.stringify(edit)===JSON.stringify(existing)){dialog.close();return}
+     if(pin){
+      if(pending&&next.pinSchedule[id].at<=Date.now())throw Error('排程時間已到，請重新整理再編輯。')
+      const scheduled=pending&&next.pinSchedule[id]
+      Yushi.setPin(next,id,restore?null:edit)
+      if(scheduled)next.pinSchedule[id]=scheduled
+     }
+     if(!pin&&!groupId&&originalGroup&&edit.groupDefaultCover===undefined)edit.groupDefaultCover=existing.cover||''
      const rows=await ownerRequest('/rest/v1/yushi_archive_edits?id=eq.1&revision=eq.'+encodeURIComponent(latest.revision),{
       method:'PATCH',headers:{Prefer:'return=representation'},body:{state:next,revision:Number(latest.revision)+1}
      })
@@ -1577,7 +1733,7 @@ const quickFolders=(()=>{
   finally{loadingThumb=false}
  }
  function thumbLink(id,pin){
-  return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">編輯縮圖</button>'
+  return '<button type="button" class="adminEdit soloEdit" data-thumb-id="'+esc(id)+'"'+(pin?' data-pin':'')+' aria-haspopup="dialog">'+(pin?'置頂縮圖':'編輯縮圖')+'</button>'
  }
  function link(id,pin=false){
   return enabled?thumbLink(id,pin)+'<button type="button" class="adminEdit mergeMany" data-merge-id="'+esc(id)+'" aria-haspopup="dialog">合併多篇</button><a class="adminEdit" href="admin.html#edit='+encodeURIComponent(id)+'">到後台編輯</a>':''
@@ -1724,6 +1880,7 @@ async function start(){
  rebuildPosts(edits,state)
  homeDecks(list)
  ui()
+ readership.init()
  quickFolders.init(saved,edits,hidden)
 }
 start().catch(()=>$('#count').textContent='無法讀取存檔，請在網站開啟或稍後重試。')
